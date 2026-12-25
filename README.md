@@ -3,7 +3,9 @@
 Local-first quote, cost and delivery planner for freelancers and small businesses. No account, no
 server: quotes stay in your browser.
 
-_Kalem_ is Turkish for both "pen" and "line item". · [Türkçe](README.tr.md)
+**[Try the live demo](https://gorkemedizozpekmezci-del.github.io/kalem/)** · [Türkçe](README.tr.md)
+
+_Kalem_ is Turkish for both "pen" and "line item".
 
 ![The editor: line items with internal costs on the left, the client's A4 page on the right](docs/editor.png)
 

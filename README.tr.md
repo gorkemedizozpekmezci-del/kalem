@@ -3,7 +3,7 @@
 Serbest çalışanlar ve küçük işletmeler için teklif, maliyet ve teslimat planlayıcı. Hesap açmanız
 gerekmez, sunucu yoktur: teklifleriniz kendi tarayıcınızda kalır.
 
-[English](README.md)
+**[Canlı demoyu deneyin](https://gorkemedizozpekmezci-del.github.io/kalem/)** · [English](README.md)
 
 ![Marj gizliyken gönderilmiş bir teklif ve A4 önizlemesi](docs/hidden-margin-tr.png)
 
