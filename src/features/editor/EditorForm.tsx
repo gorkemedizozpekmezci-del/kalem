@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { applyProfile, countLinkedStages, removeMilestone } from '../../domain/editing';
+import { countLinkedStages, removeMilestone } from '../../domain/editing';
 import { clientName } from '../../domain/library';
 import { computeMargin } from '../../domain/margin';
+import { filledOptionalParts } from '../../domain/optional-parts';
 import { computePricing, isDiscountCapped } from '../../domain/pricing';
-import { filledParts } from '../../domain/profile';
 import { currencySchema, languageSchema, type Party, type Quote } from '../../domain/quote';
 import { LANGUAGE_NAMES } from '../../i18n';
 import { useI18n } from '../../i18n/useI18n';
@@ -19,15 +19,13 @@ import {
 import { showNotice } from '../../ui/notice';
 import { ClientPicker } from '../library/pickers';
 import { SaveClientButton } from '../library/SaveToLibrary';
-import { SaveTemplateDialog } from '../library/TemplateDialogs';
-import { BrandFields } from '../profile/BrandFields';
 import { PartyFields } from '../profile/PartyFields';
-import { useWorkspace } from '../workspace';
 import { ItemsPanel } from './ItemsPanel';
-import { DiscountFields, Editable, Panel, ReadOnlyContext } from './parts';
+import { DiscountFields, Editable, OptionalPanel, Panel, ReadOnlyContext } from './parts';
 import { PaymentPanel } from './PaymentPanel';
 import { usePrivacy } from '../privacy';
 import { SchedulePanel } from './SchedulePanel';
+import { SenderPanel } from './SenderPanel';
 import type { Edit } from './session';
 
 interface EditorFormProps {
@@ -40,13 +38,11 @@ interface EditorFormProps {
 export function EditorForm({ quote, edit: editDraft, undo }: EditorFormProps) {
   const { t } = useI18n();
   const isMarginHidden = usePrivacy((state) => state.isMarginHidden);
-  const profile = useWorkspace((state) => state.settings.profile);
   const [isPicking, setIsPicking] = useState(false);
-  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
   const pricing = computePricing(quote);
   const margin = isMarginHidden ? null : computeMargin(quote, pricing);
   const edit: Edit = editDraft ?? (() => undefined);
-  const hasProfile = Object.values(filledParts(profile)).includes(true);
+  const isFilled = filledOptionalParts(quote);
 
   const set = (patch: Partial<Quote>, coalesceKey?: string) => {
     edit((q) => ({ ...q, ...patch }), coalesceKey);
@@ -59,18 +55,7 @@ export function EditorForm({ quote, edit: editDraft, undo }: EditorFormProps) {
   return (
     <ReadOnlyContext value={!editDraft}>
       <div className="grid min-w-0 gap-5">
-        <Panel
-          title={t('editor.general')}
-          actions={
-            <Button
-              onClick={() => {
-                setIsSavingTemplate(true);
-              }}
-            >
-              {t('template.save')}
-            </Button>
-          }
-        >
+        <Panel part="general" title={t('editor.general')}>
           <Editable>
             <div className="grid items-start gap-3 sm:grid-cols-2">
               <TextField
@@ -106,6 +91,7 @@ export function EditorForm({ quote, edit: editDraft, undo }: EditorFormProps) {
               />
               <SelectField
                 label={t('editor.language')}
+                hint={t('editor.language.hint')}
                 value={quote.language}
                 options={languageSchema.options.map((code) => [code, LANGUAGE_NAMES[code]])}
                 onChange={(language) => {
@@ -117,11 +103,13 @@ export function EditorForm({ quote, edit: editDraft, undo }: EditorFormProps) {
         </Panel>
 
         <Panel
+          part="client"
           title={t('editor.client')}
           actions={
             <>
               {editDraft && (
                 <Button
+                  icon="library"
                   onClick={() => {
                     setIsPicking(true);
                   }}
@@ -140,7 +128,12 @@ export function EditorForm({ quote, edit: editDraft, undo }: EditorFormProps) {
 
         <ItemsPanel quote={quote} pricing={pricing} margin={margin} edit={edit} />
 
-        <Panel title={t('editor.discountTax')}>
+        <OptionalPanel
+          part="discountTax"
+          title={t('editor.discountTax')}
+          hint={t('editor.discountTax.hint')}
+          isFilled={isFilled.discountTax}
+        >
           <Editable>
             <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-4">
               <DiscountFields
@@ -153,9 +146,10 @@ export function EditorForm({ quote, edit: editDraft, undo }: EditorFormProps) {
                 }}
               />
             </div>
-            <div className="mt-3 grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
+            <div className="mt-3 grid items-start gap-3 sm:grid-cols-2">
               <CheckboxField
                 label={t('editor.withholding')}
+                hint={t('editor.withholding.hint')}
                 checked={quote.withholding.enabled}
                 onChange={(enabled) => {
                   set({ withholding: { ...quote.withholding, enabled } });
@@ -174,7 +168,7 @@ export function EditorForm({ quote, edit: editDraft, undo }: EditorFormProps) {
               )}
             </div>
           </Editable>
-        </Panel>
+        </OptionalPanel>
 
         <SchedulePanel
           quote={quote}
@@ -194,7 +188,12 @@ export function EditorForm({ quote, edit: editDraft, undo }: EditorFormProps) {
 
         <PaymentPanel quote={quote} payable={pricing.payable} edit={edit} />
 
-        <Panel title={t('editor.texts')}>
+        <OptionalPanel
+          part="texts"
+          title={t('editor.texts')}
+          hint={t(quote.showSignatureBlock ? 'editor.texts.hint.signature' : 'editor.texts.hint')}
+          isFilled={isFilled.texts}
+        >
           <Editable>
             <div className="grid gap-3">
               <TextAreaField
@@ -221,44 +220,16 @@ export function EditorForm({ quote, edit: editDraft, undo }: EditorFormProps) {
               />
             </div>
           </Editable>
-        </Panel>
+        </OptionalPanel>
 
         {/* Last, because the profile usually fills it in. */}
-        <Panel title={t('editor.sender')}>
-          <Editable>
-            <div className="editor-only mb-4">
-              <Button
-                disabled={!hasProfile}
-                onClick={() => {
-                  edit((q) => applyProfile(q, profile));
-                  showNotice('success', t('editor.applyProfile.done'), undoAction);
-                }}
-              >
-                {t('editor.applyProfile')}
-              </Button>
-              {!hasProfile && (
-                <p className="mt-1 text-xs text-slate-600">{t('editor.applyProfile.empty')}</p>
-              )}
-            </div>
-            <PartyFields value={quote.sender} onChange={setParty('sender')} />
-            <h3 className="mt-5 mb-3 text-sm font-semibold">{t('editor.brand')}</h3>
-            <BrandFields
-              value={quote.brand}
-              onChange={(patch) => {
-                edit((q) => ({ ...q, brand: { ...q.brand, ...patch } }), Object.keys(patch).join());
-              }}
-            />
-          </Editable>
-        </Panel>
-      </div>
-      {isSavingTemplate && (
-        <SaveTemplateDialog
+        <SenderPanel
           quote={quote}
-          onClose={() => {
-            setIsSavingTemplate(false);
-          }}
+          edit={edit}
+          onChange={setParty('sender')}
+          undoAction={undoAction}
         />
-      )}
+      </div>
       {isPicking && (
         <ClientPicker
           onPick={({ party }) => {

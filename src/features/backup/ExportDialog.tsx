@@ -36,7 +36,7 @@ export function ExportDialog({ family, onClose }: ExportDialogProps) {
       actions={
         <>
           <Button onClick={onClose}>{t('common.cancel')}</Button>
-          <Button variant="primary" onClick={download}>
+          <Button icon="backup" variant="primary" onClick={download}>
             {t('export.download')}
           </Button>
         </>

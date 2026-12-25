@@ -28,13 +28,23 @@ function toggleMargin() {
   }
 }
 
-/** On every screen, so that it can be switched on before a page with costs is opened. */
-export function MarginToggle() {
+/**
+ * On every screen, so that it can be switched on before a page with costs is opened. In its compact
+ * form, only the icon is left on narrow screens.
+ */
+export function MarginToggle({ isCompact = false }: { isCompact?: boolean }) {
   const { t } = useI18n();
   const isMarginHidden = usePrivacy((state) => state.isMarginHidden);
+  const label = t(isMarginHidden ? 'editor.showMargin' : 'editor.hideMargin');
   return (
-    <Button variant="quiet" onClick={toggleMargin}>
-      {t(isMarginHidden ? 'editor.showMargin' : 'editor.hideMargin')}
+    <Button
+      icon={isMarginHidden ? 'eye' : 'eyeOff'}
+      variant="quiet"
+      className={isCompact ? 'max-lg:px-2!' : ''}
+      title={isMarginHidden ? label : t('editor.hideMargin.hint')}
+      onClick={toggleMargin}
+    >
+      <span className={isCompact ? 'max-lg:sr-only' : ''}>{label}</span>
     </Button>
   );
 }

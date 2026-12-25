@@ -60,30 +60,30 @@ export function PickerDialog({
           {visible.map((group, index) => (
             <section key={index} className="mt-4">
               {group.title !== undefined && (
-                <h3 className="mb-1.5 text-xs font-medium text-slate-700">{group.title}</h3>
+                <h3 className="mb-1.5 text-xs font-medium text-stone-700">{group.title}</h3>
               )}
-              <ul className="divide-y divide-slate-200 rounded-md border border-slate-200">
+              <ul className="divide-y divide-stone-200 rounded-md border border-stone-200">
                 {group.entries.map((entry) => (
                   <li key={entry.id}>
                     <button
                       type="button"
-                      className="flex w-full items-baseline justify-between gap-4 px-3 py-2.5 text-left -outline-offset-2 hover:bg-sky-50"
+                      className="flex w-full items-baseline justify-between gap-4 px-3 py-2.5 text-left -outline-offset-2 hover:bg-brand-tint"
                       onClick={() => {
                         onPick(entry.id);
                       }}
                     >
                       <span className="min-w-0">
-                        <span className="block font-medium break-words text-slate-900">
+                        <span className="block font-medium break-words text-stone-900">
                           {entry.title}
                         </span>
                         {entry.detail !== '' && (
-                          <span className="line-clamp-2 text-xs break-words text-slate-600">
+                          <span className="line-clamp-2 text-xs break-words text-stone-600">
                             {entry.detail}
                           </span>
                         )}
                       </span>
                       {entry.aside !== undefined && (
-                        <span className="shrink-0 text-slate-900 tabular-nums">{entry.aside}</span>
+                        <span className="shrink-0 text-stone-900 tabular-nums">{entry.aside}</span>
                       )}
                     </button>
                   </li>

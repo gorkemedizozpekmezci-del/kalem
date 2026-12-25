@@ -14,8 +14,11 @@ import type { Quote } from '../../domain/quote';
 import type { MessageKey } from '../../i18n';
 import { useI18n } from '../../i18n/useI18n';
 import { SelectField } from '../../ui/fields';
+import { Icon } from '../../ui/Icon';
 import { LIST_HREF, quoteHref } from '../../ui/route';
+import { ShareBar, Swatch } from '../../ui/ShareBar';
 import { usePageTitle } from '../../ui/usePageTitle';
+import { CostBar, CostLabel, ProfitLabel } from '../CostBar';
 import { usePrivacy } from '../privacy';
 import { useWorkspace } from '../workspace';
 
@@ -26,6 +29,14 @@ const OUTCOMES: Record<Outcome, MessageKey> = {
   approved: 'status.approved',
   rejected: 'status.rejected',
 };
+const COLORS: Record<Outcome, string> = {
+  draft: 'bg-stone-400',
+  pending: 'bg-sky-700',
+  expired: 'bg-amber-600',
+  approved: 'bg-emerald-600',
+  rejected: 'bg-red-700',
+};
+const OUTCOME_ORDER = Object.keys(OUTCOMES) as Outcome[];
 const ALL = '';
 
 export function OverviewPage() {
@@ -52,7 +63,7 @@ export function OverviewPage() {
     return (
       <>
         {heading}
-        <p className="mt-4 text-slate-700">{t('overview.empty')}</p>
+        <p className="mt-4 text-stone-700">{t('overview.empty')}</p>
         <a
           href={LIST_HREF}
           className="mt-3 inline-block font-medium text-brand underline underline-offset-2"
@@ -86,9 +97,9 @@ export function OverviewPage() {
 
 function Card({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
+    <section className="rounded-lg border border-stone-200 bg-white p-4 sm:p-5">
       <h2 className="text-base font-semibold">{title}</h2>
-      {note !== undefined && <p className="mt-0.5 text-sm text-slate-600">{note}</p>}
+      {note !== undefined && <p className="mt-0.5 text-sm text-stone-600">{note}</p>}
       <div className="mt-3">{children}</div>
     </section>
   );
@@ -99,15 +110,26 @@ function Counts({ overview }: { overview: Overview }) {
   const { approved, decided, ratio } = overview.acceptance;
   return (
     <Card title={t('overview.counts', { count: overview.total })} note={t('overview.counts.note')}>
+      <ShareBar
+        className="mb-5"
+        shares={OUTCOME_ORDER.map((outcome) => ({
+          key: outcome,
+          amount: overview.counts[outcome],
+          color: COLORS[outcome],
+        }))}
+      />
       <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
-        {(Object.keys(OUTCOMES) as Outcome[]).map((outcome) => (
+        {OUTCOME_ORDER.map((outcome) => (
           <div key={outcome} className="flex flex-col-reverse justify-end">
-            <dt className="text-sm text-slate-600">{t(OUTCOMES[outcome])}</dt>
+            <dt className="text-sm text-stone-600">
+              <Swatch color={COLORS[outcome]} />
+              {t(OUTCOMES[outcome])}
+            </dt>
             <dd className="text-2xl font-semibold tabular-nums">{overview.counts[outcome]}</dd>
           </div>
         ))}
         <div className="flex flex-col-reverse justify-end">
-          <dt className="text-sm text-slate-600">
+          <dt className="text-sm text-stone-600">
             {t('overview.acceptance')}
             {ratio !== null && (
               <span className="tabular-nums"> ({t('overview.ratio', { approved, decided })})</span>
@@ -120,7 +142,7 @@ function Counts({ overview }: { overview: Overview }) {
         </div>
       </dl>
       {overview.withDraftRevision > 0 && (
-        <p className="mt-4 text-sm text-slate-700">
+        <p className="mt-4 text-sm text-stone-700">
           {t(overview.withDraftRevision === 1 ? 'overview.revising.one' : 'overview.revising', {
             count: overview.withDraftRevision,
           })}
@@ -139,11 +161,11 @@ function Amounts({ overview }: { overview: Overview }) {
   return (
     <Card title={t('overview.amounts')} note={t('overview.amounts.note')}>
       {overview.currencies.length === 0 ? (
-        <p className="text-sm text-slate-700">{t('overview.amounts.empty')}</p>
+        <p className="text-sm text-stone-700">{t('overview.amounts.empty')}</p>
       ) : (
         <table className="w-full max-w-2xl text-sm">
           <thead>
-            <tr className="border-b border-slate-200 text-xs text-slate-600">
+            <tr className="border-b border-stone-200 text-xs text-stone-600">
               <th scope="col" className={HEAD}>
                 {t('editor.currency')}
               </th>
@@ -155,7 +177,7 @@ function Amounts({ overview }: { overview: Overview }) {
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-stone-100">
             {overview.currencies.map(({ currency, pending, approved }) => (
               <tr key={currency}>
                 <th scope="row" className={ROW_HEAD}>
@@ -184,9 +206,9 @@ function ExpiringSoon({ quotes, today }: { quotes: Quote[]; today: string }) {
   return (
     <Card title={t('overview.expiring')} note={t('overview.expiring.note')}>
       {expiring.length === 0 ? (
-        <p className="text-sm text-slate-700">{t('overview.expiring.empty')}</p>
+        <p className="text-sm text-stone-700">{t('overview.expiring.empty')}</p>
       ) : (
-        <ul className="divide-y divide-slate-100 text-sm">
+        <ul className="divide-y divide-stone-100 text-sm">
           {expiring.map(({ quote, daysLeft }) => (
             <li key={quote.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2">
               <span className="min-w-0 flex-1 basis-60 break-words">
@@ -196,14 +218,14 @@ function ExpiringSoon({ quotes, today }: { quotes: Quote[]; today: string }) {
                 >
                   {quote.title || t('quotes.untitled')}
                 </a>
-                <span className="mt-0.5 block text-xs text-slate-600">
+                <span className="mt-0.5 block text-xs text-stone-600">
                   {formatQuoteNumber(quote)} ·{' '}
                   {quote.client.company || quote.client.name || t('quotes.noClient')}
                 </span>
               </span>
               <span className="tabular-nums">
                 <strong className="font-semibold">{remaining(daysLeft)}</strong>
-                <span className="text-slate-600"> · {formatDate(quote.validUntil)}</span>
+                <span className="text-stone-600"> · {formatDate(quote.validUntil)}</span>
               </span>
             </li>
           ))}
@@ -221,24 +243,35 @@ function ApprovedProfit({ quotes, period }: { quotes: Quote[]; period: Period })
   const incomplete = profits.reduce((count, profit) => count + profit.missingCosts, 0);
   return (
     <section className="rounded-lg border-2 border-dashed border-amber-500 bg-amber-50 p-4 text-sm text-amber-950 sm:p-5">
-      <h2 className="text-base font-semibold">{t('overview.profit')}</h2>
+      <h2 className="flex items-center gap-2 text-base font-semibold">
+        <Icon name="lock" />
+        {t('overview.profit')}
+      </h2>
       <p className="mt-0.5 font-medium">{t('overview.profit.private')}</p>
       <div className="mt-3 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-        {profits.map(({ currency, revenue, cost, profit, marginRatio }) => (
-          <div key={currency}>
-            <h3 className="mb-1 font-semibold">{currency}</h3>
-            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 [&>dd]:text-right [&>dd]:tabular-nums">
-              <dt>{t('margin.revenue')}</dt>
-              <dd>{formatMoney(revenue, currency)}</dd>
-              <dt>{t('margin.cost')}</dt>
-              <dd>{formatMoney(cost, currency)}</dd>
-              <dt className="font-semibold">{t('margin.profit')}</dt>
-              <dd className="font-semibold">{formatMoney(profit, currency)}</dd>
-              <dt>{t('margin.ratio')}</dt>
-              <dd>{marginRatio === null ? '–' : formatRate(marginRatio * 10_000)}</dd>
-            </dl>
-          </div>
-        ))}
+        {profits.map((entry) => {
+          const { currency, revenue, cost, profit, marginRatio } = entry;
+          return (
+            <div key={currency}>
+              <h3 className="mb-1 font-semibold">{currency}</h3>
+              <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 [&>dd]:text-right [&>dd]:tabular-nums">
+                <dt>{t('margin.revenue')}</dt>
+                <dd>{formatMoney(revenue, currency)}</dd>
+                <dt>
+                  <CostLabel />
+                </dt>
+                <dd>{formatMoney(cost, currency)}</dd>
+                <dt className="font-semibold">
+                  <ProfitLabel profit={entry} />
+                </dt>
+                <dd className="font-semibold">{formatMoney(Math.abs(profit), currency)}</dd>
+                <dt>{t('margin.ratio')}</dt>
+                <dd>{marginRatio === null ? '–' : formatRate(marginRatio * 10_000)}</dd>
+              </dl>
+              <CostBar profit={entry} />
+            </div>
+          );
+        })}
       </div>
       {incomplete > 0 && (
         <p className="mt-3 border-t border-amber-300 pt-3 font-medium">

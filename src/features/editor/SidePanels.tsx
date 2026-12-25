@@ -1,10 +1,19 @@
+import type { ReactNode } from 'react';
 import { sum } from '../../domain/money';
 import type { MarginAnalysis } from '../../domain/margin';
 import type { Pricing } from '../../domain/pricing';
 import type { Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
+import { Icon } from '../../ui/Icon';
+import { CostBar, CostLabel, ProfitLabel } from '../CostBar';
 
-function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+interface RowProps {
+  label: ReactNode;
+  value: string;
+  strong?: boolean;
+}
+
+function Row({ label, value, strong = false }: RowProps) {
   return (
     <div
       className={`flex justify-between gap-4 py-1 ${strong ? 'mt-1 border-t border-current/20 pt-2 text-base font-semibold' : ''}`}
@@ -19,7 +28,7 @@ export function TotalsPanel({ quote, pricing }: { quote: Quote; pricing: Pricing
   const { t, formatMoney, formatRate } = useI18n();
   const money = (amount: number) => formatMoney(amount, quote.currency);
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
+    <section className="rounded-lg border border-stone-200 bg-white p-4 text-sm">
       <h2 className="mb-2 text-base font-semibold">{t('totals.title')}</h2>
       <dl>
         <Row label={t('totals.subtotal')} value={money(pricing.subtotal)} />
@@ -43,7 +52,7 @@ export function TotalsPanel({ quote, pricing }: { quote: Quote; pricing: Pricing
         <Row strong label={t('detail.payable')} value={money(pricing.payable)} />
       </dl>
       {pricing.optionalLines.length > 0 && (
-        <p className="mt-2 flex justify-between gap-4 text-slate-600">
+        <p className="mt-2 flex justify-between gap-4 text-stone-600">
           <span>{t('totals.optional')}</span>
           <span className="tabular-nums">
             {money(sum(pricing.optionalLines.map((line) => line.net)))}
@@ -63,17 +72,25 @@ export function MarginPanel({ quote, margin }: { quote: Quote; margin: MarginAna
   );
   return (
     <section className="rounded-lg border-2 border-dashed border-amber-500 bg-amber-50 p-4 text-sm text-amber-950">
-      <h2 className="text-base font-semibold">{t('margin.title')}</h2>
+      <h2 className="flex items-center gap-2 text-base font-semibold">
+        <Icon name="lock" />
+        {t('margin.title')}
+      </h2>
       <p className="mt-0.5 mb-2 font-medium">{t('margin.private')}</p>
       <dl>
         <Row label={t('margin.revenue')} value={money(margin.revenue)} />
-        <Row label={t('margin.cost')} value={money(margin.cost)} />
-        <Row strong label={t('margin.profit')} value={money(margin.profit)} />
+        <Row label={<CostLabel />} value={money(margin.cost)} />
+        <Row
+          strong
+          label={<ProfitLabel profit={margin} />}
+          value={money(Math.abs(margin.profit))}
+        />
         <Row
           label={t('margin.ratio')}
           value={margin.marginRatio === null ? '–' : formatRate(margin.marginRatio * 10_000)}
         />
       </dl>
+      <CostBar profit={margin} />
       {margin.itemIdsMissingCost.length > 0 && (
         <div className="mt-3 border-t border-amber-300 pt-3">
           <p className="font-medium">{t('margin.missing')}</p>

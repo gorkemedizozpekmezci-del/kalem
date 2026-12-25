@@ -13,6 +13,7 @@ import { useWorkspace, workspace } from '../workspace';
 import { NewQuoteDialog, type QuoteStart } from './NewQuoteDialog';
 import { QuoteDetail } from './QuoteDetail';
 import { QuoteList } from './QuoteList';
+import { Welcome } from './Welcome';
 
 type Filter = 'all' | QuoteStatus | 'expired';
 const FILTERS: Filter[] = ['all', ...statusSchema.options, 'expired'];
@@ -81,19 +82,10 @@ export function QuotesPage({ onImport }: { onImport: () => void }) {
 
   if (families.length === 0) {
     return (
-      <div className="mx-auto max-w-md py-20 text-center">
-        <h1 tabIndex={-1} className="text-2xl font-semibold">
-          {t('quotes.empty.title')}
-        </h1>
-        <p className="mt-2 text-slate-700">{t('quotes.empty.body')}</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Button variant="primary" onClick={openNewQuote}>
-            {t('quotes.new')}
-          </Button>
-          <Button onClick={onImport}>{t('backup.import')}</Button>
-        </div>
+      <>
+        <Welcome onCreate={openNewQuote} onImport={onImport} />
         {newQuoteDialog}
-      </div>
+      </>
     );
   }
 
@@ -104,7 +96,7 @@ export function QuotesPage({ onImport }: { onImport: () => void }) {
           <h1 tabIndex={-1} className="text-2xl font-semibold">
             {t('quotes.title')}
           </h1>
-          <Button variant="primary" onClick={openNewQuote}>
+          <Button icon="plus" variant="main" onClick={openNewQuote}>
             {t('quotes.new')}
           </Button>
         </div>
@@ -117,7 +109,7 @@ export function QuotesPage({ onImport }: { onImport: () => void }) {
             }}
             aria-label={t('quotes.search')}
             placeholder={t('quotes.search')}
-            className="min-h-9 min-w-48 flex-1 rounded-md border border-slate-300 bg-white px-3 text-sm placeholder:text-slate-500"
+            className="min-h-9 min-w-48 flex-1 rounded-md border border-field bg-white px-3 text-sm placeholder:text-stone-500"
           />
           <select
             value={filter}
@@ -125,7 +117,7 @@ export function QuotesPage({ onImport }: { onImport: () => void }) {
               useListView.setState({ filter: event.target.value as Filter });
             }}
             aria-label={t('quotes.filter')}
-            className="min-h-9 rounded-md border border-slate-300 bg-white px-2 text-sm"
+            className="min-h-9 rounded-md border border-field bg-white px-2 text-sm"
           >
             {FILTERS.map((option) => (
               <option key={option} value={option}>
@@ -135,7 +127,7 @@ export function QuotesPage({ onImport }: { onImport: () => void }) {
             ))}
           </select>
         </div>
-        <div className="mt-3 overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className="mt-3 overflow-hidden rounded-lg border border-stone-200 bg-white">
           {visible.length > 0 ? (
             <QuoteList
               families={visible}
@@ -144,7 +136,7 @@ export function QuotesPage({ onImport }: { onImport: () => void }) {
               onSelect={select}
             />
           ) : (
-            <p className="px-4 py-10 text-center text-sm text-slate-700">{t('quotes.noMatch')}</p>
+            <p className="px-4 py-10 text-center text-sm text-stone-700">{t('quotes.noMatch')}</p>
           )}
         </div>
       </section>
@@ -152,7 +144,7 @@ export function QuotesPage({ onImport }: { onImport: () => void }) {
       {selected ? (
         <QuoteDetail key={selected.number} family={selected} today={today} onSelect={select} />
       ) : (
-        <p className="hidden rounded-lg border border-dashed border-slate-300 px-6 py-12 text-center text-sm text-slate-600 lg:block">
+        <p className="hidden rounded-lg border border-dashed border-stone-300 px-6 py-12 text-center text-sm text-stone-600 lg:block">
           {t('detail.select')}
         </p>
       )}

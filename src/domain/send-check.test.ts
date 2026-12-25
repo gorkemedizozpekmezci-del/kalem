@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Quote } from './quote';
-import { checkBeforeSending } from './send-check';
+import { checkBeforeSending, partOf, type SendIssue } from './send-check';
 import { buildItem, buildQuote, buildSection } from './testing/builders';
 
 const today = '2026-01-10';
@@ -60,5 +60,20 @@ describe('checkBeforeSending', () => {
       { kind: 'line-discount-capped', itemTitle: 'Extra' },
       { kind: 'quote-discount-capped' },
     ]);
+  });
+});
+
+describe('partOf', () => {
+  it.each([
+    ['payment', 'payment-plan'],
+    ['items', 'no-lines'],
+    ['client', { kind: 'no-client' }],
+    ['general', { kind: 'no-title' }],
+    ['general', { kind: 'expired' }],
+    ['items', { kind: 'quote-discount-capped' }],
+    ['items', { kind: 'line-discount-capped', itemTitle: '' }],
+    ['items', { kind: 'lines-without-price', itemTitles: [] }],
+  ] as const)('is %s for %j', (part, issue) => {
+    expect(partOf(typeof issue === 'object' ? ({ ...issue } as SendIssue) : issue)).toBe(part);
   });
 });

@@ -1,12 +1,48 @@
-import { createContext, use, type ReactNode } from 'react';
+import { createContext, use, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import type { Direction } from '../../domain/editing';
 import { MAX_LINE_AMOUNT, type Currency, type Discount } from '../../domain/quote';
+import type { OptionalPart } from '../../domain/optional-parts';
+import type { QuotePart } from '../../domain/send-check';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
+import { Icon } from '../../ui/Icon';
 import { NumberField, SelectField } from '../../ui/fields';
 
 /** Whether the form only shows a quote that can no longer be edited. */
 export const ReadOnlyContext = createContext(false);
+
+interface OpenParts {
+  opened: ReadonlySet<QuotePart | OptionalPart>;
+  /** Unfolds a part. `takeFocus` moves the focus to its first field. */
+  open: (part: QuotePart | OptionalPart, takeFocus?: boolean) => void;
+}
+
+/** The parts that start folded up and that the author has asked for since. */
+export const OpenPartsContext = createContext<OpenParts>({
+  opened: new Set(),
+  open: () => undefined,
+});
+
+export const panelId = (part: QuotePart | OptionalPart) => `part-${part}`;
+
+/** Keeps the parts that have been opened; for the value of `OpenPartsContext`. */
+export function useOpenParts(): OpenParts {
+  const [opened, setOpened] = useState<OpenParts['opened']>(new Set());
+  return {
+    opened,
+    open: (part, takeFocus = false) => {
+      // At once, because the caller goes on to what has just been unfolded.
+      flushSync(() => {
+        setOpened((current) => new Set(current).add(part));
+      });
+      if (!takeFocus) return;
+      const panel = document.getElementById(panelId(part));
+      const field = panel?.querySelector<HTMLElement>(':is(input, select, textarea):enabled');
+      (field ?? panel?.querySelector('h2'))?.focus();
+    },
+  };
+}
 
 /** A disabled fieldset turns everything in it read-only; see `.editor-only` in index.css. */
 export function Editable({ children }: { children: ReactNode }) {
@@ -18,21 +54,103 @@ export function Editable({ children }: { children: ReactNode }) {
 }
 
 interface PanelProps {
+  /** What the section map calls it, if it leads here. */
+  part?: QuotePart | OptionalPart;
   title: string;
+  /** Next to the title, for a panel that is folded up. */
+  summary?: ReactNode;
   /** Work in read-only quotes, too. */
   actions?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 }
 
-export function Panel({ title, actions, children }: PanelProps) {
+export function Panel({ part, title, summary, actions, children }: PanelProps) {
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">{title}</h2>
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+    <section
+      id={part && panelId(part)}
+      className={`rounded-lg border border-stone-200 bg-white px-4 sm:px-5 ${children ? 'py-4 sm:py-5' : 'py-3'}`}
+    >
+      <div
+        className={`flex items-center justify-between gap-x-4 gap-y-2 ${children ? 'mb-4 flex-wrap' : ''}`}
+      >
+        <div className="min-w-0 text-sm text-stone-700">
+          <h2 tabIndex={part && -1} className="mr-2 inline text-base font-semibold">
+            {title}
+          </h2>
+          {summary}
+        </div>
+        {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
       </div>
       {children}
     </section>
+  );
+}
+
+interface OptionalPanelProps {
+  part: OptionalPart;
+  title: string;
+  /** What it is good for, in one sentence. */
+  hint: string;
+  isFilled: boolean;
+  /** Adds the first entry, for parts that are a list. */
+  onAdd?: () => void;
+  children: ReactNode;
+}
+
+/** A single line until the quote has something in this part or the author asks for it. */
+export function OptionalPanel({
+  part,
+  title,
+  hint,
+  isFilled,
+  onAdd,
+  children,
+}: OptionalPanelProps) {
+  const { t } = useI18n();
+  const isReadOnly = use(ReadOnlyContext);
+  const { opened, open } = use(OpenPartsContext);
+  // Clearing the last field must not take the form away under the author's hands.
+  const [wasFilled, setWasFilled] = useState(isFilled);
+  if (isFilled && !wasFilled) setWasFilled(true);
+
+  if (isFilled || (!isReadOnly && (wasFilled || opened.has(part)))) {
+    return (
+      <Panel part={part} title={title}>
+        {children}
+      </Panel>
+    );
+  }
+  return (
+    <Panel
+      part={part}
+      title={title}
+      summary={
+        isReadOnly ? (
+          t('editor.optional.none')
+        ) : (
+          <>
+            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-stone-700">
+              {t('editor.optional')}
+            </span>
+            <span className="mt-1 block">{hint}</span>
+          </>
+        )
+      }
+      actions={
+        !isReadOnly && (
+          <Button
+            icon="plus"
+            aria-label={`${t('editor.optional.add')}: ${title}`}
+            onClick={() => {
+              open(part, !onAdd);
+              onAdd?.();
+            }}
+          >
+            {t('editor.optional.add')}
+          </Button>
+        )
+      }
+    />
   );
 }
 
@@ -77,7 +195,7 @@ export function RowActions({
       <Button
         id={buttonId(-1)}
         variant="quiet"
-        className="px-2.5!"
+        className="px-2!"
         disabled={!canMoveUp}
         aria-label={t('editor.moveUp', { name })}
         title={t('editor.moveUp', { name })}
@@ -85,12 +203,12 @@ export function RowActions({
           move(-1);
         }}
       >
-        ↑
+        <Icon name="arrowUp" />
       </Button>
       <Button
         id={buttonId(1)}
         variant="quiet"
-        className="px-2.5!"
+        className="px-2!"
         disabled={!canMoveDown}
         aria-label={t('editor.moveDown', { name })}
         title={t('editor.moveDown', { name })}
@@ -98,16 +216,16 @@ export function RowActions({
           move(1);
         }}
       >
-        ↓
+        <Icon name="arrowDown" />
       </Button>
       <Button
         variant="quietDanger"
-        className="px-2.5!"
+        className="px-2!"
         aria-label={t('editor.remove', { name })}
         title={t('editor.remove', { name })}
         onClick={onRemove}
       >
-        ✕
+        <Icon name="trash" />
       </Button>
     </div>
   );

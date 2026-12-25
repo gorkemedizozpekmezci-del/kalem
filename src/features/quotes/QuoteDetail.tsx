@@ -12,7 +12,7 @@ import { ExportDialog } from '../backup/ExportDialog';
 import { SaveTemplateDialog } from '../library/TemplateDialogs';
 import { workspace } from '../workspace';
 import { SendDialog } from './SendDialog';
-import { StatusBadge } from './StatusBadge';
+import { STATUS_ICONS, StatusBadge } from './StatusBadge';
 
 interface QuoteDetailProps {
   family: QuoteFamily;
@@ -43,29 +43,30 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
   };
 
   return (
-    <article className="rounded-lg border border-slate-200 bg-white p-5">
+    <article className="rounded-lg border border-stone-200 bg-white p-5">
       <Button
+        icon="arrowLeft"
         variant="quiet"
         className="-mt-2 mb-2 -ml-3 lg:hidden"
         onClick={() => {
           onSelect(null);
         }}
       >
-        ← {t('detail.back')}
+        {t('detail.back')}
       </Button>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-600 tabular-nums">{displayNumber}</p>
+        <p className="text-sm text-stone-600 tabular-nums">{displayNumber}</p>
         <StatusBadge status={current.status} expired={isExpired(current, today)} />
       </div>
       <h2 className="mt-1 text-xl font-semibold break-words">
         {current.title || t('quotes.untitled')}
       </h2>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-stone-700">
         {current.client.company || current.client.name || t('quotes.noClient')}
       </p>
 
-      <dl className="mt-4 grid grid-cols-[1fr_auto] gap-y-1.5 text-sm [&>dd]:text-right [&>dd]:tabular-nums [&>dt]:text-slate-600">
+      <dl className="mt-4 grid grid-cols-[1fr_auto] gap-y-1.5 text-sm [&>dd]:text-right [&>dd]:tabular-nums [&>dt]:text-stone-600">
         <dt>{t('detail.issued')}</dt>
         <dd>{formatDate(current.issueDate)}</dd>
         <dt>{t('detail.validUntil')}</dt>
@@ -80,20 +81,21 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
             <dd>{money(-pricing.withholding)}</dd>
           </>
         )}
-        <dt className="mt-1 border-t border-slate-200 pt-2 font-semibold text-slate-900!">
+        <dt className="mt-1 border-t border-stone-200 pt-2 font-semibold text-stone-900!">
           {t('detail.payable')}
         </dt>
-        <dd className="mt-1 border-t border-slate-200 pt-2 font-semibold">
+        <dd className="mt-1 border-t border-stone-200 pt-2 font-semibold">
           {money(pricing.payable)}
         </dd>
       </dl>
 
       {current.status !== 'draft' && (
-        <p className="mt-4 text-sm text-slate-700">{t('detail.locked')}</p>
+        <p className="mt-4 text-sm text-stone-700">{t('detail.locked')}</p>
       )}
 
       <div role="group" aria-label={t('detail.changeStatus')} className="mt-4 flex flex-wrap gap-2">
         <Button
+          icon={current.status === 'draft' ? 'pencil' : 'eye'}
           variant="primary"
           onClick={() => {
             navigate(quoteHref(current.id));
@@ -104,6 +106,7 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
         {allowedStatuses(current.status).map((status) => (
           <Button
             key={status}
+            icon={STATUS_ICONS[status]}
             onClick={() => {
               if (current.status === 'draft') setDialog('send');
               else setStatus(status);
@@ -114,6 +117,7 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
         ))}
         {canRevise(family) && (
           <Button
+            icon="revision"
             onClick={() => {
               runAction(t, () => workspace.revise(number), openCreated);
             }}
@@ -123,58 +127,65 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
         )}
       </div>
 
-      <div className="mt-4 flex flex-wrap border-t border-slate-200 pt-3 [&>button:first-child]:-ml-3">
-        <Button
-          variant="quiet"
-          onClick={() => {
-            runAction(t, () => workspace.duplicate(current.id), openCreated);
-          }}
-        >
-          {t('detail.duplicate')}
-        </Button>
-        <Button
-          variant="quiet"
-          onClick={() => {
-            setDialog('template');
-          }}
-        >
-          {t('template.save')}
-        </Button>
-        <Button
-          variant="quiet"
-          onClick={() => {
-            setDialog('export');
-          }}
-        >
-          {t('detail.export')}
-        </Button>
-        {current.status === 'draft' && previous.length > 0 && (
+      <div className="mt-4 border-t border-stone-200 pt-3">
+        <div className="-mx-3 flex flex-wrap">
           <Button
-            variant="quietDanger"
+            icon="copy"
+            variant="quiet"
             onClick={() => {
-              setDialog('discard');
+              runAction(t, () => workspace.duplicate(current.id), openCreated);
             }}
           >
-            {t('detail.discard')}
+            {t('detail.duplicate')}
           </Button>
-        )}
-        <Button
-          variant="quietDanger"
-          onClick={() => {
-            setDialog('delete');
-          }}
-        >
-          {t('detail.delete')}
-        </Button>
+          <Button
+            icon="template"
+            variant="quiet"
+            onClick={() => {
+              setDialog('template');
+            }}
+          >
+            {t('template.save')}
+          </Button>
+          <Button
+            icon="code"
+            variant="quiet"
+            onClick={() => {
+              setDialog('export');
+            }}
+          >
+            {t('detail.export')}
+          </Button>
+          {current.status === 'draft' && previous.length > 0 && (
+            <Button
+              icon="trash"
+              variant="quietDanger"
+              onClick={() => {
+                setDialog('discard');
+              }}
+            >
+              {t('detail.discard')}
+            </Button>
+          )}
+          <Button
+            icon="trash"
+            variant="quietDanger"
+            onClick={() => {
+              setDialog('delete');
+            }}
+          >
+            {t('detail.delete')}
+          </Button>
+        </div>
       </div>
 
       {previous[0] && (
-        <section className="mt-4 border-t border-slate-200 pt-4">
+        <section className="mt-4 border-t border-stone-200 pt-4">
           <h3 className="text-sm font-semibold">
             {t('detail.history')}{' '}
-            <span className="font-normal text-slate-600">({t('detail.historyNote')})</span>
+            <span className="font-normal text-stone-600">({t('detail.historyNote')})</span>
           </h3>
-          <ul className="mt-2 divide-y divide-slate-100 text-sm">
+          <ul className="mt-2 divide-y divide-stone-100 text-sm">
             {previous.map((quote) => (
               <li key={quote.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                 <a
@@ -184,7 +195,7 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
                   {formatQuoteNumber(quote)}
                 </a>
                 <StatusBadge status={quote.status} expired={false} />
-                <span className="text-slate-600">{formatDate(quote.issueDate)}</span>
+                <span className="text-stone-600">{formatDate(quote.issueDate)}</span>
                 <span className="ml-auto tabular-nums">
                   {formatMoney(computePricing(quote).payable, quote.currency)}
                 </span>
@@ -192,6 +203,7 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
             ))}
           </ul>
           <Button
+            icon="compare"
             className="mt-2"
             onClick={() => {
               if (previous[0]) navigate(compareHref(previous[0].id, current.id));
@@ -213,6 +225,7 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
             <>
               <Button onClick={closeDialog}>{t('common.cancel')}</Button>
               <Button
+                icon="trash"
                 variant="danger"
                 onClick={() => {
                   closeDialog();
@@ -241,6 +254,7 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
             <>
               <Button onClick={closeDialog}>{t('common.cancel')}</Button>
               <Button
+                icon="trash"
                 variant="danger"
                 onClick={() => {
                   runAction(

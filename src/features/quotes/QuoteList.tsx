@@ -16,7 +16,7 @@ export function QuoteList({ families, selectedNumber, today, onSelect }: QuoteLi
   return (
     <table className="w-full border-collapse text-sm">
       <thead>
-        <tr className="border-b border-slate-200 text-left text-xs text-slate-600">
+        <tr className="border-b border-stone-200 text-left text-xs text-stone-600">
           <th className="px-3 py-2.5 font-medium sm:px-4">{t('quotes.column.quote')}</th>
           <th className="hidden px-4 py-2.5 font-medium sm:table-cell">
             {t('quotes.column.status')}
@@ -36,7 +36,7 @@ export function QuoteList({ families, selectedNumber, today, onSelect }: QuoteLi
           return (
             <tr
               key={number}
-              className={`relative border-b border-slate-100 last:border-0 ${isSelected ? 'bg-sky-50' : 'hover:bg-slate-50'}`}
+              className={`relative border-b border-stone-100 last:border-0 ${isSelected ? 'bg-brand-tint' : 'hover:bg-paper'}`}
             >
               {/* Not `break-words`: in a table, that would still make room for the longest word. */}
               <td className="px-3 py-3 wrap-anywhere sm:px-4">
@@ -51,7 +51,7 @@ export function QuoteList({ families, selectedNumber, today, onSelect }: QuoteLi
                 >
                   {current.title || t('quotes.untitled')}
                 </button>
-                <span className="mt-0.5 block text-xs text-slate-600">
+                <span className="mt-0.5 block text-xs text-stone-600">
                   <span className="whitespace-nowrap tabular-nums">
                     {formatQuoteNumber(current)}
                   </span>
@@ -62,7 +62,7 @@ export function QuoteList({ families, selectedNumber, today, onSelect }: QuoteLi
                 <span className="mt-1.5 block sm:hidden">{badge}</span>
               </td>
               <td className="hidden px-4 py-3 sm:table-cell">{badge}</td>
-              <td className="hidden px-4 py-3 whitespace-nowrap text-slate-700 md:table-cell">
+              <td className="hidden px-4 py-3 whitespace-nowrap text-stone-700 md:table-cell">
                 {formatDate(current.validUntil)}
               </td>
               <td className="px-3 py-3 text-right font-medium whitespace-nowrap tabular-nums sm:px-4">

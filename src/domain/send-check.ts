@@ -9,6 +9,27 @@ export type SendWarning =
   /** Includes optional lines: the client sees their price, too. */
   | { kind: 'lines-without-price'; itemTitles: string[] };
 
+export type SendIssue = SendBlocker | SendWarning;
+
+/** The parts of a quote, in the order in which the form shows them. */
+export type QuotePart =
+  'general' | 'client' | 'items' | 'schedule' | 'payment' | 'texts' | 'sender';
+
+/** Where an issue can be put right. The discount of the quote belongs to its lines. */
+export function partOf(issue: SendIssue): QuotePart {
+  if (issue === 'payment-plan') return 'payment';
+  if (issue === 'no-lines') return 'items';
+  switch (issue.kind) {
+    case 'no-client':
+      return 'client';
+    case 'no-title':
+    case 'expired':
+      return 'general';
+    default:
+      return 'items';
+  }
+}
+
 export interface SendCheck {
   /** Reasons why the quote cannot be sent. */
   blockers: SendBlocker[];

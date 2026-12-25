@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { computeMargin } from './margin';
+import { computeMargin, costShare, toProfit } from './margin';
 import { computePricing } from './pricing';
 import type { Quote } from './quote';
 import { quoteArbitrary } from './testing/arbitraries';
@@ -68,6 +68,16 @@ describe('computeMargin', () => {
       sections: [buildSection([buildItem({ inclusion: 'optional', unitCost: 10_00 })])],
     });
     expect(analyse(quote)).toMatchObject({ cost: 0, lines: [] });
+  });
+
+  it.each([
+    ['a profit', 100_00, 25_00, 0.25],
+    ['no cost', 100_00, 0, 0],
+    ['a loss', 100_00, 150_00, 1],
+    ['a cost without revenue', 0, 10_00, 1],
+    ['nothing at all', 0, 0, null],
+  ])('draws the cost of %s', (_, revenue, cost, share) => {
+    expect(costShare(toProfit(revenue, cost))).toBe(share);
   });
 
   it('always reports revenue equal to the net total', async () => {

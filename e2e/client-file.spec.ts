@@ -8,7 +8,7 @@ import { toClientQuote } from '../src/domain/client-quote';
 import { computePricing } from '../src/domain/pricing';
 import type { Quote } from '../src/domain/quote';
 import { createI18n } from '../src/i18n';
-import { download, importQuote } from './actions';
+import { chooseOutput, download, importQuote } from './actions';
 import { compactQuote, longQuote, SECRET_COST, SECRET_PATTERN, shortQuote } from './fixtures';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -69,7 +69,7 @@ async function exportFile(page: Page, quote: Quote): Promise<string> {
   await importQuote(page, quote);
   await page.goto(`/#/quote/${quote.id}`);
   const file = await download(page, async () => {
-    await button(page, 'HTML file').click();
+    await chooseOutput(page, 'Download interactive HTML');
     await page.getByRole('dialog').getByRole('button', { name: 'Download' }).click();
   });
   expect(file.suggestedFilename()).toMatch(/\.html$/);
@@ -251,7 +251,7 @@ test('contains no cost or margin', async ({ page }) => {
 test('says that a draft is a draft, and that the PDF is binding', async ({ page }) => {
   await importQuote(page, compactQuote);
   await page.goto(`/#/quote/${compactQuote.id}`);
-  await button(page, 'HTML file').click();
+  await chooseOutput(page, 'Download interactive HTML');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('This quote is a draft.');
   await expect(dialog).toContainText('Some email services block .html attachments.');

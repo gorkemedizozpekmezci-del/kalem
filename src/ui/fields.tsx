@@ -4,13 +4,15 @@ import { isoDateSchema, LIMITS } from '../domain/quote';
 import { useI18n } from '../i18n/useI18n';
 
 const CONTROL =
-  'min-h-9 w-full min-w-0 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-500 aria-invalid:border-red-600 disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-700';
+  'min-h-9 w-full min-w-0 rounded-md border border-field bg-white px-2.5 py-1.5 text-sm text-stone-900 placeholder:text-stone-500 aria-invalid:border-red-600 disabled:border-stone-200 disabled:bg-stone-50 disabled:text-stone-700';
 
 interface BaseProps {
   label: string;
   /** Explains the field, or what is wrong with it. */
   hint?: ReactNode;
   className?: string;
+  /** To hide the label from view where a heading above says the same. */
+  labelClassName?: string;
 }
 
 interface FieldProps extends BaseProps {
@@ -18,17 +20,24 @@ interface FieldProps extends BaseProps {
   children: (ids: { id: string; 'aria-describedby': string | undefined }) => ReactNode;
 }
 
-function Field({ label, hint, isInvalid = false, className = '', children }: FieldProps) {
+function Field({
+  label,
+  hint,
+  isInvalid = false,
+  className = '',
+  labelClassName = '',
+  children,
+}: FieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   return (
     <div className={`flex min-w-0 flex-col gap-1 ${className}`}>
-      <label htmlFor={id} className="text-xs font-medium text-slate-700">
+      <label htmlFor={id} className={`text-xs font-medium text-stone-700 ${labelClassName}`}>
         {label}
       </label>
       {children({ id, 'aria-describedby': hint ? hintId : undefined })}
       {hint && (
-        <p id={hintId} className={`text-xs ${isInvalid ? 'text-red-800' : 'text-slate-600'}`}>
+        <p id={hintId} className={`text-xs ${isInvalid ? 'text-red-800' : 'text-stone-600'}`}>
           {hint}
         </p>
       )}
@@ -332,16 +341,19 @@ export function NumberField({ value, onChange, ...props }: NumberFieldProps) {
 
 interface CheckboxFieldProps {
   label: string;
+  hint?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }
 
-export function CheckboxField({ label, checked, onChange }: CheckboxFieldProps) {
-  return (
+export function CheckboxField({ label, hint, checked, onChange }: CheckboxFieldProps) {
+  const hintId = useId();
+  const field = (
     <label className="flex min-h-9 items-center gap-2 text-sm">
       <input
         type="checkbox"
         checked={checked}
+        aria-describedby={hint && hintId}
         onChange={(event) => {
           onChange(event.target.checked);
         }}
@@ -349,5 +361,14 @@ export function CheckboxField({ label, checked, onChange }: CheckboxFieldProps) 
       />
       {label}
     </label>
+  );
+  if (!hint) return field;
+  return (
+    <div>
+      {field}
+      <p id={hintId} className="text-xs text-stone-600">
+        {hint}
+      </p>
+    </div>
   );
 }

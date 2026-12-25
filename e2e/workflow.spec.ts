@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { download, importQuote } from './actions';
+import { chooseBackup, download, importQuote, openLines } from './actions';
 import { longQuote } from './fixtures';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -39,7 +39,7 @@ test('from template to approval and revision, with the keyboard only', async ({ 
   const price = page.getByLabel('Unit price (TRY)').first();
   await tabTo(page, price);
   await keyboard.type('1500,50');
-  await tabTo(page, button(page, 'Move down: Keşif çalıştayı'), 'Shift+Tab');
+  await tabTo(page, button(page, 'Move down: Keşif çalıştayı'));
   await expect(price).toHaveValue(/1[.,]500[.,]50/);
 
   await keyboard.press('Enter');
@@ -57,7 +57,7 @@ test('from template to approval and revision, with the keyboard only', async ({ 
   await tabTo(page, dialog.getByRole('button', { name: 'Mark as sent' }));
   await keyboard.press('Enter');
 
-  await expect(page.getByText('This quote is locked.')).toBeVisible();
+  await expect(page.getByText(/^Sent quotes are locked/)).toBeVisible();
   await tabTo(page, button(page, 'Mark as approved'));
   await keyboard.press('Enter');
   await expect(page.getByText('Approved', { exact: true })).toBeVisible();
@@ -113,20 +113,23 @@ test('a backup brings back a deleted quote with its costs', async ({ page }) => 
   await page.getByRole('dialog').getByRole('button', { name: 'Delete quote' }).click();
   await expect(row).toBeHidden();
 
-  await button(page, 'Import').first().click();
+  await chooseBackup(page, 'Import');
   await page
     .locator('input[type=file]')
     .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: backup });
   await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
   await expect(row).toBeVisible();
   await page.goto(`/#/quote/${longQuote.id}`);
+  await openLines(page);
   await expect(page.getByLabel('Internal unit cost (TRY)').first()).toHaveValue(/777[.,]31/);
 });
 
 test('hiding the margin removes every trace of it and survives a reload', async ({ page }) => {
   await importQuote(page, longQuote);
   await page.goto(`/#/quote/${longQuote.id}`);
-  await button(page, 'Hide margin').click();
+  await openLines(page);
+  await button(page, 'Hide costs').click();
+  expect(await page.locator('body').innerText()).not.toMatch(/margin|cost|profit|777[.,]31/i);
   await page.reload();
   await expect(button(page, 'Show all fields')).toBeVisible();
   for (const view of ['Edit', 'Preview', 'Summary']) {

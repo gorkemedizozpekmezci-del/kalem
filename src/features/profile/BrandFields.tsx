@@ -10,9 +10,43 @@ interface BrandFieldsProps {
   onChange: (patch: Partial<Brand>) => void;
 }
 
+/** How the quotes of this author look unless they choose otherwise. */
 export function BrandFields({ value, onChange }: BrandFieldsProps) {
   const { t } = useI18n();
   const colorId = useId();
+  return (
+    <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+      <SelectField
+        className="w-64"
+        label={t('design')}
+        hint={t(`design.${value.design}.hint`)}
+        value={value.design}
+        options={designSchema.options.map((design) => [design, t(`design.${design}`)])}
+        onChange={(design) => {
+          onChange({ design });
+        }}
+      />
+      <div className="flex flex-col gap-1">
+        <label htmlFor={colorId} className="text-xs font-medium text-stone-700">
+          {t('brand.color')}
+        </label>
+        <input
+          id={colorId}
+          type="color"
+          value={value.accentColor}
+          onChange={(event) => {
+            onChange({ accentColor: event.target.value });
+          }}
+          className="h-9 w-16 cursor-pointer rounded-md border border-field bg-white p-1"
+        />
+      </div>
+      <LogoField value={value} onChange={onChange} />
+    </div>
+  );
+}
+
+export function LogoField({ value, onChange }: BrandFieldsProps) {
+  const { t } = useI18n();
   const fileInput = useRef<HTMLInputElement>(null);
   const [hasFailed, setHasFailed] = useState(false);
 
@@ -27,39 +61,15 @@ export function BrandFields({ value, onChange }: BrandFieldsProps) {
   };
 
   return (
-    <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
-      <SelectField
-        className="w-64"
-        label={t('design')}
-        hint={t(`design.${value.design}.hint`)}
-        value={value.design}
-        options={designSchema.options.map((design) => [design, t(`design.${design}`)])}
-        onChange={(design) => {
-          onChange({ design });
-        }}
-      />
+    <div className="grid gap-3">
       <div className="flex flex-col gap-1">
-        <label htmlFor={colorId} className="text-xs font-medium text-slate-700">
-          {t('brand.color')}
-        </label>
-        <input
-          id={colorId}
-          type="color"
-          value={value.accentColor}
-          onChange={(event) => {
-            onChange({ accentColor: event.target.value });
-          }}
-          className="h-9 w-16 cursor-pointer rounded-md border border-slate-300 bg-white p-1"
-        />
-      </div>
-      <div className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-slate-700">{t('brand.logo')}</span>
+        <span className="text-xs font-medium text-stone-700">{t('brand.logo')}</span>
         <div className="flex flex-wrap items-center gap-2">
           {value.logoDataUrl && (
             <img
               src={value.logoDataUrl}
               alt={t('brand.logoPreview')}
-              className="h-12 max-w-40 rounded border border-slate-200 bg-white object-contain p-1"
+              className="h-12 max-w-40 rounded border border-stone-200 bg-white object-contain p-1"
             />
           )}
           <Button className="editor-only" onClick={() => fileInput.current?.click()}>
@@ -91,7 +101,7 @@ export function BrandFields({ value, onChange }: BrandFieldsProps) {
         }}
       />
       {hasFailed && (
-        <p role="alert" className="w-full text-sm text-red-800">
+        <p role="alert" className="text-sm text-red-800">
           {t('brand.logoFailed')}
         </p>
       )}

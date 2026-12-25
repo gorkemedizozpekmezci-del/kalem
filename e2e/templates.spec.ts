@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { importQuote } from './actions';
+import { chooseOutput, importQuote, openLines } from './actions';
 import { compactQuote, SECRET_PATTERN } from './fixtures';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -10,7 +10,7 @@ const firstPrice = (page: Page) => page.getByLabel('Unit price (TRY)').first();
 const firstCost = (page: Page) => page.getByLabel('Internal unit cost (TRY)').first();
 
 async function saveAs(page: Page, name: string, prices: 'Keep prices' | 'Reset prices') {
-  await button(page, 'Save as template').click();
+  await chooseOutput(page, 'Save as template');
   await dialog(page).getByLabel('Template name').fill(name);
   await dialog(page).getByRole('radio', { name: prices }).check();
   await save(page).click();
@@ -53,6 +53,7 @@ test('a quote becomes a template and starts new quotes, with or without prices',
   await expect(page.getByLabel('Quote title')).toHaveValue(compactQuote.title);
   await expect(page.getByLabel('Company').first()).toHaveValue('');
   await expect(firstPrice(page)).toHaveValue('1,250.75');
+  await openLines(page);
   await expect(firstCost(page)).toHaveValue('777.31');
   const sheet = page.locator('section .doc-page').first();
   await expect(sheet).toHaveAttribute('data-design', 'corporate');
@@ -63,6 +64,7 @@ test('a quote becomes a template and starts new quotes, with or without prices',
   await button(page, 'Create quote').click();
   await expect(page.getByLabel('Quote title')).toHaveValue(compactQuote.title);
   await expect(firstPrice(page)).toHaveValue('0.00');
+  await openLines(page);
   await expect(firstCost(page)).toHaveValue('');
   await expect(page.locator('section .doc-page').first()).not.toContainText('₺50,00');
 });
@@ -79,7 +81,7 @@ test('templates are renamed, overwritten by name, deleted and brought back', asy
   await expect(button(page, 'Customer portal')).toBeVisible();
 
   await page.goto(`/#/quote/${compactQuote.id}`);
-  await button(page, 'Save as template').click();
+  await chooseOutput(page, 'Save as template');
   await dialog(page).getByLabel('Template name').fill('customer PORTAL');
   await dialog(page).getByRole('radio', { name: 'Reset prices' }).check();
   await dialog(page).getByRole('button', { name: 'Overwrite' }).click();
@@ -98,12 +100,12 @@ test('templates are renamed, overwritten by name, deleted and brought back', asy
 test('with the margin hidden, saving a template says nothing about costs', async ({ page }) => {
   await importQuote(page, compactQuote);
   await page.goto(`/#/quote/${compactQuote.id}`);
-  await button(page, 'Save as template').click();
+  await chooseOutput(page, 'Save as template');
   await expect(dialog(page)).toContainText('internal costs');
   await page.keyboard.press('Escape');
 
-  await button(page, 'Hide margin').click();
-  await button(page, 'Save as template').click();
+  await button(page, 'Hide costs').click();
+  await chooseOutput(page, 'Save as template');
   await expect(dialog(page)).toContainText('Unit prices and discounts are saved as they are.');
   const expectNoTrace = async () => {
     const text = (await page.locator('body').innerText()).replaceAll('Show all fields', '');
@@ -123,6 +125,7 @@ test('with the margin hidden, saving a template says nothing about costs', async
   await expectNoTrace();
   await button(page, 'Create quote').click();
   await button(page, 'Show all fields').click();
+  await openLines(page);
   await expect(firstCost(page)).toHaveValue('777.31');
 });
 

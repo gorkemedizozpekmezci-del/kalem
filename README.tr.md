@@ -5,6 +5,9 @@ gerekmez, sunucu yoktur: teklifleriniz kendi tarayıcınızda kalır.
 
 **[Canlı demoyu deneyin](https://gorkemedizozpekmezci-del.github.io/kalem/)** · [English](README.md)
 
+İlk kez mi bakıyorsunuz? **Örnek verilerle keşfet** düğmesi dört uydurma teklif ekler; tek tıkla
+temizlersiniz.
+
 ![Marj gizliyken gönderilmiş bir teklif ve A4 önizlemesi](docs/hidden-margin-tr.png)
 
 ![Aynı teklifin ilk sayfası Klasik, Minimal ve Kurumsal tasarımda](docs/designs.png)
@@ -26,13 +29,17 @@ _Görüntülerdeki kişi ve firmalar uydurmadır. İngilizce görünen ekranlar�
 - **Canlı A4 önizleme:** PDF, ekranda gördüğünüz sayfalarla aynıdır.
 - **Müşteriye etkileşimli HTML dosyası:** müşteri tek dosyayı internetsiz açar, opsiyonel kalemleri
   işaretler, yeni toplamı görür. Seçimi size kopyaladığı özetle ulaşır.
-- **Marj yalnızca size görünür:** iç maliyetler müşteri belgesine hiç aktarılmaz. "Marjı gizle",
+- **Marj yalnızca size görünür:** iç maliyetler müşteri belgesine hiç aktarılmaz. "Maliyetleri gizle",
   ekran paylaşırken maliyet ve marjı ekrandan da kaldırır.
 - **Türkçe ve İngilizce:** arayüzün ve her teklifin dili ayrı seçilir.
 - **Rehber:** müşterileri ve sık kullanılan kalemleri kaydedip tekliflere tek tıkla ekleyin. Kopya
   eklenir; rehberdeki değişiklikler mevcut teklifleri etkilemez.
 - **Kendi şablonlarınız:** herhangi bir teklifi fiyatlı veya fiyatsız şablon olarak kaydedin.
-- **Üç belge tasarımı:** Klasik, Minimal ve Kurumsal.
+- **Üç belge tasarımı:** Klasik, Minimal ve Kurumsal. Tasarımı ve rengi önizlemenin hemen üstünden
+  seçersiniz; yalnızca o teklif değişir.
+- **Hızlı giriş:** kalemler kısa satırlardır. `Tab` ile başlık, miktar ve fiyat arasında geçer, son
+  kalemin fiyatında `Enter` ile yeni kalem eklersiniz.
+- **Bölüm haritası:** teklifin bölümlerine götürür ve göndermeden önce neyin eksik olduğunu söyler.
 - **Revizyon karşılaştırma:** iki revizyon arasında neyin değiştiğini maliyet göstermeden listeler.
 - **Özet:** bekleyen ve onaylanan tutarlar, kabul oranı, süresi yakında dolacak teklifler.
 - **Revizyon, durum ve yedek:** gönderilen teklif kilitlenir, değişiklik için yeni revizyon açılır.
@@ -52,6 +59,11 @@ npm run dev
   düzenli olarak yedek alın.
 - **1.x sürümünden geçiş:** eski teklifleriniz ve yedekleriniz değişmeden açılır. Geri dönüş yoktur:
   sürüm 1, sürüm 2'nin verilerini ve yedeklerini açamaz. Geçmeden önce yedek alın.
+- Örnek verileri temizlemek kendi kayıtlarınıza dokunmaz. Üzerinde çalıştığınız örnekler de siz
+  işaretlemedikçe silinmez.
+- Kalem e-posta göndermez. Teklifi önce "Gönderildi olarak işaretle" ile kilitleyin, böylece
+  sayfalardaki "TASLAK" yazısı kalkar. Sonra "Çıktı al / Paylaş" ile PDF veya HTML dosyasını alıp
+  müşterinize kendiniz iletin.
 - JSON yedekleri iç maliyetleri içerir, müşteriye göndermeyin.
 - HTML dosyası bağlayıcı belge değildir, herkes değiştirebilir; yanında PDF'yi de gönderin. Bazı
   e-posta servisleri `.html` eklerini engeller.
@@ -67,3 +79,6 @@ Hesaplama kuralları, proje yapısı ve testler için [İngilizce README](README
 ## Lisans
 
 [MIT](LICENSE)
+
+Arayüzün yazı tipi [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) uygulamayla
+birlikte gelir; lisansı [SIL Open Font License 1.1](public/licenses/plus-jakarta-sans.txt).

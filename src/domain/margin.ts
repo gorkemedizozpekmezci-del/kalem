@@ -23,6 +23,15 @@ export function toProfit(revenue: number, cost: number): Profit {
   return { revenue, cost, profit, marginRatio: revenue === 0 ? null : profit / revenue };
 }
 
+/**
+ * How much of the revenue the cost uses up, from 0 to 1, to draw it. A cost above the revenue fills
+ * everything. `null` when there is nothing to compare.
+ */
+export function costShare({ revenue, cost }: Profit): number | null {
+  if (revenue === 0 && cost === 0) return null;
+  return cost >= revenue ? 1 : cost / revenue;
+}
+
 /** Revenue excludes tax and ignores withholding, which is a prepaid tax rather than a cost. */
 export function computeMargin(quote: Pick<Quote, 'sections'>, pricing: Pricing): MarginAnalysis {
   const items = new Map(

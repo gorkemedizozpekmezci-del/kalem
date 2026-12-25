@@ -254,4 +254,12 @@ describe('workspace store', () => {
     await expect(workspace.create('tr')).rejects.toThrow('not loaded');
     expect(repository.commit).not.toHaveBeenCalled();
   });
+
+  it('adds samples and clears them again, without touching own quotes', async () => {
+    const own = await workspace.create('tr');
+    await workspace.addSamples('tr');
+    expect(workspace.store.getState().quotes.length).toBeGreaterThan(4);
+    await workspace.removeSamples(new Set());
+    expect(workspace.store.getState()).toMatchObject({ quotes: [own], clients: [], catalog: [] });
+  });
 });

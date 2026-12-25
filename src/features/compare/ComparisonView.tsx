@@ -101,7 +101,7 @@ function Row({ label, names, before, after, difference, strong = false }: RowPro
       className={`grid gap-x-4 gap-y-0.5 py-2 ${isAmount ? 'grid-cols-3 sm:grid-cols-[minmax(0,1fr)_8.5rem_8.5rem_8.5rem]' : 'grid-cols-2 sm:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)]'} ${strong ? 'font-semibold' : ''}`}
     >
       <dt
-        className={`sm:col-span-1 ${isAmount ? 'col-span-3' : 'col-span-2'} ${strong ? '' : 'text-slate-600'}`}
+        className={`sm:col-span-1 ${isAmount ? 'col-span-3' : 'col-span-2'} ${strong ? '' : 'text-stone-600'}`}
       >
         {label}
       </dt>
@@ -124,7 +124,7 @@ function ColumnNames({ names, difference }: { names: Names; difference?: string 
   return (
     <div
       aria-hidden="true"
-      className={`grid gap-x-4 border-b border-slate-200 pb-1.5 text-xs font-medium text-slate-600 tabular-nums ${isAmount ? 'grid-cols-3 text-right sm:grid-cols-[minmax(0,1fr)_8.5rem_8.5rem_8.5rem]' : 'grid-cols-2 sm:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)]'}`}
+      className={`grid gap-x-4 border-b border-stone-200 pb-1.5 text-xs font-medium text-stone-600 tabular-nums ${isAmount ? 'grid-cols-3 text-right sm:grid-cols-[minmax(0,1fr)_8.5rem_8.5rem_8.5rem]' : 'grid-cols-2 sm:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)]'}`}
     >
       <span className="sm:col-start-2">{names[0]}</span>
       <span>{names[1]}</span>
@@ -135,7 +135,7 @@ function ColumnNames({ names, difference }: { names: Names; difference?: string 
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4 text-sm sm:p-5">
+    <section className="rounded-lg border border-stone-200 bg-white p-4 text-sm sm:p-5">
       <h2 className="mb-3 text-base font-semibold">{title}</h2>
       {children}
     </section>
@@ -145,7 +145,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 function FieldRows({ changes, names }: { changes: FieldChange[]; names: Names }) {
   const i18n = useI18n();
   return (
-    <dl className="divide-y divide-slate-100">
+    <dl className="divide-y divide-stone-100">
       {changes.map(({ field, before, after }) => (
         <Row
           key={field}
@@ -207,9 +207,9 @@ function Totals({ comparison, names }: { comparison: Comparison; names: Names })
   };
   return (
     <Group title={t('totals.title')}>
-      {!isComparable && <p className="mb-3 text-slate-700">{t('compare.currencyChanged')}</p>}
+      {!isComparable && <p className="mb-3 text-stone-700">{t('compare.currencyChanged')}</p>}
       <ColumnNames names={names} difference={t('compare.difference')} />
-      <dl className="divide-y divide-slate-100">
+      <dl className="divide-y divide-stone-100">
         {comparison.totals.map((total) => (
           <Row
             key={`${total.kind}-${total.rateBps ?? ''}`}
@@ -254,7 +254,7 @@ export function ComparisonView({ comparison, names }: { comparison: Comparison; 
         <Group title={t('editor.items')}>
           {columnNames}
           {sections.length > 0 && (
-            <dl className="divide-y divide-slate-100">
+            <dl className="divide-y divide-stone-100">
               {sections.map(({ id, before, after }) => (
                 <Row
                   key={id}

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { addMilestone, moveMilestone, updateMilestone, type Direction } from '../../domain/editing';
+import { filledOptionalParts } from '../../domain/optional-parts';
 import { LIMITS, type Milestone, type Quote } from '../../domain/quote';
 import { computeTimeline } from '../../domain/schedule';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { CheckboxField, DateField, NumberField, TextAreaField, TextField } from '../../ui/fields';
-import { Editable, Panel, RowActions } from './parts';
+import { Editable, OptionalPanel, RowActions } from './parts';
 import type { Edit } from './session';
 
 interface SchedulePanelProps {
@@ -32,8 +33,20 @@ export function SchedulePanel({ quote, edit, onRemoveMilestone }: SchedulePanelP
       : `${days} · ${formatDate(placed.startDate)} – ${formatDate(placed.endDate)}`;
   };
 
+  const add = () => {
+    const id = crypto.randomUUID();
+    edit((q) => addMilestone(q, id));
+    setAddedId(id);
+  };
+
   return (
-    <Panel title={t('editor.schedule')}>
+    <OptionalPanel
+      part="schedule"
+      title={t('editor.schedule')}
+      hint={t('editor.schedule.hint')}
+      isFilled={filledOptionalParts(quote).schedule}
+      onAdd={add}
+    >
       <Editable>
         <div className="grid items-start gap-3 sm:grid-cols-2">
           <DateField
@@ -64,7 +77,7 @@ export function SchedulePanel({ quote, edit, onRemoveMilestone }: SchedulePanelP
               );
             };
             return (
-              <li key={milestone.id} className="rounded-md border border-slate-200 p-3">
+              <li key={milestone.id} className="rounded-md border border-stone-200 p-3">
                 <div className="flex items-end gap-2">
                   <TextField
                     className="flex-1"
@@ -109,7 +122,7 @@ export function SchedulePanel({ quote, edit, onRemoveMilestone }: SchedulePanelP
                       update({ durationDays }, 'duration');
                     }}
                   />
-                  <p className="col-span-2 text-sm text-slate-700 sm:pt-7">
+                  <p className="col-span-2 text-sm text-stone-700 sm:pt-7">
                     {describe(milestone.id)}
                   </p>
                 </div>
@@ -140,15 +153,11 @@ export function SchedulePanel({ quote, edit, onRemoveMilestone }: SchedulePanelP
         <Button
           className="editor-only mt-4"
           disabled={schedule.milestones.length >= LIMITS.milestones}
-          onClick={() => {
-            const id = crypto.randomUUID();
-            edit((q) => addMilestone(q, id));
-            setAddedId(id);
-          }}
+          onClick={add}
         >
           {t('editor.milestone.add')}
         </Button>
       </Editable>
-    </Panel>
+    </OptionalPanel>
   );
 }

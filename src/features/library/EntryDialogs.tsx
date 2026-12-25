@@ -44,7 +44,7 @@ export function EntryDialog({
       actions={
         <>
           {onRemove && (
-            <Button variant="quietDanger" className="mr-auto -ml-3" onClick={onRemove}>
+            <Button icon="trash" variant="quietDanger" className="mr-auto -ml-3" onClick={onRemove}>
               {t('library.remove')}
             </Button>
           )}

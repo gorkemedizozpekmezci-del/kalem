@@ -11,6 +11,7 @@ import { LANGUAGE_NAMES } from '../../i18n';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { SearchField } from '../../ui/fields';
+import type { IconName } from '../../ui/Icon';
 import { NavLink } from '../../ui/NavLink';
 import { libraryHref, LIBRARY_TABS, type LibraryTab } from '../../ui/route';
 import { usePageTitle } from '../../ui/usePageTitle';
@@ -20,6 +21,12 @@ import { CatalogDialog, ClientDialog } from './EntryDialogs';
 import { sortCatalog, sortClients, sortTemplates } from './sort';
 import { TemplateDialog } from './TemplateDialogs';
 
+const ICONS = {
+  clients: 'people',
+  catalog: 'list',
+  templates: 'template',
+} as const satisfies Record<LibraryTab, IconName>;
+
 export function LibraryPage({ tab }: { tab: LibraryTab }) {
   const { t } = useI18n();
   usePageTitle(t(`library.${tab}`));
@@ -28,9 +35,14 @@ export function LibraryPage({ tab }: { tab: LibraryTab }) {
       <h1 tabIndex={-1} className="text-2xl font-semibold">
         {t('library.title')}
       </h1>
-      <nav aria-label={t('library.title')} className="mt-3 flex gap-1 border-b border-slate-200">
+      <nav aria-label={t('library.title')} className="mt-3 flex gap-1 border-b border-stone-200">
         {LIBRARY_TABS.map((option) => (
-          <NavLink key={option} href={libraryHref(option)} isCurrent={option === tab}>
+          <NavLink
+            key={option}
+            href={libraryHref(option)}
+            isCurrent={option === tab}
+            icon={ICONS[option]}
+          >
             {t(`library.${option}`)}
           </NavLink>
         ))}
@@ -56,7 +68,7 @@ function EntryList<T>({ tab, entries, textOf, action, children }: EntryListProps
   const { t } = useI18n();
   const [search, setSearch] = useState('');
   const newButton = action && (
-    <Button variant="primary" onClick={action.run}>
+    <Button icon="plus" variant="main" onClick={action.run}>
       {action.label}
     </Button>
   );
@@ -64,7 +76,7 @@ function EntryList<T>({ tab, entries, textOf, action, children }: EntryListProps
     return (
       <div className="mx-auto max-w-md py-16 text-center">
         <h2 className="text-lg font-semibold">{t(`library.${tab}.empty`)}</h2>
-        <p className="mt-2 mb-6 text-slate-700">{t(`library.${tab}.empty.body`)}</p>
+        <p className="mt-2 mb-6 text-stone-700">{t(`library.${tab}.empty.body`)}</p>
         {newButton}
       </div>
     );
@@ -82,11 +94,11 @@ function EntryList<T>({ tab, entries, textOf, action, children }: EntryListProps
         />
         {newButton}
       </div>
-      <div className="mt-3 overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <div className="mt-3 overflow-hidden rounded-lg border border-stone-200 bg-white">
         {visible.length > 0 ? (
           children(visible)
         ) : (
-          <p className="px-4 py-10 text-center text-sm text-slate-700">{t('library.noMatch')}</p>
+          <p className="px-4 py-10 text-center text-sm text-stone-700">{t('library.noMatch')}</p>
         )}
       </div>
     </section>
@@ -95,7 +107,7 @@ function EntryList<T>({ tab, entries, textOf, action, children }: EntryListProps
 
 const HEAD = 'px-4 py-2.5 font-medium';
 const CELL = 'px-4 py-3';
-const ROW = 'relative border-b border-slate-100 last:border-0 hover:bg-slate-50';
+const ROW = 'relative border-b border-stone-100 last:border-0 hover:bg-paper';
 
 /** The button covers the whole row, so the row is one click target. */
 function RowButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
@@ -130,7 +142,7 @@ function Clients() {
         {(visible) => (
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-left text-xs text-slate-600">
+              <tr className="border-b border-stone-200 text-left text-xs text-stone-600">
                 <th className={HEAD}>{t('editor.client')}</th>
                 <th className={HEAD}>{t('party.email')}</th>
                 <th className={`${HEAD} hidden md:table-cell`}>{t('party.phone')}</th>
@@ -151,13 +163,13 @@ function Clients() {
                         {title}
                       </RowButton>
                       {party.name.trim() !== '' && party.name.trim() !== title && (
-                        <span className="mt-0.5 block text-xs wrap-anywhere text-slate-600">
+                        <span className="mt-0.5 block text-xs wrap-anywhere text-stone-600">
                           {party.name}
                         </span>
                       )}
                     </td>
-                    <td className={`${CELL} break-all text-slate-700`}>{party.email}</td>
-                    <td className={`${CELL} hidden text-slate-700 md:table-cell`}>{party.phone}</td>
+                    <td className={`${CELL} break-all text-stone-700`}>{party.email}</td>
+                    <td className={`${CELL} hidden text-stone-700 md:table-cell`}>{party.phone}</td>
                   </tr>
                 );
               })}
@@ -198,7 +210,7 @@ function Catalog() {
         {(visible) => (
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-left text-xs text-slate-600">
+              <tr className="border-b border-stone-200 text-left text-xs text-stone-600">
                 <th className={HEAD}>{t('editor.item.title')}</th>
                 <th className={`${HEAD} hidden text-right md:table-cell`}>
                   {t('library.catalog.quantity')}
@@ -224,7 +236,7 @@ function Catalog() {
                       {item.title}
                     </RowButton>
                     {item.description.trim() !== '' && (
-                      <span className="mt-0.5 line-clamp-1 text-xs break-all text-slate-600">
+                      <span className="mt-0.5 line-clamp-1 text-xs break-all text-stone-600">
                         {item.description}
                       </span>
                     )}
@@ -240,7 +252,7 @@ function Catalog() {
                   </td>
                   {!isMarginHidden && (
                     <td
-                      className={`${CELL} hidden text-right whitespace-nowrap text-slate-700 sm:table-cell`}
+                      className={`${CELL} hidden text-right whitespace-nowrap text-stone-700 sm:table-cell`}
                     >
                       {item.unitCost === null ? '–' : formatMoney(item.unitCost, item.currency)}
                     </td>
@@ -281,7 +293,7 @@ function Templates() {
         {(visible) => (
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-left text-xs text-slate-600">
+              <tr className="border-b border-stone-200 text-left text-xs text-stone-600">
                 <th className={HEAD}>{t('template')}</th>
                 <th className={`${HEAD} hidden md:table-cell`}>{t('editor.language')}</th>
                 <th className={`${HEAD} hidden md:table-cell`}>{t('design')}</th>
@@ -302,7 +314,7 @@ function Templates() {
                         {template.name}
                       </RowButton>
                       {template.title.trim() !== '' && template.title.trim() !== template.name && (
-                        <span className="mt-0.5 block text-xs wrap-anywhere text-slate-600">
+                        <span className="mt-0.5 block text-xs wrap-anywhere text-stone-600">
                           {template.title}
                         </span>
                       )}
