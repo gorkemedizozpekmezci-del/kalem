@@ -1,0 +1,89 @@
+import { useId, useRef, useState } from 'react';
+import type { Brand } from '../../domain/quote';
+import { useI18n } from '../../i18n/useI18n';
+import { Button } from '../../ui/Button';
+import { LOGO_TYPES, prepareLogo } from './logo';
+
+interface BrandFieldsProps {
+  value: Brand;
+  onChange: (patch: Partial<Brand>) => void;
+}
+
+export function BrandFields({ value, onChange }: BrandFieldsProps) {
+  const { t } = useI18n();
+  const colorId = useId();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [hasFailed, setHasFailed] = useState(false);
+
+  const upload = async (file: File) => {
+    try {
+      const logoDataUrl = await prepareLogo(file);
+      setHasFailed(false);
+      onChange({ logoDataUrl });
+    } catch {
+      setHasFailed(true);
+    }
+  };
+
+  return (
+    <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+      <div className="flex flex-col gap-1">
+        <label htmlFor={colorId} className="text-xs font-medium text-slate-700">
+          {t('brand.color')}
+        </label>
+        <input
+          id={colorId}
+          type="color"
+          value={value.accentColor}
+          onChange={(event) => {
+            onChange({ accentColor: event.target.value });
+          }}
+          className="h-9 w-16 cursor-pointer rounded-md border border-slate-300 bg-white p-1"
+        />
+      </div>
+      <div className="flex flex-col gap-1">
+        <span className="text-xs font-medium text-slate-700">{t('brand.logo')}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          {value.logoDataUrl && (
+            <img
+              src={value.logoDataUrl}
+              alt={t('brand.logoPreview')}
+              className="h-12 max-w-40 rounded border border-slate-200 bg-white object-contain p-1"
+            />
+          )}
+          <Button className="editor-only" onClick={() => fileInput.current?.click()}>
+            {t(value.logoDataUrl ? 'brand.replaceLogo' : 'brand.uploadLogo')}
+          </Button>
+          {value.logoDataUrl && (
+            <Button
+              variant="quiet"
+              className="editor-only"
+              onClick={() => {
+                onChange({ logoDataUrl: null });
+              }}
+            >
+              {t('brand.removeLogo')}
+            </Button>
+          )}
+        </div>
+      </div>
+      <input
+        ref={fileInput}
+        type="file"
+        accept={LOGO_TYPES.join(',')}
+        aria-label={t('brand.uploadLogo')}
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) void upload(file);
+        }}
+      />
+      {hasFailed && (
+        <p role="alert" className="w-full text-sm text-red-800">
+          {t('brand.logoFailed')}
+        </p>
+      )}
+    </div>
+  );
+}

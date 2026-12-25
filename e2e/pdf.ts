@@ -1,0 +1,81 @@
+import type { Page } from '@playwright/test';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+
+/** One visible character; `y` counts from the top of its page. All values are in CSS pixels. */
+export interface PdfChar {
+  char: string;
+  /** Start of the text run; characters inside a run have no position of their own. */
+  runX: number | null;
+  baseline: number;
+}
+export interface DomChar {
+  char: string;
+  left: number;
+  top: number;
+  bottom: number;
+}
+
+const PX_PER_POINT = 96 / 72;
+const isVisible = (char: string) => /\S/u.test(char);
+
+export async function readPdf(data: Buffer) {
+  const task = getDocument({ data: new Uint8Array(data), verbosity: 0 });
+  const pdf = await task.promise;
+  const pages = [];
+  for (let number = 1; number <= pdf.numPages; number++) {
+    const page = await pdf.getPage(number);
+    const { width, height } = page.getViewport({ scale: 1 });
+    const { items } = await page.getTextContent();
+    const chars = items.flatMap((item): PdfChar[] => {
+      if (!('str' in item)) return [];
+      const [, , , , x, y] = item.transform as number[];
+      return item.str
+        .normalize('NFKC')
+        .split('')
+        .filter(isVisible)
+        .map((char, index) => ({
+          char,
+          runX: index === 0 ? (x ?? 0) * PX_PER_POINT : null,
+          baseline: (height - (y ?? 0)) * PX_PER_POINT,
+        }));
+    });
+    pages.push({
+      size: [Math.round((width / 72) * 25.4), Math.round((height / 72) * 25.4)],
+      chars,
+      text: chars.map(({ char }) => char).join(''),
+    });
+  }
+  const info = (await pdf.getMetadata()).info as { Title?: string };
+  await task.destroy();
+  return { title: info.Title, pages };
+}
+
+/** The characters of every page in the on-screen preview, at the size they have on paper. */
+export async function readPreview(page: Page): Promise<DomChar[][]> {
+  return page.locator('section .doc-page').evaluateAll((pages) =>
+    pages.map((element) => {
+      const origin = element.getBoundingClientRect();
+      const scale = origin.width / ((210 * 96) / 25.4);
+      const chars = [];
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent ?? '';
+        for (let index = 0; index < text.length; index++) {
+          const char = text.charAt(index);
+          if (!/\S/u.test(char)) continue;
+          range.setStart(node, index);
+          range.setEnd(node, index + 1);
+          const rect = range.getBoundingClientRect();
+          chars.push({
+            char,
+            left: (rect.left - origin.left) / scale,
+            top: (rect.top - origin.top) / scale,
+            bottom: (rect.bottom - origin.top) / scale,
+          });
+        }
+      }
+      return chars;
+    }),
+  );
+}

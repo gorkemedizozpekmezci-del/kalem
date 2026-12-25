@@ -1,0 +1,189 @@
+import { createStore } from 'zustand/vanilla';
+import {
+  resolveImport,
+  type Backup,
+  type ConflictDecision,
+  type ImportSummary,
+} from '../../domain/backup';
+import { toLocalIsoDate } from '../../domain/dates';
+import {
+  changeStatus,
+  createQuote,
+  createRevision,
+  duplicateQuote,
+  groupFamilies,
+  updateDraft,
+  type QuoteFamily,
+  type Stamp,
+} from '../../domain/lifecycle';
+import { nextQuoteNumber } from '../../domain/numbering';
+import type { Language, Quote, QuoteStatus } from '../../domain/quote';
+import { applyTemplate, type TemplateId } from '../../domain/templates';
+import {
+  applyChanges,
+  DEFAULT_SETTINGS,
+  type Settings,
+  type Workspace,
+  type WorkspaceChanges,
+} from '../../domain/workspace';
+import type { WorkspaceRepository } from '../../storage/repository';
+
+export interface WorkspaceState extends Workspace {
+  phase: 'loading' | 'ready' | 'failed';
+  unreadableCount: number;
+}
+
+export interface WorkspaceDependencies {
+  repository: WorkspaceRepository;
+  now: () => Date;
+  newId: () => string;
+}
+
+/**
+ * In-memory view of the workspace. Every action saves first and updates the state afterwards, so
+ * the screen never shows something that was not stored. Actions run one at a time: two quick
+ * clicks on "new quote" must not compute the same number.
+ */
+export function createWorkspace({ repository, now, newId }: WorkspaceDependencies) {
+  const store = createStore<WorkspaceState>(() => ({
+    phase: 'loading',
+    quotes: [],
+    settings: DEFAULT_SETTINGS,
+    counters: {},
+    unreadableCount: 0,
+  }));
+
+  let queue: Promise<unknown> = Promise.resolve();
+  const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
+    const result = queue.then(task);
+    queue = result.catch(() => undefined);
+    return result;
+  };
+
+  /** Computes changes from the latest state, saves them, then shows them. */
+  const mutate = <T>(compute: (state: Workspace) => { changes: WorkspaceChanges; result: T }) =>
+    enqueue(async () => {
+      const state = store.getState();
+      if (state.phase !== 'ready') throw new Error('The workspace is not loaded');
+      const { changes, result } = compute(state);
+      await repository.commit(changes);
+      store.setState((current) => applyChanges(current, changes));
+      return result;
+    });
+
+  const createStamp = (): Stamp => {
+    const date = now();
+    return { id: newId(), now: date.toISOString(), today: toLocalIsoDate(date) };
+  };
+
+  const requireFamily = (state: Workspace, number: string): QuoteFamily => {
+    const family = groupFamilies(state.quotes).find((candidate) => candidate.number === number);
+    if (!family) throw new Error(`Quote ${number} does not exist`);
+    return family;
+  };
+
+  const allocateNumber = (state: Workspace) =>
+    nextQuoteNumber({
+      prefix: state.settings.numberPrefix,
+      year: now().getFullYear(),
+      counters: state.counters,
+      numbersInUse: state.quotes.map((quote) => quote.number),
+    });
+
+  const load = () =>
+    enqueue(async () => {
+      try {
+        store.setState({ ...(await repository.load()), phase: 'ready' });
+      } catch (error) {
+        store.setState({ phase: 'failed' });
+        throw error;
+      }
+    });
+
+  return {
+    store,
+    load,
+
+    /** Keeps this tab in step with changes made in other tabs. */
+    followExternalChanges: () =>
+      repository.onExternalChange(() => {
+        load().catch(() => undefined); // `phase` already reports the failure.
+      }),
+
+    create: (language: Language, template: TemplateId | null = null): Promise<Quote> =>
+      mutate((state) => {
+        const { number, counters } = allocateNumber(state);
+        const { profile } = state.settings;
+        const blank = createQuote(number, language, profile, createStamp());
+        const quote = template ? applyTemplate(blank, template, profile.taxRateBps) : blank;
+        return { changes: { put: [quote], counters }, result: quote };
+      }),
+
+    duplicate: (id: string): Promise<Quote> =>
+      mutate((state) => {
+        const source = state.quotes.find((quote) => quote.id === id);
+        if (!source) throw new Error(`Quote ${id} does not exist`);
+        const { number, counters } = allocateNumber(state);
+        const quote = duplicateQuote(source, number, createStamp());
+        return { changes: { put: [quote], counters }, result: quote };
+      }),
+
+    revise: (number: string): Promise<Quote> =>
+      mutate((state) => {
+        const quote = createRevision(requireFamily(state, number), createStamp());
+        return { changes: { put: [quote] }, result: quote };
+      }),
+
+    setStatus: (number: string, status: QuoteStatus): Promise<Quote> =>
+      mutate((state) => {
+        const quote = changeStatus(requireFamily(state, number), status, createStamp());
+        return { changes: { put: [quote] }, result: quote };
+      }),
+
+    /** Stores edited content. Fails when the quote was sent or deleted in the meantime. */
+    saveDraft: (edited: Quote): Promise<Quote> =>
+      mutate((state) => {
+        const family = requireFamily(state, edited.number);
+        const quote = updateDraft(family, edited, now().toISOString());
+        return { changes: { put: [quote] }, result: quote };
+      }),
+
+    /** Deletes the quote with all of its revisions. */
+    remove: (number: string): Promise<void> =>
+      mutate((state) => {
+        const { current, previous } = requireFamily(state, number);
+        const deleteIds = [current, ...previous].map((quote) => quote.id);
+        return { changes: { deleteIds }, result: undefined };
+      }),
+
+    /** Drops an unfinished revision, which makes the previous one current again. */
+    discardRevision: (number: string): Promise<void> =>
+      mutate((state) => {
+        const { current, previous } = requireFamily(state, number);
+        if (current.status !== 'draft' || previous.length === 0) {
+          throw new Error('Only a draft revision can be discarded');
+        }
+        return { changes: { deleteIds: [current.id] }, result: undefined };
+      }),
+
+    updateSettings: (patch: Partial<Settings>): Promise<void> =>
+      mutate((state) => ({
+        changes: { settings: { ...state.settings, ...patch } },
+        result: undefined,
+      })),
+
+    importBackup: (
+      backup: Backup,
+      decisions: ReadonlyMap<string, ConflictDecision>,
+    ): Promise<ImportSummary> =>
+      mutate((state) => {
+        const { changes, summary } = resolveImport(state, backup, decisions, {
+          newId,
+          year: now().getFullYear(),
+        });
+        return { changes, result: summary };
+      }),
+  };
+}
+
+export type WorkspaceApi = ReturnType<typeof createWorkspace>;

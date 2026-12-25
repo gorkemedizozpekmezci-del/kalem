@@ -1,0 +1,82 @@
+import { toLocalIsoDate } from '../../domain/dates';
+import type { QuoteFamily } from '../../domain/lifecycle';
+import { formatQuoteNumber } from '../../domain/numbering';
+import { checkBeforeSending, type SendWarning } from '../../domain/send-check';
+import { useI18n } from '../../i18n/useI18n';
+import { Button } from '../../ui/Button';
+import { Dialog } from '../../ui/Dialog';
+import { runAction } from '../../ui/notice';
+import { workspace } from '../workspace';
+
+export function SendDialog({ family, onClose }: { family: QuoteFamily; onClose: () => void }) {
+  const { t } = useI18n();
+  const number = formatQuoteNumber(family.current);
+  const { blockers, warnings } = checkBeforeSending(family.current, toLocalIsoDate(new Date()));
+
+  const describe = (warning: SendWarning): string => {
+    const nameOf = (title: string) => title.trim() || t('margin.untitledItem');
+    switch (warning.kind) {
+      case 'line-discount-capped':
+        return t('send.warning.line-discount-capped', { title: nameOf(warning.itemTitle) });
+      case 'lines-without-price':
+        return t('send.warning.lines-without-price', {
+          titles: warning.itemTitles.map(nameOf).join(', '),
+        });
+      default:
+        return t(`send.warning.${warning.kind}`);
+    }
+  };
+
+  if (blockers.length > 0) {
+    return (
+      <Dialog
+        title={t('send.blocked.title', { number })}
+        onClose={onClose}
+        actions={
+          <Button variant="primary" onClick={onClose}>
+            {t('common.close')}
+          </Button>
+        }
+      >
+        <ul className="list-disc space-y-1 pl-5">
+          {blockers.map((blocker) => (
+            <li key={blocker}>{t(`send.blocker.${blocker}`)}</li>
+          ))}
+        </ul>
+      </Dialog>
+    );
+  }
+
+  return (
+    <Dialog
+      title={t('send.title', { number })}
+      onClose={onClose}
+      actions={
+        <>
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
+          <Button
+            variant="primary"
+            onClick={() => {
+              onClose();
+              runAction(t, () => workspace.setStatus(family.number, 'sent'));
+            }}
+          >
+            {t('detail.markAs.sent')}
+          </Button>
+        </>
+      }
+    >
+      <p>{t('send.body')}</p>
+      {warnings.length > 0 && (
+        <div className="mt-4 rounded-md bg-amber-100 px-3 py-2.5 text-amber-950">
+          <p className="font-medium">{t('send.warnings')}</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            {warnings.map((warning, index) => (
+              <li key={index}>{describe(warning)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Dialog>
+  );
+}

@@ -1,0 +1,167 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createWorkspaceBackup } from '../../domain/backup';
+import { groupFamilies } from '../../domain/lifecycle';
+import { buildItem, buildQuote, buildSection } from '../../domain/testing/builders';
+import { applyChanges, DEFAULT_SETTINGS, type Workspace } from '../../domain/workspace';
+import type { WorkspaceRepository } from '../../storage/repository';
+import { createWorkspace, type WorkspaceApi } from './store';
+
+const createMemoryRepository = () => {
+  let saved: Workspace = { quotes: [], settings: DEFAULT_SETTINGS, counters: {} };
+  let notify: () => void = () => undefined;
+  return {
+    load: vi.fn<WorkspaceRepository['load']>(() =>
+      Promise.resolve({ ...saved, unreadableCount: 0 }),
+    ),
+    commit: vi.fn<WorkspaceRepository['commit']>((changes) => {
+      saved = applyChanges(saved, changes);
+      return Promise.resolve();
+    }),
+    onExternalChange: (listener: () => void) => {
+      notify = listener;
+      return () => undefined;
+    },
+    close: () => Promise.resolve(),
+    saved: () => saved,
+    changeFromOtherTab: (next: Workspace) => {
+      saved = next;
+      notify();
+    },
+  };
+};
+
+let repository: ReturnType<typeof createMemoryRepository>;
+let workspace: WorkspaceApi;
+const numbers = () => workspace.store.getState().quotes.map((quote) => quote.number);
+
+const createSendable = async () => {
+  const quote = await workspace.create('tr');
+  return workspace.saveDraft({ ...quote, sections: [buildSection([buildItem()])] });
+};
+
+beforeEach(async () => {
+  let id = 0;
+  repository = createMemoryRepository();
+  workspace = createWorkspace({
+    repository,
+    now: () => new Date(2026, 5, 1, 12),
+    newId: () => `id-${++id}`,
+  });
+  await workspace.load();
+});
+
+describe('workspace store', () => {
+  it('gives concurrent requests different numbers', async () => {
+    await Promise.all([workspace.create('tr'), workspace.create('tr'), workspace.create('tr')]);
+    expect(numbers()).toEqual(['TKL-2026-001', 'TKL-2026-002', 'TKL-2026-003']);
+    expect(repository.saved().quotes).toEqual(workspace.store.getState().quotes);
+  });
+
+  it('starts from a template with the tax rate of the sender profile', async () => {
+    const { profile } = workspace.store.getState().settings;
+    await workspace.updateSettings({ profile: { ...profile, taxRateBps: 1_000 } });
+    const quote = await workspace.create('en', 'web');
+    expect(quote).toMatchObject({ language: 'en', title: 'Website development' });
+    expect(quote.sections[0]?.items[0]?.taxRateBps).toBe(1_000);
+    // It can be edited and saved like any other draft.
+    await expect(workspace.saveDraft({ ...quote, title: 'Mine' })).resolves.toBeDefined();
+  });
+
+  it('does not reuse the number of a deleted quote', async () => {
+    await workspace.create('tr');
+    await workspace.remove('TKL-2026-001');
+    await workspace.create('tr');
+    expect(numbers()).toEqual(['TKL-2026-002']);
+  });
+
+  it('shows nothing that could not be saved, and recovers afterwards', async () => {
+    repository.commit.mockRejectedValueOnce(new Error('Quota exceeded'));
+    await expect(workspace.create('tr')).rejects.toThrow('Quota exceeded');
+    expect(numbers()).toEqual([]);
+    await workspace.create('tr');
+    expect(numbers()).toEqual(['TKL-2026-001']);
+  });
+
+  it('walks a quote through sending, revising and discarding the revision', async () => {
+    const { number } = await createSendable();
+    await workspace.setStatus(number, 'sent');
+    const revision = await workspace.revise(number);
+    expect(revision).toMatchObject({ number, revision: 2, status: 'draft' });
+
+    const [family] = groupFamilies(workspace.store.getState().quotes);
+    expect(family?.previous.map((quote) => quote.status)).toEqual(['sent']);
+
+    await workspace.discardRevision(number);
+    expect(workspace.store.getState().quotes.map((quote) => quote.status)).toEqual(['sent']);
+    await expect(workspace.discardRevision(number)).rejects.toThrow('Only a draft revision');
+  });
+
+  it('does not overwrite a quote that was sent in the meantime', async () => {
+    const draft = await createSendable();
+    await workspace.setStatus(draft.number, 'sent');
+    await expect(workspace.saveDraft({ ...draft, title: 'Late' })).rejects.toThrow('no longer');
+    expect(repository.saved().quotes[0]?.title).toBe('');
+  });
+
+  it('copies the profile into new quotes only', async () => {
+    const before = await workspace.create('tr');
+    const profile = { ...DEFAULT_SETTINGS.profile, currency: 'USD', terms: 'New' } as const;
+    await workspace.updateSettings({ profile });
+    expect(await workspace.create('tr')).toMatchObject({ currency: 'USD', terms: 'New' });
+    expect(workspace.store.getState().quotes).toContainEqual(before);
+  });
+
+  it('deletes a quote together with its revisions', async () => {
+    const { number } = await createSendable();
+    await workspace.setStatus(number, 'sent');
+    await workspace.revise(number);
+    await workspace.remove(number);
+    expect(repository.saved().quotes).toEqual([]);
+  });
+
+  it('duplicates under a new number and refuses unknown quotes', async () => {
+    const { id } = await workspace.create('tr');
+    expect(await workspace.duplicate(id)).toMatchObject({ number: 'TKL-2026-002', revision: 1 });
+    await expect(workspace.duplicate('missing')).rejects.toThrow('does not exist');
+    await expect(workspace.remove('missing')).rejects.toThrow('does not exist');
+  });
+
+  it('uses a changed prefix for the next number', async () => {
+    await workspace.updateSettings({ numberPrefix: 'ABC' });
+    expect(await workspace.create('tr')).toMatchObject({ number: 'ABC-2026-001' });
+  });
+
+  it('imports a backup in a single commit', async () => {
+    await workspace.create('tr');
+    repository.commit.mockClear();
+    const backup = createWorkspaceBackup(
+      {
+        ...repository.saved(),
+        quotes: [buildQuote({ number: 'TKL-2026-001' }), buildQuote({ number: 'TKL-2026-005' })],
+      },
+      '2026-06-01T10:00:00.000Z',
+    );
+
+    const summary = await workspace.importBackup(backup, new Map([['TKL-2026-001', 'copy']]));
+
+    expect(summary).toMatchObject({ added: 1, copied: 1 });
+    expect(numbers().toSorted()).toEqual(['TKL-2026-001', 'TKL-2026-005', 'TKL-2026-006']);
+    expect(repository.commit).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows changes from other tabs', async () => {
+    workspace.followExternalChanges();
+    repository.changeFromOtherTab({ ...repository.saved(), quotes: [buildQuote({ number: 'X' })] });
+    await vi.waitFor(() => {
+      expect(numbers()).toEqual(['X']);
+    });
+  });
+
+  it('refuses to write while the workspace could not be loaded', async () => {
+    repository.load.mockRejectedValueOnce(new Error('Blocked'));
+    await expect(workspace.load()).rejects.toThrow('Blocked');
+    expect(workspace.store.getState().phase).toBe('failed');
+    await expect(workspace.create('tr')).rejects.toThrow('not loaded');
+    expect(repository.commit).not.toHaveBeenCalled();
+  });
+});

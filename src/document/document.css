@@ -1,0 +1,292 @@
+/*
+ * The A4 document. Sizes are absolute (mm, pt), so it looks the same in the preview and on paper,
+ * whatever the browser's font size. Page geometry has to match `page.ts`.
+ */
+.doc-root {
+  --doc-ink: #1b2430;
+  --doc-muted: #55606e;
+  --doc-rule: #d3d9e0;
+  width: 174mm;
+  color: var(--doc-ink);
+  font-size: 9.5pt;
+  line-height: 13.5pt;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  /* Unhinted glyph widths: without this, text could wrap differently on screen and on paper. */
+  text-rendering: geometricPrecision;
+  print-color-adjust: exact;
+}
+
+.doc-page {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  background: white;
+  break-inside: avoid;
+}
+.doc-page:not(:last-child) {
+  break-after: page;
+}
+.doc-page-body {
+  position: absolute;
+  top: 16mm;
+  left: 18mm;
+}
+.doc-page-footer {
+  position: absolute;
+  right: 18mm;
+  bottom: 9mm;
+  left: 18mm;
+  display: flex;
+  justify-content: space-between;
+  width: auto;
+  color: var(--doc-muted);
+  font-size: 8pt;
+}
+.doc-draft {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-52deg);
+  color: #e6e9ed;
+  font-size: 116pt;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.doc-strong {
+  font-weight: 600;
+}
+.doc-small {
+  color: var(--doc-muted);
+  font-size: 8.5pt;
+  line-height: 12pt;
+}
+.doc-label {
+  padding-bottom: 1mm;
+  color: var(--doc-accent);
+  font-size: 8.5pt;
+  font-weight: 600;
+}
+
+.doc-header {
+  padding-bottom: 7mm;
+}
+.doc-header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10mm;
+  min-height: 18mm;
+  padding-bottom: 6mm;
+  border-bottom: 0.8mm solid var(--doc-brand);
+}
+.doc-logo {
+  width: 70mm;
+  height: 18mm;
+  object-fit: contain;
+  object-position: left top;
+}
+.doc-wordmark {
+  max-width: 95mm;
+  color: var(--doc-accent);
+  font-size: 16pt;
+  font-weight: 700;
+  line-height: 20pt;
+}
+.doc-meta {
+  flex: none;
+  max-width: 75mm;
+}
+.doc-meta > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6mm;
+}
+.doc-meta dt {
+  color: var(--doc-muted);
+}
+.doc-meta dd {
+  font-weight: 600;
+  text-align: right;
+}
+.doc-title {
+  padding-top: 8mm;
+  font-size: 21pt;
+  font-weight: 700;
+  line-height: 26pt;
+  letter-spacing: -0.01em;
+}
+
+.doc-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10mm;
+}
+.doc-parties {
+  padding-bottom: 3mm;
+}
+
+.doc-heading {
+  padding-top: 7mm;
+  padding-bottom: 2mm;
+}
+.doc-heading h2 {
+  color: var(--doc-accent);
+  font-size: 12.5pt;
+  font-weight: 700;
+  line-height: 16pt;
+}
+.doc-section {
+  padding-top: 3.5mm;
+  padding-bottom: 1.5mm;
+  font-size: 10.5pt;
+  font-weight: 700;
+}
+
+.doc-row {
+  display: grid;
+  column-gap: 4mm;
+  padding-block: 1.8mm;
+}
+.doc-ruled {
+  border-top: 0.75pt solid var(--doc-rule);
+}
+.doc-table-header {
+  align-items: end;
+  padding-top: 0;
+  color: var(--doc-muted);
+  font-size: 8.5pt;
+  line-height: 11pt;
+}
+.doc-items {
+  grid-template-columns: minmax(0, 1fr) 21mm 29mm 12mm 32mm;
+}
+.doc-items > :not(:first-child) {
+  text-align: right;
+}
+.doc-payment {
+  grid-template-columns: minmax(0, 1fr) 62mm 14mm 32mm;
+}
+.doc-payment > :nth-child(n + 3) {
+  text-align: right;
+}
+.doc-section-total,
+.doc-total {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4mm;
+}
+.doc-section-total {
+  padding-block: 1.5mm;
+  border-top: 0.75pt solid var(--doc-rule);
+  font-weight: 600;
+}
+.doc-section-total > :last-child {
+  min-width: 32mm;
+  text-align: right;
+}
+.doc-total {
+  width: 84mm;
+  margin-left: auto;
+  justify-content: space-between;
+  padding-block: 0.8mm;
+}
+.doc-payable {
+  align-items: baseline;
+  padding-top: 2mm;
+  border-top: 0.5mm solid var(--doc-accent);
+  color: var(--doc-accent);
+  font-size: 12.5pt;
+  font-weight: 700;
+  line-height: 17pt;
+}
+.doc-total > :last-child {
+  white-space: nowrap;
+}
+
+.doc-text {
+  white-space: pre-wrap;
+}
+.doc-line {
+  min-height: 13.5pt;
+}
+.doc-description {
+  width: 132mm;
+  color: var(--doc-muted);
+}
+.doc-spacer {
+  height: 2.5mm;
+}
+
+.doc-timeline {
+  grid-template-columns: 62mm minmax(0, 1fr);
+}
+.doc-scale {
+  display: flex;
+  justify-content: space-between;
+}
+.doc-track {
+  align-self: center;
+  border-bottom: 0.75pt solid var(--doc-rule);
+}
+.doc-bar {
+  min-width: 1.2mm;
+  border-bottom: 3mm solid var(--doc-accent);
+}
+/* No positioning in here: positioned text is painted last and would be out of order in the PDF. */
+.doc-deliverable {
+  display: flex;
+  gap: 2mm;
+  width: 132mm;
+  color: var(--doc-muted);
+}
+.doc-deliverable::before {
+  flex: none;
+  width: 2mm;
+  height: 6.8pt;
+  border-bottom: 0.75pt solid var(--doc-accent);
+  content: '';
+}
+
+.doc-signature-name {
+  min-height: 13.5pt;
+}
+.doc-signature-line {
+  padding-top: 7mm;
+  border-bottom: 0.75pt solid var(--doc-muted);
+  color: var(--doc-muted);
+  font-size: 8.5pt;
+}
+.doc-signature-space {
+  padding-top: 16mm;
+}
+
+/* Lives next to the app: measures the document on screen and is the only thing that prints. */
+.doc-measure {
+  position: fixed;
+  top: 0;
+  left: -400mm;
+  visibility: hidden;
+}
+.doc-print {
+  display: none;
+}
+@media print {
+  #root:has(~ .doc-print) {
+    display: none;
+  }
+  .doc-measure {
+    display: none;
+  }
+  .doc-print {
+    display: block;
+  }
+  html,
+  body {
+    background: white;
+  }
+}

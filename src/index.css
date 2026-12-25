@@ -1,0 +1,40 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-brand: #1f3a5f;
+  --color-brand-dark: #162b47;
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  /* Keeps focused fields clear of the sticky bar at the top and the notices at the bottom. */
+  html {
+    scroll-padding-block: 6rem 5rem;
+  }
+
+  h1:focus {
+    outline: none;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900;
+  }
+
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Controls that only make sense while the surrounding form can be edited. Outside of any layer,
+ * because it has to win over the display utilities.
+ */
+fieldset:disabled .editor-only {
+  display: none;
+}

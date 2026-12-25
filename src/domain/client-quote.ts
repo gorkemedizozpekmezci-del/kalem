@@ -1,0 +1,196 @@
+/**
+ * The only shape the client-facing document (preview and PDF) may render.
+ *
+ * Every field is copied by name. Never spread a `LineItem` or `Quote` in here: a new internal
+ * field would silently become visible to the client.
+ */
+import { zip } from './money';
+import { computePaymentPlan } from './payment-plan';
+import { computePricing, type PricedLine, type TaxLine } from './pricing';
+import type { Brand, Currency, Language, LineItem, Party, PaymentStage, Quote } from './quote';
+import { computeTimeline } from './schedule';
+
+export interface ClientLine {
+  id: string;
+  title: string;
+  description: string;
+  unit: LineItem['unit'];
+  quantityMilli: number;
+  unitPrice: number;
+  taxRateBps: number;
+  /** Set only for percentage discounts, so the document can print "-10%". */
+  discountRateBps: number | null;
+  discount: number;
+  net: number;
+}
+
+export type ClientPaymentDue =
+  | { kind: 'acceptance' }
+  | { kind: 'milestone'; milestoneTitle: string }
+  | { kind: 'date'; date: string };
+
+export interface ClientQuote {
+  /** Drafts are marked as such on every page. */
+  isDraft: boolean;
+  number: string;
+  revision: number;
+  title: string;
+  language: Language;
+  currency: Currency;
+  issueDate: string;
+  validUntil: string;
+  sender: Party;
+  client: Party;
+  brand: Brand;
+  /** Sections without any counted line are left out. */
+  sections: { id: string; title: string; lines: ClientLine[]; net: number }[];
+  /** Offered but not selected; not part of `totals`. */
+  optionalLines: (ClientLine & { sectionTitle: string })[];
+  totals: {
+    subtotal: number;
+    discountRateBps: number | null;
+    discount: number;
+    netTotal: number;
+    taxes: TaxLine[];
+    grandTotal: number;
+    /** `null` when withholding is off. */
+    withholding: { rateBps: number; amount: number } | null;
+    payable: number;
+  };
+  paymentStages: {
+    id: string;
+    label: string;
+    shareBps: number;
+    amount: number;
+    due: ClientPaymentDue;
+  }[];
+  timeline: {
+    totalDays: number;
+    startDate: string | null;
+    endDate: string | null;
+    skipWeekends: boolean;
+    milestones: {
+      id: string;
+      title: string;
+      description: string;
+      deliverables: string[];
+      startDay: number;
+      endDay: number;
+      startDate: string | null;
+      endDate: string | null;
+    }[];
+  };
+  notes: string;
+  terms: string;
+  showSignatureBlock: boolean;
+}
+
+function toClientLine(item: LineItem, priced: PricedLine): ClientLine {
+  return {
+    id: item.id,
+    title: item.title,
+    description: item.description,
+    unit: item.unit,
+    quantityMilli: item.quantityMilli,
+    unitPrice: item.unitPrice,
+    taxRateBps: item.taxRateBps,
+    discountRateBps: item.discount?.kind === 'percent' ? item.discount.rateBps : null,
+    discount: priced.discount,
+    net: priced.net,
+  };
+}
+
+function toClientDue(due: PaymentStage['due'], quote: Quote): ClientPaymentDue {
+  switch (due.kind) {
+    case 'acceptance':
+      return { kind: 'acceptance' };
+    case 'date':
+      return { kind: 'date', date: due.date };
+    case 'milestone': {
+      const milestone = quote.schedule.milestones.find(({ id }) => id === due.milestoneId);
+      return { kind: 'milestone', milestoneTitle: milestone?.title ?? '' };
+    }
+  }
+}
+
+export function toClientQuote(quote: Quote): ClientQuote {
+  const pricing = computePricing(quote);
+  const plan = computePaymentPlan(quote.paymentStages, pricing.payable);
+  const timeline = computeTimeline(quote.schedule);
+
+  const countedLines = new Map(pricing.lines.map((line) => [line.itemId, line]));
+  const optionalLines = new Map(pricing.optionalLines.map((line) => [line.itemId, line]));
+  const pickLines = (items: readonly LineItem[], priced: ReadonlyMap<string, PricedLine>) =>
+    items.flatMap((item) => {
+      const line = priced.get(item.id);
+      return line ? [toClientLine(item, line)] : [];
+    });
+
+  return {
+    isDraft: quote.status === 'draft',
+    number: quote.number,
+    revision: quote.revision,
+    title: quote.title,
+    language: quote.language,
+    currency: quote.currency,
+    issueDate: quote.issueDate,
+    validUntil: quote.validUntil,
+    sender: quote.sender,
+    client: quote.client,
+    brand: quote.brand,
+    sections: zip(quote.sections, pricing.sectionTotals)
+      .map(([section, total]) => ({
+        id: section.id,
+        title: section.title,
+        lines: pickLines(section.items, countedLines),
+        net: total.net,
+      }))
+      .filter((section) => section.lines.length > 0),
+    optionalLines: quote.sections.flatMap((section) =>
+      pickLines(section.items, optionalLines).map((line) => ({
+        ...line,
+        sectionTitle: section.title,
+      })),
+    ),
+    totals: {
+      subtotal: pricing.subtotal,
+      discountRateBps: quote.discount?.kind === 'percent' ? quote.discount.rateBps : null,
+      discount: pricing.quoteDiscount,
+      netTotal: pricing.netTotal,
+      taxes: pricing.taxes,
+      grandTotal: pricing.grandTotal,
+      withholding: quote.withholding.enabled
+        ? { rateBps: quote.withholding.rateBps, amount: pricing.withholding }
+        : null,
+      payable: pricing.payable,
+    },
+    paymentStages: zip(quote.paymentStages, plan.stages).map(([stage, { amount }]) => ({
+      id: stage.id,
+      label: stage.label,
+      shareBps: stage.shareBps,
+      amount,
+      due: toClientDue(stage.due, quote),
+    })),
+    timeline: {
+      totalDays: timeline.totalDays,
+      startDate: timeline.startDate,
+      endDate: timeline.endDate,
+      skipWeekends: quote.schedule.skipWeekends,
+      milestones: zip(quote.schedule.milestones, timeline.milestones).map(
+        ([milestone, placed]) => ({
+          id: milestone.id,
+          title: milestone.title,
+          description: milestone.description,
+          deliverables: milestone.deliverables.filter((deliverable) => deliverable.trim() !== ''),
+          startDay: placed.startDay,
+          endDay: placed.endDay,
+          startDate: placed.startDate,
+          endDate: placed.endDate,
+        }),
+      ),
+    },
+    notes: quote.notes,
+    terms: quote.terms,
+    showSignatureBlock: quote.showSignatureBlock,
+  };
+}

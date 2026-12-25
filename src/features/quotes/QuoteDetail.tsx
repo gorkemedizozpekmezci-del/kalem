@@ -1,0 +1,249 @@
+import { useState } from 'react';
+import { allowedStatuses, canRevise, isExpired, type QuoteFamily } from '../../domain/lifecycle';
+import { formatQuoteNumber } from '../../domain/numbering';
+import { computePricing } from '../../domain/pricing';
+import type { Quote, QuoteStatus } from '../../domain/quote';
+import { useI18n } from '../../i18n/useI18n';
+import { Button } from '../../ui/Button';
+import { Dialog } from '../../ui/Dialog';
+import { runAction, showNotice } from '../../ui/notice';
+import { navigate, quoteHref } from '../../ui/route';
+import { ExportDialog } from '../backup/ExportDialog';
+import { workspace } from '../workspace';
+import { SendDialog } from './SendDialog';
+import { StatusBadge } from './StatusBadge';
+
+interface QuoteDetailProps {
+  family: QuoteFamily;
+  today: string;
+  onSelect: (number: string | null) => void;
+}
+
+export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
+  const { t, formatDate, formatMoney } = useI18n();
+  const [dialog, setDialog] = useState<'send' | 'delete' | 'discard' | 'export' | null>(null);
+  const { number, current, previous } = family;
+  const displayNumber = formatQuoteNumber(current);
+  const pricing = computePricing(current);
+  const money = (amount: number) => formatMoney(amount, current.currency);
+  const closeDialog = () => {
+    setDialog(null);
+  };
+
+  const setStatus = (status: QuoteStatus) => {
+    runAction(t, () => workspace.setStatus(number, status));
+  };
+  const openCreated = (created: Quote) => {
+    showNotice('success', t('notice.created', { number: formatQuoteNumber(created) }));
+    onSelect(created.number);
+    navigate(quoteHref(created.id));
+  };
+
+  return (
+    <article className="rounded-lg border border-slate-200 bg-white p-5">
+      <Button
+        variant="quiet"
+        className="-mt-2 mb-2 -ml-3 lg:hidden"
+        onClick={() => {
+          onSelect(null);
+        }}
+      >
+        ← {t('detail.back')}
+      </Button>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-slate-600 tabular-nums">{displayNumber}</p>
+        <StatusBadge status={current.status} expired={isExpired(current, today)} />
+      </div>
+      <h2 className="mt-1 text-xl font-semibold break-words">
+        {current.title || t('quotes.untitled')}
+      </h2>
+      <p className="text-sm text-slate-700">
+        {current.client.company || current.client.name || t('quotes.noClient')}
+      </p>
+
+      <dl className="mt-4 grid grid-cols-[1fr_auto] gap-y-1.5 text-sm [&>dd]:text-right [&>dd]:tabular-nums [&>dt]:text-slate-600">
+        <dt>{t('detail.issued')}</dt>
+        <dd>{formatDate(current.issueDate)}</dd>
+        <dt>{t('detail.validUntil')}</dt>
+        <dd>{formatDate(current.validUntil)}</dd>
+        <dt>{t('detail.netTotal')}</dt>
+        <dd>{money(pricing.netTotal)}</dd>
+        <dt>{t('detail.tax')}</dt>
+        <dd>{money(pricing.taxTotal)}</dd>
+        {current.withholding.enabled && (
+          <>
+            <dt>{t('detail.withholding')}</dt>
+            <dd>{money(-pricing.withholding)}</dd>
+          </>
+        )}
+        <dt className="mt-1 border-t border-slate-200 pt-2 font-semibold text-slate-900!">
+          {t('detail.payable')}
+        </dt>
+        <dd className="mt-1 border-t border-slate-200 pt-2 font-semibold">
+          {money(pricing.payable)}
+        </dd>
+      </dl>
+
+      {current.status !== 'draft' && (
+        <p className="mt-4 text-sm text-slate-700">{t('detail.locked')}</p>
+      )}
+
+      <div role="group" aria-label={t('detail.changeStatus')} className="mt-4 flex flex-wrap gap-2">
+        <Button
+          variant="primary"
+          onClick={() => {
+            navigate(quoteHref(current.id));
+          }}
+        >
+          {t(current.status === 'draft' ? 'detail.edit' : 'detail.view')}
+        </Button>
+        {allowedStatuses(current.status).map((status) => (
+          <Button
+            key={status}
+            onClick={() => {
+              if (current.status === 'draft') setDialog('send');
+              else setStatus(status);
+            }}
+          >
+            {status !== 'draft' && t(`detail.markAs.${status}`)}
+          </Button>
+        ))}
+        {canRevise(family) && (
+          <Button
+            onClick={() => {
+              runAction(t, () => workspace.revise(number), openCreated);
+            }}
+          >
+            {t('detail.revise')}
+          </Button>
+        )}
+      </div>
+
+      <div className="mt-4 flex flex-wrap border-t border-slate-200 pt-3 [&>button:first-child]:-ml-3">
+        <Button
+          variant="quiet"
+          onClick={() => {
+            runAction(t, () => workspace.duplicate(current.id), openCreated);
+          }}
+        >
+          {t('detail.duplicate')}
+        </Button>
+        <Button
+          variant="quiet"
+          onClick={() => {
+            setDialog('export');
+          }}
+        >
+          {t('detail.export')}
+        </Button>
+        {current.status === 'draft' && previous.length > 0 && (
+          <Button
+            variant="quietDanger"
+            onClick={() => {
+              setDialog('discard');
+            }}
+          >
+            {t('detail.discard')}
+          </Button>
+        )}
+        <Button
+          variant="quietDanger"
+          onClick={() => {
+            setDialog('delete');
+          }}
+        >
+          {t('detail.delete')}
+        </Button>
+      </div>
+
+      {previous.length > 0 && (
+        <section className="mt-4 border-t border-slate-200 pt-4">
+          <h3 className="text-sm font-semibold">
+            {t('detail.history')}{' '}
+            <span className="font-normal text-slate-600">({t('detail.historyNote')})</span>
+          </h3>
+          <ul className="mt-2 divide-y divide-slate-100 text-sm">
+            {previous.map((quote) => (
+              <li key={quote.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                <a
+                  href={quoteHref(quote.id)}
+                  className="font-medium text-brand tabular-nums underline underline-offset-2"
+                >
+                  {formatQuoteNumber(quote)}
+                </a>
+                <StatusBadge status={quote.status} expired={false} />
+                <span className="text-slate-600">{formatDate(quote.issueDate)}</span>
+                <span className="ml-auto tabular-nums">
+                  {formatMoney(computePricing(quote).payable, quote.currency)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {dialog === 'export' && <ExportDialog family={family} onClose={closeDialog} />}
+      {dialog === 'send' && <SendDialog family={family} onClose={closeDialog} />}
+      {dialog === 'discard' && (
+        <Dialog
+          title={t('discard.title', { number: displayNumber })}
+          onClose={closeDialog}
+          actions={
+            <>
+              <Button onClick={closeDialog}>{t('common.cancel')}</Button>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  closeDialog();
+                  runAction(
+                    t,
+                    () => workspace.discardRevision(number),
+                    () => {
+                      showNotice('success', t('notice.deleted', { number: displayNumber }));
+                    },
+                  );
+                }}
+              >
+                {t('detail.discard')}
+              </Button>
+            </>
+          }
+        >
+          {t('discard.body')}
+        </Dialog>
+      )}
+      {dialog === 'delete' && (
+        <Dialog
+          title={t('delete.title', { number })}
+          onClose={closeDialog}
+          actions={
+            <>
+              <Button onClick={closeDialog}>{t('common.cancel')}</Button>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  runAction(
+                    t,
+                    () => workspace.remove(number),
+                    () => {
+                      showNotice('success', t('notice.deleted', { number }));
+                      onSelect(null);
+                    },
+                  );
+                }}
+              >
+                {t('detail.delete')}
+              </Button>
+            </>
+          }
+        >
+          <p>{t('delete.body')}</p>
+          <p className="mt-2 font-medium">
+            {t('delete.revisions', { count: previous.length + 1 })}
+          </p>
+        </Dialog>
+      )}
+    </article>
+  );
+}
