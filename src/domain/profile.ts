@@ -31,10 +31,13 @@ export const profileSchema = z.object({
 });
 export type SenderProfile = z.infer<typeof profileSchema>;
 
+export const isPartyFilled = (party: Party): boolean =>
+  Object.values(party).some((value) => value.trim() !== '');
+
 /** Which parts the author has filled in; only those are worth copying into a quote. */
 export function filledParts({ sender, brand, terms }: SenderProfile) {
   return {
-    sender: Object.values(sender).some((value) => value.trim() !== ''),
+    sender: isPartyFilled(sender),
     brand:
       brand.logoDataUrl !== null ||
       brand.design !== DEFAULT_PROFILE.brand.design ||

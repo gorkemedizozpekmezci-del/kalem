@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { download, importQuote } from './actions';
+import { chooseBackup, download, importQuote, openLines } from './actions';
 import { compactQuote, SECRET_PATTERN, shortQuote } from './fixtures';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -76,6 +76,7 @@ test('catalog items are copied, without amounts in another currency', async ({ p
   await dialog(page).getByRole('button', { name: /Audit/ }).click();
   await expect(page.getByLabel('Line item', { exact: true })).toBeFocused();
   await expect(page.getByLabel('Unit price (TRY)')).toHaveValue('1,200.00');
+  await button(page, 'Details: Audit').click();
   await expect(page.getByLabel('Internal unit cost (TRY)')).toHaveValue('700.00');
 
   await button(page, 'Add from catalog').click();
@@ -84,6 +85,8 @@ test('catalog items are copied, without amounts in another currency', async ({ p
     .click();
   await expect(page.getByRole('status')).toContainText('added without a price');
   await expect(page.getByLabel('Unit price (TRY)').nth(1)).toHaveValue('0.00');
+  await button(page, 'Add cost: Workshop').click();
+  await expect(page.getByLabel('Internal unit cost (TRY)').nth(1)).toBeFocused();
   await expect(page.getByLabel('Internal unit cost (TRY)').nth(1)).toHaveValue('');
 
   // Later changes in the catalog do not reach the quote.
@@ -101,7 +104,7 @@ test('hiding the margin covers the catalog, and hidden costs are not lost', asyn
   await page.goto('/');
   await addCatalogItem(page, 'Audit', 'TRY', '777.31');
   await expect(page.locator('main')).toContainText(SECRET_PATTERN);
-  await button(page, 'Hide margin').click();
+  await button(page, 'Hide costs').click();
   const expectNoTrace = async () => {
     const text = (await page.locator('body').innerText()).replaceAll('Show all fields', '');
     expect(text).not.toMatch(/margin|cost|profit|777[.,]31/i);
@@ -126,6 +129,8 @@ test('hiding the margin covers the catalog, and hidden costs are not lost', asyn
     .getByRole('button', { name: /Site audit/ })
     .click();
   await expectNoTrace();
+  await openLines(page);
+  await expectNoTrace();
   await button(page, 'Save to catalog: Site audit').click();
   await expect(page.getByRole('status')).toContainText('already in the library');
   await expectNoTrace();
@@ -143,6 +148,7 @@ test('clients and lines can be saved from a quote that is locked', async ({ page
   await expect(button(page, 'Choose from library')).toHaveCount(0);
   await button(page, 'Save to library').click();
   await expect(page.getByRole('status')).toContainText('was saved');
+  await openLines(page);
   await button(page, 'Save to catalog: Workshop').click();
   await expect(page.getByRole('status')).toContainText('“Workshop” was saved');
   await page.goto('/#/library/catalog');
@@ -151,7 +157,9 @@ test('clients and lines can be saved from a quote that is locked', async ({ page
 
 test('the library is part of the backup, even without any quote', async ({ page, browser }) => {
   await page.goto('/');
+  await button(page, 'Backups').click();
   await expect(button(page, 'Back up')).toBeDisabled();
+  await page.keyboard.press('Escape');
   await addCatalogItem(page, 'Audit', 'TRY', '700');
   const file = await download(page, async () => {
     await button(page, 'Back up').click();
@@ -162,7 +170,7 @@ test('the library is part of the backup, even without any quote', async ({ page,
   const elsewhere = await (await browser.newContext({ locale: 'en-US' })).newPage();
   await elsewhere.goto(new URL('/', page.url()).href);
   const restore = async () => {
-    await elsewhere.getByRole('button', { name: 'Import' }).first().click();
+    await chooseBackup(elsewhere, 'Import');
     await elsewhere
       .locator('input[type=file]')
       .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer });

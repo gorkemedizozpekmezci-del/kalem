@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Quote } from '../src/domain/quote';
-import { importQuote, importWorkspace } from './actions';
+import { importQuote, importWorkspace, openLines } from './actions';
 import { compactQuote, SECRET_PATTERN } from './fixtures';
 
 const TODAY = '2026-03-10';
@@ -25,6 +25,7 @@ test('a new revision is compared with the one the client has', async ({ page }) 
 
   await page.getByLabel('Quote title').fill('Yeni portal');
   await page.getByLabel('Unit price (TRY)').first().fill('2000');
+  await openLines(page);
   await page.getByLabel('Internal unit cost (TRY)').first().fill('1.234,56');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.goto('/#/');
@@ -43,7 +44,7 @@ test('a new revision is compared with the one the client has', async ({ page }) 
   await expect(group(page, 'Totals')).toContainText('+TRY');
 
   // Neither the old nor the new cost, although margins are not hidden.
-  await expect(button(page, 'Hide margin')).toBeVisible();
+  await expect(button(page, 'Hide costs')).toBeVisible();
   const text = await page.locator('main').innerText();
   expect(text).not.toMatch(SECRET_PATTERN);
   expect(text).not.toMatch(/1[.,]234|unit cost|profit/i);
@@ -127,7 +128,7 @@ test('the overview counts, adds up and warns', async ({ page }) => {
 
   const profit = page.getByText('Profit of approved quotes');
   await expect(profit).toBeVisible();
-  await button(page, 'Hide margin').click();
+  await button(page, 'Hide costs').click();
   await expect(profit).toBeHidden();
   await expect(page.locator('main')).not.toContainText(/cost|margin|revenue/i);
   await page.reload();

@@ -1,8 +1,17 @@
 import type { QuoteStatus } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
+import type { IconName } from '../../ui/Icon';
+
+/** For the buttons that move a quote to a status. */
+export const STATUS_ICONS: Record<QuoteStatus, IconName> = {
+  draft: 'pencil',
+  sent: 'lock',
+  approved: 'check',
+  rejected: 'cross',
+};
 
 const COLORS: Record<QuoteStatus | 'expired', string> = {
-  draft: 'bg-slate-200 text-slate-800',
+  draft: 'bg-stone-200 text-stone-800',
   sent: 'bg-sky-100 text-sky-900',
   approved: 'bg-emerald-100 text-emerald-900',
   rejected: 'bg-red-100 text-red-900',
@@ -13,7 +22,7 @@ function Badge({ kind }: { kind: QuoteStatus | 'expired' }) {
   const { t } = useI18n();
   return (
     <span
-      className={`inline-block rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap ${COLORS[kind]}`}
+      className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${COLORS[kind]}`}
     >
       {t(`status.${kind}`)}
     </span>

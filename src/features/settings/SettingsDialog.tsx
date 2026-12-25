@@ -54,7 +54,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         }}
       >
         <section>
-          <h3 className="mb-3 font-semibold text-slate-900">{t('settings.numbering')}</h3>
+          <h3 className="mb-3 font-semibold text-stone-900">{t('settings.numbering')}</h3>
           <div className="grid items-start gap-3 sm:grid-cols-2">
             <SelectField<Language | 'auto'>
               label={t('settings.language')}
@@ -87,7 +87,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         </section>
 
         <section>
-          <h3 className="font-semibold text-slate-900">{t('settings.profile')}</h3>
+          <h3 className="font-semibold text-stone-900">{t('settings.profile')}</h3>
           <p className="mb-3">{t('settings.profile.hint')}</p>
           <PartyFields
             value={profile.sender}

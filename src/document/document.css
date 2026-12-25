@@ -8,6 +8,8 @@
   --doc-rule: #d3d9e0;
   width: 174mm;
   color: var(--doc-ink);
+  /* Not the font of the app: a quote must not change its look or its page breaks with it. */
+  font-family: var(--font-document);
   font-size: 9.5pt;
   line-height: 13.5pt;
   overflow-wrap: anywhere;

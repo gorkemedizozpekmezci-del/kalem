@@ -11,17 +11,18 @@ import { formatQuoteNumber } from '../../domain/numbering';
 import type { Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
+import { Icon, type IconName } from '../../ui/Icon';
 import { clearNotice, runAction, showNotice, useNotice } from '../../ui/notice';
 import { LIST_HREF, navigate, quoteHref } from '../../ui/route';
 import { usePageTitle } from '../../ui/usePageTitle';
 import { SendDialog } from '../quotes/SendDialog';
-import { StatusBadge } from '../quotes/StatusBadge';
+import { STATUS_ICONS, StatusBadge } from '../quotes/StatusBadge';
 import { useWorkspace, workspace } from '../workspace';
-import { ClientFileDialog } from './ClientFileDialog';
 import { EditorForm } from './EditorForm';
 import { EditorWorkspace } from './EditorWorkspace';
+import { ExportMenu } from './ExportMenu';
 import { MarginToggle } from '../privacy';
-import { createEditSession, type Edit, type SaveState } from './session';
+import { createEditSession, type Edit } from './session';
 
 export function EditorPage({ id }: { id: string }) {
   const { t } = useI18n();
@@ -39,7 +40,7 @@ export function EditorPage({ id }: { id: string }) {
   if (!quote || !family) {
     return (
       <div className="mx-auto max-w-md py-20 text-center">
-        <p className="text-slate-800">{t('editor.notFound')}</p>
+        <p className="text-stone-800">{t('editor.notFound')}</p>
         <Button
           variant="primary"
           className="mt-6"
@@ -59,69 +60,59 @@ export function EditorPage({ id }: { id: string }) {
   );
 }
 
-function TopBar({ quote, children }: { quote: Quote; children: ReactNode }) {
+interface TopBarProps {
+  quote: Quote;
+  /** Next to the number: how the quote is doing. */
+  state?: ReactNode;
+  /** The next step. */
+  children: ReactNode;
+}
+
+function TopBar({ quote, state, children }: TopBarProps) {
   const { t } = useI18n();
   const number = formatQuoteNumber(quote);
-  const [isExporting, setIsExporting] = useState(false);
   usePageTitle(number);
   return (
-    <div className="sticky top-0 z-10 -mx-4 mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-200 bg-slate-50 px-4 py-2 sm:-mx-6 sm:px-6">
+    <div className="relative -mx-4 flex flex-wrap items-center gap-x-1 gap-y-1 border-b max-sm:gap-x-0.5 border-stone-200 bg-paper px-4 py-2 sm:-mx-6 sm:px-6">
       <Button
         variant="quiet"
-        className="-ml-3"
+        className="-ml-2 px-2!"
+        aria-label={t('detail.back')}
+        title={t('detail.back')}
         onClick={() => {
           navigate(LIST_HREF);
         }}
       >
-        ← {t('quotes.title')}
+        <Icon name="arrowLeft" />
       </Button>
-      <h1 tabIndex={-1} className="text-sm font-semibold whitespace-nowrap tabular-nums">
+      <h1
+        tabIndex={-1}
+        className="mr-2 text-sm font-semibold max-sm:mr-1 whitespace-nowrap tabular-nums"
+      >
         {number}
       </h1>
       <StatusBadge status={quote.status} expired={isExpired(quote, toLocalIsoDate(new Date()))} />
+      {state}
       <div className="ml-auto flex flex-wrap items-center gap-1">
-        <MarginToggle />
-        <Button
-          variant="quiet"
-          onClick={() => {
-            window.print();
-          }}
-        >
-          {t('editor.print')}
-        </Button>
-        <Button
-          variant="quiet"
-          onClick={() => {
-            setIsExporting(true);
-          }}
-        >
-          {t('clientFile.open')}
-        </Button>
+        <MarginToggle isCompact />
+        <ExportMenu quote={quote} />
         {children}
       </div>
-      {isExporting && (
-        <ClientFileDialog
-          quote={quote}
-          onClose={() => {
-            setIsExporting(false);
-          }}
-        />
-      )}
     </div>
   );
 }
 
-function SaveIndicator({ state, onRetry }: { state: SaveState; onRetry: () => void }) {
+function SaveFailure({ reason, onRetry }: { reason: string; onRetry: () => void }) {
   const { t } = useI18n();
-  if (state.kind === 'failed') {
-    return (
-      <span role="alert" className="flex items-center gap-1 text-sm font-medium text-red-800">
-        {t('editor.save.failed', { reason: state.reason })}
-        <Button onClick={onRetry}>{t('app.retry')}</Button>
-      </span>
-    );
-  }
-  return <span className="px-2 text-sm text-slate-600">{t(`editor.save.${state.kind}`)}</span>;
+  return (
+    <div
+      role="alert"
+      className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-2 bg-red-100 px-4 py-1.5 text-sm font-medium text-red-900 sm:-mx-6 sm:px-6"
+    >
+      {t('editor.save.failed', { reason })}
+      <Button onClick={onRetry}>{t('app.retry')}</Button>
+    </div>
+  );
 }
 
 function DraftEditor({ family }: { family: QuoteFamily }) {
@@ -179,18 +170,40 @@ function DraftEditor({ family }: { family: QuoteFamily }) {
     session.edit(recipe, coalesceKey);
   };
 
-  return (
+  const topBar = (
     <>
-      <TopBar quote={quote}>
-        <SaveIndicator state={save} onRetry={() => void session.flush()} />
-        <Button variant="quiet" disabled={past.length === 0} onClick={session.undo}>
-          {t('common.undo')}
-        </Button>
-        <Button variant="quiet" disabled={future.length === 0} onClick={session.redo}>
-          {t('common.redo')}
-        </Button>
+      {save.kind === 'failed' && (
+        <SaveFailure reason={save.reason} onRetry={() => void session.flush()} />
+      )}
+      <TopBar
+        quote={quote}
+        state={
+          <>
+            {save.kind !== 'failed' && (
+              <span className="flex items-center px-1.5 text-xs text-stone-600">
+                <Icon name={save.kind === 'saved' ? 'check' : 'more'} className="sm:hidden" />
+                <span className="max-sm:sr-only">{t(`editor.save.${save.kind}`)}</span>
+              </span>
+            )}
+            <HistoryButton
+              icon="back"
+              label={t('common.undo')}
+              disabled={past.length === 0}
+              onClick={session.undo}
+            />
+            <HistoryButton
+              icon="forward"
+              label={t('common.redo')}
+              disabled={future.length === 0}
+              onClick={session.redo}
+            />
+          </>
+        }
+      >
         <Button
-          variant="primary"
+          icon={STATUS_ICONS.sent}
+          variant="main"
+          className="max-sm:px-2.5! max-sm:[&>svg]:hidden sm:ml-1"
           onClick={() => {
             // Sending locks the stored version, so it has to be the one on screen.
             void session.flush().then((isSaved) => {
@@ -201,7 +214,12 @@ function DraftEditor({ family }: { family: QuoteFamily }) {
           {t('detail.markAs.sent')}
         </Button>
       </TopBar>
-      <EditorWorkspace quote={quote} initialView="edit">
+    </>
+  );
+
+  return (
+    <>
+      <EditorWorkspace quote={quote} edit={edit} topBar={topBar} initialView="edit">
         <EditorForm
           quote={quote}
           edit={edit}
@@ -214,6 +232,7 @@ function DraftEditor({ family }: { family: QuoteFamily }) {
       {isSending && (
         <SendDialog
           family={family}
+          isQuoteOpen
           onClose={() => {
             setIsSending(false);
           }}
@@ -223,61 +242,83 @@ function DraftEditor({ family }: { family: QuoteFamily }) {
   );
 }
 
+function HistoryButton({ icon, label, ...button }: HistoryButtonProps) {
+  return (
+    <Button variant="quiet" className="px-2!" aria-label={label} title={label} {...button}>
+      <Icon name={icon} />
+    </Button>
+  );
+}
+interface HistoryButtonProps {
+  icon: IconName;
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+}
+
 function LockedQuote({ quote, family }: { quote: Quote; family: QuoteFamily }) {
   const { t } = useI18n();
   const isCurrent = quote.id === family.current.id;
-  return (
-    <>
-      <TopBar quote={quote}>
-        {isCurrent &&
-          allowedStatuses(quote.status).map(
-            (status) =>
-              status !== 'draft' && (
-                <Button
-                  key={status}
-                  onClick={() => {
-                    runAction(t, () => workspace.setStatus(quote.number, status));
-                  }}
-                >
-                  {t(`detail.markAs.${status}`)}
-                </Button>
-              ),
-          )}
-      </TopBar>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-sky-100 px-4 py-3 text-sm text-sky-950">
-        <p className="font-medium">{t(isCurrent ? 'editor.locked' : 'editor.superseded')}</p>
-        {isCurrent ? (
-          <Button
-            variant="primary"
-            onClick={() => {
-              runAction(
-                t,
-                () => workspace.revise(quote.number),
-                (revision) => {
-                  showNotice(
-                    'success',
-                    t('notice.created', { number: formatQuoteNumber(revision) }),
-                  );
-                  navigate(quoteHref(revision.id));
-                },
-              );
-            }}
-          >
-            {t('editor.locked.revise')}
-          </Button>
-        ) : (
-          <Button
-            onClick={() => {
-              navigate(quoteHref(family.current.id));
-            }}
-          >
-            {t('editor.superseded.open')}
-          </Button>
+  const topBar = (
+    <TopBar quote={quote}>
+      {isCurrent &&
+        allowedStatuses(quote.status).map(
+          (status) =>
+            status !== 'draft' && (
+              <Button
+                key={status}
+                icon={STATUS_ICONS[status]}
+                onClick={() => {
+                  runAction(t, () => workspace.setStatus(quote.number, status));
+                }}
+              >
+                {t(`detail.markAs.${status}`)}
+              </Button>
+            ),
         )}
-      </div>
-      <EditorWorkspace key={quote.id} quote={quote} initialView="preview">
-        <EditorForm quote={quote} edit={null} />
-      </EditorWorkspace>
-    </>
+    </TopBar>
+  );
+  const banner = (
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-brand-tint px-4 py-3 text-sm text-brand">
+      <p className="font-medium">{t(isCurrent ? 'editor.locked' : 'editor.superseded')}</p>
+      {isCurrent ? (
+        <Button
+          icon="revision"
+          variant="primary"
+          onClick={() => {
+            runAction(
+              t,
+              () => workspace.revise(quote.number),
+              (revision) => {
+                showNotice('success', t('notice.created', { number: formatQuoteNumber(revision) }));
+                navigate(quoteHref(revision.id));
+              },
+            );
+          }}
+        >
+          {t('editor.locked.revise')}
+        </Button>
+      ) : (
+        <Button
+          onClick={() => {
+            navigate(quoteHref(family.current.id));
+          }}
+        >
+          {t('editor.superseded.open')}
+        </Button>
+      )}
+    </div>
+  );
+  return (
+    <EditorWorkspace
+      key={quote.id}
+      quote={quote}
+      edit={null}
+      topBar={topBar}
+      banner={banner}
+      initialView="preview"
+    >
+      <EditorForm quote={quote} edit={null} />
+    </EditorWorkspace>
   );
 }

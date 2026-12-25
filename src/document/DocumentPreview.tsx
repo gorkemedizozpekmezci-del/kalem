@@ -27,7 +27,7 @@ export function DocumentPreview({ layout }: { layout: DocumentLayout }) {
     (page: ReactNode, index: number) => (
       <div
         key={index}
-        className="mx-auto overflow-hidden rounded-sm bg-white shadow-md ring-1 ring-slate-200"
+        className="mx-auto overflow-hidden rounded-sm bg-white shadow-md ring-1 ring-stone-200"
         style={{ width: PAGE_WIDTH_PX * scale, height: PAGE_HEIGHT_PX * scale }}
       >
         <div className="origin-top-left" style={{ transform: `scale(${scale})` }}>

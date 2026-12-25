@@ -25,6 +25,7 @@ import {
 } from '../../domain/library';
 import { nextQuoteNumber } from '../../domain/numbering';
 import type { Language, Party, Quote, QuoteStatus } from '../../domain/quote';
+import { addSamples, removeSamples } from '../../domain/samples';
 import { applySavedTemplate, type TemplateValues } from '../../domain/saved-template';
 import { applyTemplate, type TemplateId } from '../../domain/templates';
 import {
@@ -242,6 +243,14 @@ export function createWorkspace({ repository, now, newId }: WorkspaceDependencie
 
     removeTemplate: (id: string): Promise<void> =>
       mutate(() => ({ changes: { templates: { deleteIds: [id] } }, result: undefined })),
+
+    /** Adds invented quotes, clients and catalog items in this language. */
+    addSamples: (language: Language): Promise<void> =>
+      mutate((state) => ({ changes: addSamples(state, language, now()), result: undefined })),
+
+    /** Removes the samples that are as they were added, and those with these ids. */
+    removeSamples: (alsoIds: ReadonlySet<string>): Promise<void> =>
+      mutate((state) => ({ changes: removeSamples(state, alsoIds), result: undefined })),
 
     importBackup: (
       backup: Backup,

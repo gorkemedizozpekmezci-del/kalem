@@ -9,20 +9,37 @@ import type { Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
 import { useMediaQuery } from '../../ui/useMediaQuery';
 import { usePrivacy } from '../privacy';
+import { OpenPartsContext, useOpenParts } from './parts';
+import { SectionMap } from './SectionMap';
+import type { Edit } from './session';
+import { StyleBar } from './StyleBar';
 import { MarginPanel, TotalsPanel } from './SidePanels';
 
 type View = 'edit' | 'preview' | 'summary';
 
 interface EditorWorkspaceProps {
   quote: Quote;
+  /** `null` for a quote that can no longer be edited. */
+  edit: Edit | null;
+  topBar: ReactNode;
+  /** Between the bars at the top and the quote. */
+  banner?: ReactNode;
   /** Where to start on screens that only have room for one view. */
   initialView: 'edit' | 'preview';
   children: ReactNode;
 }
 
 /** The form next to the A4 preview or, on small screens, one of them at a time. */
-export function EditorWorkspace({ quote, initialView, children }: EditorWorkspaceProps) {
+export function EditorWorkspace({
+  quote,
+  edit,
+  topBar,
+  banner,
+  initialView,
+  children,
+}: EditorWorkspaceProps) {
   const { t } = useI18n();
+  const openParts = useOpenParts();
   const isWide = useMediaQuery('(min-width: 80rem)');
   const isMarginHidden = usePrivacy((state) => state.isMarginHidden);
   const [chosenView, setChosenView] = useState<View>(initialView);
@@ -42,14 +59,14 @@ export function EditorWorkspace({ quote, initialView, children }: EditorWorkspac
     <div
       role="group"
       aria-label={t('editor.view')}
-      className="flex w-fit gap-1 rounded-lg bg-slate-200 p-1"
+      className="flex w-fit gap-1 rounded-lg bg-stone-200 p-1"
     >
       {views.map(([id, label]) => (
         <button
           key={id}
           type="button"
           aria-pressed={id === view}
-          className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-700 aria-pressed:bg-white aria-pressed:text-slate-900 aria-pressed:shadow-sm"
+          className="rounded-md px-3 py-1.5 text-sm font-medium text-stone-700 aria-pressed:bg-white aria-pressed:text-stone-900 aria-pressed:shadow-sm"
           onClick={() => {
             setChosenView(id);
           }}
@@ -61,9 +78,18 @@ export function EditorWorkspace({ quote, initialView, children }: EditorWorkspac
   );
 
   return (
-    <>
+    <OpenPartsContext value={openParts}>
       <DocumentLayer quote={clientQuote} layout={layout} onLayout={setLayout} />
-      {!isWide && <div className="mb-5">{tabs}</div>}
+      {/* On wide screens all of it stays at the top; on small ones, only the map does. */}
+      <div className="max-xl:contents xl:sticky xl:top-0 xl:z-10">
+        {topBar}
+        {!isWide && <div className="my-3">{tabs}</div>}
+        {(isWide || view === 'edit') && (
+          <SectionMap quote={documentQuote} isDraft={edit !== null} />
+        )}
+      </div>
+      <div className="h-5" />
+      {banner}
       <div className="grid items-start gap-6 xl:grid-cols-2">
         {/* Hidden rather than removed, so that nothing half-typed is lost. */}
         <div hidden={!isWide && view !== 'edit'} className="min-w-0">
@@ -75,9 +101,26 @@ export function EditorWorkspace({ quote, initialView, children }: EditorWorkspac
             aria-label={t(view === 'preview' ? 'editor.view.preview' : 'editor.view.summary')}
             // On wide screens this scrolls on its own, so the keyboard has to reach it.
             tabIndex={isWide ? 0 : undefined}
-            className="grid min-w-0 gap-4 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto xl:pb-2"
+            className="grid min-w-0 gap-4 xl:sticky xl:top-28 xl:max-h-[calc(100dvh-8rem)] xl:overflow-y-auto xl:pb-2"
           >
-            {isWide && tabs}
+            <div className="flex flex-wrap items-center gap-3 bg-paper xl:sticky xl:top-0 xl:z-[1] xl:pb-1">
+              {isWide && tabs}
+              {view === 'preview' && (
+                <StyleBar
+                  brand={quote.brand}
+                  pageCount={layout?.pages.length ?? null}
+                  onChange={
+                    edit &&
+                    ((patch, isPicking) => {
+                      edit(
+                        (q) => ({ ...q, brand: { ...q.brand, ...patch } }),
+                        isPicking ? 'accentColor' : undefined,
+                      );
+                    })
+                  }
+                />
+              )}
+            </div>
             {view === 'preview' ? (
               layout && (
                 <section className="px-px">
@@ -90,7 +133,7 @@ export function EditorWorkspace({ quote, initialView, children }: EditorWorkspac
           </div>
         )}
       </div>
-    </>
+    </OpenPartsContext>
   );
 }
 

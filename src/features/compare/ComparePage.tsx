@@ -7,6 +7,7 @@ import type { Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
 import { SelectField } from '../../ui/fields';
 import { compareHref, LIST_HREF, navigate } from '../../ui/route';
+import { Icon } from '../../ui/Icon';
 import { usePageTitle } from '../../ui/usePageTitle';
 import { useWorkspace } from '../workspace';
 import { ComparisonView } from './ComparisonView';
@@ -31,9 +32,10 @@ export function ComparePage({ beforeId, afterId }: ComparePageProps) {
     <>
       <a
         href={LIST_HREF}
-        className="-ml-3 inline-flex min-h-9 items-center px-3 text-sm font-medium text-slate-700 hover:text-slate-950"
+        className="-ml-3 inline-flex min-h-9 items-center gap-1.5 px-3 text-sm font-medium text-stone-700 hover:text-stone-950"
       >
-        ← {t('quotes.title')}
+        <Icon name="arrowLeft" />
+        {t('quotes.title')}
       </a>
       <h1 tabIndex={-1} className="mt-1 text-2xl font-semibold">
         {t('compare.title')}
@@ -41,7 +43,7 @@ export function ComparePage({ beforeId, afterId }: ComparePageProps) {
       {before && after && before.revision < after.revision ? (
         <Revisions revisions={revisions} before={before} after={after} />
       ) : (
-        <p className="mt-4 text-slate-800">{t('compare.notFound')}</p>
+        <p className="mt-4 text-stone-800">{t('compare.notFound')}</p>
       )}
     </>
   );
@@ -81,7 +83,7 @@ function Revisions({ revisions, before, after }: RevisionsProps) {
 
   return (
     <>
-      <p className="mt-1 break-words text-slate-700">{after.title || t('quotes.untitled')}</p>
+      <p className="mt-1 break-words text-stone-700">{after.title || t('quotes.untitled')}</p>
       <div className="mt-4 mb-2 grid gap-3 sm:max-w-2xl sm:grid-cols-2">
         <SelectField
           label={t('compare.before')}
@@ -98,7 +100,7 @@ function Revisions({ revisions, before, after }: RevisionsProps) {
           onChange={chooseAfter}
         />
       </div>
-      <p className="mb-4 text-sm text-slate-600">{t('compare.scope')}</p>
+      <p className="mb-4 text-sm text-stone-600">{t('compare.scope')}</p>
       <ComparisonView
         comparison={comparison}
         names={[formatQuoteNumber(before), formatQuoteNumber(after)]}

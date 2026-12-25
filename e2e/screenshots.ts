@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Language } from '../src/domain/quote';
 import { pathToFileURL } from 'node:url';
-import { download } from './actions';
+import { chooseBackup, chooseOutput, download } from './actions';
 import { demoBackup, ENGLISH_ID, REVISED_IDS, TODAY, TURKISH_ID } from './demo';
 
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 });
@@ -9,7 +9,7 @@ test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 });
 async function openDemo(page: Page, language: Language, hash: string) {
   await page.clock.setFixedTime(`${TODAY}T10:00:00`);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Import' }).first().click();
+  await chooseBackup(page, 'Import');
   await page.locator('input[type=file]').setInputFiles({
     name: 'demo.json',
     mimeType: 'application/json',
@@ -33,15 +33,15 @@ test('list', async ({ page }) => {
 test('editor', async ({ page }) => {
   await openDemo(page, 'en', `#/quote/${ENGLISH_ID}`);
   await expect(page.locator('section .doc-page').first()).toBeVisible();
-  await page.getByText('Line items', { exact: true }).evaluate((heading) => {
-    window.scrollTo(0, heading.getBoundingClientRect().top + window.scrollY - 90);
+  await page.getByRole('heading', { name: 'Line items' }).evaluate((heading) => {
+    window.scrollTo(0, heading.getBoundingClientRect().top + window.scrollY - 125);
   });
   await save(page, 'editor');
 });
 
 test('hidden margin, in Turkish', async ({ page }) => {
   await openDemo(page, 'tr', `#/quote/${TURKISH_ID}`);
-  await page.getByRole('button', { name: 'Marjı gizle' }).click();
+  await page.getByRole('button', { name: 'Maliyetleri gizle' }).click();
   await expect(page.locator('section .doc-page').first()).toBeVisible();
   await page.mouse.move(0, 0);
   await save(page, 'hidden-margin-tr');
@@ -71,7 +71,7 @@ test('library', async ({ page }) => {
 test('file for the client, on a phone', async ({ page }) => {
   await openDemo(page, 'en', `#/quote/${ENGLISH_ID}`);
   const file = await download(page, async () => {
-    await page.getByRole('button', { name: 'HTML file' }).click();
+    await chooseOutput(page, 'Download interactive HTML');
     await page.getByRole('dialog').getByRole('button', { name: 'Download' }).click();
   });
   const path = test.info().outputPath('q.html');
@@ -90,7 +90,7 @@ test('the three designs', async ({ page }) => {
   await openDemo(page, 'en', `#/quote/${ENGLISH_ID}`);
   const sheets: string[] = [];
   for (const design of ['Classic', 'Minimal', 'Corporate']) {
-    await page.getByLabel('Document design').selectOption(design);
+    await page.getByRole('radio', { name: design }).check();
     const sheet = page.locator('section .doc-page').first();
     await expect(sheet).toHaveAttribute('data-design', design.toLowerCase());
     sheets.push((await sheet.screenshot()).toString('base64'));

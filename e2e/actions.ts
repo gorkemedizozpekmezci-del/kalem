@@ -19,6 +19,28 @@ export async function download(page: Page, start: () => Promise<void>): Promise<
   }
 }
 
+/** Chooses from the panel that has everything that leaves a quote. */
+export async function chooseOutput(
+  page: Page,
+  name: 'Save as PDF / Print' | 'Download interactive HTML' | 'Save as template',
+) {
+  await openOutput(page);
+  await page.getByRole('button', { name, exact: true }).click();
+}
+
+/** The name is shorter on phones. */
+export const openOutput = (page: Page) =>
+  page.getByRole('button', { name: /^Export( \/ Share)?$/ }).click();
+
+export async function chooseBackup(page: Page, name: 'Back up' | 'Import') {
+  await page.getByRole('button', { name: 'Backups', exact: true }).click();
+  await page.getByRole('banner').getByRole('button', { name, exact: true }).click();
+}
+
+/** Shows the details of every line, among them the internal costs. */
+export const openLines = (page: Page) =>
+  page.getByRole('button', { name: 'Open all', exact: true }).click();
+
 export const importQuote = (page: Page, quote: Quote) => importFile(page, asBackup(quote));
 
 export const importWorkspace = (page: Page, quotes: Quote[]) =>
@@ -31,7 +53,7 @@ export const importWorkspace = (page: Page, quotes: Quote[]) =>
 
 async function importFile(page: Page, content: string) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Import' }).first().click();
+  await chooseBackup(page, 'Import');
   await page.locator('input[type=file]').setInputFiles({
     name: 'backup.json',
     mimeType: 'application/json',

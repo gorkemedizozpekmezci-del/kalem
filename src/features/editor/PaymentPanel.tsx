@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { addStage, moveStage, removeStage, updateStage } from '../../domain/editing';
+import { filledOptionalParts } from '../../domain/optional-parts';
 import { computePaymentPlan } from '../../domain/payment-plan';
 import { LIMITS, type PaymentStage, type Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { DateField, NumberField, SelectField, TextField } from '../../ui/fields';
-import { Editable, Panel, RowActions } from './parts';
+import { Editable, OptionalPanel, RowActions } from './parts';
 import type { Edit } from './session';
 
 const MILESTONE_PREFIX = 'milestone:';
@@ -39,11 +40,23 @@ export function PaymentPanel({ quote, payable, edit }: PaymentPanelProps) {
     return option === 'date' ? { kind: 'date', date: quote.validUntil } : { kind: 'acceptance' };
   };
 
+  const add = () => {
+    const id = crypto.randomUUID();
+    edit((q) => addStage(q, id));
+    setAddedId(id);
+  };
+
   return (
-    <Panel title={t('editor.payment')}>
+    <OptionalPanel
+      part="payment"
+      title={t('editor.payment')}
+      hint={t('editor.payment.hint')}
+      isFilled={filledOptionalParts(quote).payment}
+      onAdd={add}
+    >
       <Editable>
         {quote.paymentStages.length === 0 && (
-          <p className="text-sm text-slate-700">{t('editor.payment.empty')}</p>
+          <p className="text-sm text-stone-700">{t('editor.payment.hint')}</p>
         )}
         <ul className="grid gap-3">
           {quote.paymentStages.map((stage, index) => {
@@ -54,7 +67,7 @@ export function PaymentPanel({ quote, payable, edit }: PaymentPanelProps) {
               );
             };
             return (
-              <li key={stage.id} className="rounded-md border border-slate-200 p-3">
+              <li key={stage.id} className="rounded-md border border-stone-200 p-3">
                 <div className="flex items-end gap-2">
                   <TextField
                     className="flex-1"
@@ -109,9 +122,9 @@ export function PaymentPanel({ quote, payable, edit }: PaymentPanelProps) {
                       }}
                     />
                   )}
-                  <p className="col-start-2 text-right text-sm text-slate-700 sm:col-start-4 sm:pt-7">
+                  <p className="col-start-2 text-right text-sm text-stone-700 sm:col-start-4 sm:pt-7">
                     <span className="sr-only">{t('editor.stage.amount')}: </span>
-                    <span className="font-semibold text-slate-900 tabular-nums">
+                    <span className="font-semibold text-stone-900 tabular-nums">
                       {formatMoney(amounts.get(stage.id) ?? 0, quote.currency)}
                     </span>
                   </p>
@@ -124,17 +137,13 @@ export function PaymentPanel({ quote, payable, edit }: PaymentPanelProps) {
           <Button
             className="editor-only"
             disabled={quote.paymentStages.length >= LIMITS.paymentStages}
-            onClick={() => {
-              const id = crypto.randomUUID();
-              edit((q) => addStage(q, id));
-              setAddedId(id);
-            }}
+            onClick={add}
           >
             {t('editor.stage.add')}
           </Button>
           {quote.paymentStages.length > 0 && (
             <p
-              className={`text-sm ${plan.unassignedBps === 0 ? 'text-slate-700' : 'font-medium text-amber-900'}`}
+              className={`text-sm ${plan.unassignedBps === 0 ? 'text-stone-700' : 'font-medium text-amber-900'}`}
             >
               {plan.unassignedBps === 0
                 ? t('editor.payment.balanced')
@@ -145,6 +154,6 @@ export function PaymentPanel({ quote, payable, edit }: PaymentPanelProps) {
           )}
         </div>
       </Editable>
-    </Panel>
+    </OptionalPanel>
   );
 }

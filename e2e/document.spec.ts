@@ -86,7 +86,7 @@ test('the design is chosen per quote and shows at once', async ({ page }) => {
   await openQuote(page, longQuote);
   const sheet = page.locator('section .doc-page').first();
   await expect(sheet).toHaveAttribute('data-design', 'classic');
-  await page.getByLabel('Document design').selectOption('Corporate');
+  await page.getByRole('radio', { name: 'Corporate' }).check();
   await expect(sheet).toHaveAttribute('data-design', 'corporate');
   await expect(page.locator('.doc-print .doc-page').first()).toHaveAttribute(
     'data-design',

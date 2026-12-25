@@ -59,7 +59,7 @@ export function NewQuoteDialog({ onClose, onCreate }: NewQuoteDialogProps) {
         }}
       >
         <fieldset>
-          <legend className="mb-2 font-medium text-slate-900">{t('new.start')}</legend>
+          <legend className="mb-2 font-medium text-stone-900">{t('new.start')}</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {CHOICES.map((id) => (
               <RadioCard
@@ -76,10 +76,10 @@ export function NewQuoteDialog({ onClose, onCreate }: NewQuoteDialogProps) {
             ))}
           </div>
         </fieldset>
-        <p className="mt-2 text-xs text-slate-600">{t('new.prices')}</p>
+        <p className="mt-2 text-xs text-stone-600">{t('new.prices')}</p>
         {templates.length > 0 && (
           <fieldset className="mt-5">
-            <legend className="mb-2 font-medium text-slate-900">{t('new.own')}</legend>
+            <legend className="mb-2 font-medium text-stone-900">{t('new.own')}</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {sortTemplates(templates, i18n.language).map((template) => {
                 const net = templateAmount(template);

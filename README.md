@@ -5,6 +5,9 @@ server: quotes stay in your browser.
 
 **[Try the live demo](https://gorkemedizozpekmezci-del.github.io/kalem/)** · [Türkçe](README.tr.md)
 
+New here? **Explore with sample data** fills the demo with four invented quotes, and one click clears
+them again.
+
 _Kalem_ is Turkish for both "pen" and "line item".
 
 ![The editor: line items with internal costs on the left, the client's A4 page on the right](docs/editor.png)
@@ -88,7 +91,7 @@ never receives them: both the A4 page and the HTML file are made from a separate
 ([`client-quote.ts`](src/domain/client-quote.ts)). Tests check this against random quotes, and a
 lint rule stops both from importing the internal model.
 
-In the editor, "Hide margin" also removes all cost and margin fields from the screen, for working next
+"Hide costs" also removes all cost and margin fields from the screen, for working next
 to a client or sharing your screen.
 
 JSON backups are different: they are meant for the author and include costs. The app says so before
@@ -108,6 +111,14 @@ issue date. Your templates are listed in the **Library** and offered for every n
 
 ## Editing
 
+- **The bar at the top** names the parts of the quote, leads to them and says what is still missing
+  before it can be sent.
+- **Only what you need.** Discount and withholding, delivery schedule, payment plan, and notes and terms
+  are one line each until you add them. The sender is one line, too, once your profile fills it in.
+- **Lines are compact:** title, quantity, price, amount and margin. VAT, discount, cost and the rest
+  are under "Details"; a closed line shows a tag for everything that is not as usual.
+- **Made for the keyboard:** `Tab` goes from title to quantity to price, and `Enter` in the price of the
+  last line starts the next one.
 - **Autosave.** Changes are saved after a short pause in typing, and immediately when you leave the
   editor or the page. Undo and redo (`Ctrl+Z`, `Ctrl+Shift+Z`) cover every edit since opening.
 - **Numbers** can be typed with a comma or a dot as the decimal separator.
@@ -115,12 +126,14 @@ issue date. Your templates are listed in the **Library** and offered for every n
   settings and copied into new quotes. Later profile changes never touch existing quotes, but a draft
   can take them over with one click.
 - **Logos** are downscaled in the browser before they are stored.
+- **Kalem does not send email.** "Mark as sent" locks the quote and removes the word "DRAFT" from its
+  pages; you then get the PDF or HTML file and pass it on.
 - **Before sending**, a quote needs at least one line that counts, and payment stages, if any, that
   add up to 100%. Missing details, a past validity date and capped discounts are shown as warnings.
 
 ## Preview and PDF
 
-The editor shows the finished A4 pages next to the form. "PDF / Print", or the browser's own print
+The editor shows the finished A4 pages next to the form. "Export / Share", then "Save as PDF / Print", or the browser's own print
 command, prints exactly those pages; choose "Save as PDF" there to get a file.
 
 - **What you see is what is printed.** Kalem measures the document and divides it into pages itself,
@@ -134,14 +147,15 @@ command, prints exactly those pages; choose "Save as PDF" there to get a file.
   background graphics being printed.
 
 There are three designs: **Classic**, **Minimal** (large light title, few lines, very little color) and
-**Corporate** (serif headings, framed details). Choose one per quote, or a default in the settings. All
+**Corporate** (serif headings, framed details). Choose design and accent color right above the preview; that changes only this quote. The
+defaults for new quotes are in the settings. All
 three pass the same tests.
 
 For the right result, leave paper size (A4), margins and scale in the print dialog at their defaults.
 
 ## HTML file for the client
 
-"HTML file" in the editor downloads the quote as a single file that opens in the browser (tested in Chrome and Edge), also
+"Export / Share", then "Download interactive HTML" in the editor downloads the quote as a single file that opens in the browser (tested in Chrome and Edge), also
 without a network. The client ticks optional lines and sees the new total, VAT, withholding and payment
 plan at once.
 
@@ -169,7 +183,16 @@ exported PDF is made by the browser and has not been checked for accessibility.
 Save clients and line items from any quote, or enter them under **Library**. Picking an entry copies
 it into the quote, so later changes in the library never touch existing quotes. A catalog item has one
 currency. In a quote with another currency it is added without a price or cost; nothing is converted.
-Catalog costs are as private as those in quotes and disappear with **Hide margin**.
+Catalog costs are as private as those in quotes and disappear with **Hide costs**.
+
+## Sample data
+
+"Explore with sample data" is offered while there are no quotes. The samples have numbers of their own
+(`SAMPLE-2026-001`), so yours still start at 001, and your settings stay as they are. Lists and
+overview include them, and a strip at the top says so.
+
+"Clear sample data" deletes samples that are as they were added. Those you have edited, revised or given
+another status are listed and stay unless you tick them. Your own records are never touched.
 
 ## Quotes, revisions and backups
 
@@ -189,7 +212,7 @@ so the page can be shown to a client.
 
 **The overview** counts every quote once, by its latest revision that is not a draft. Amounts exclude VAT
 and are added up per currency, never converted. The acceptance rate is approved ÷ (approved + rejected).
-The profit of approved quotes disappears with **Hide margin**.
+The profit of approved quotes disappears with **Hide costs**.
 
 Quotes live in the IndexedDB of one browser profile. Clearing site data deletes them, so keep
 backups.
@@ -227,9 +250,13 @@ e2e/         Browser tests against the production build
 - [x] Templates, accessibility checks, end-to-end tests
 - [x] Version 2: library, own templates, three designs, HTML file for clients, revision comparison,
       overview
+- [x] Version 2.1: new look, sample data, compact lines, map of the quote, style bar, clearer guidance
 
 Ideas for later: electronic signatures.
 
 ## License
 
 [MIT](LICENSE)
+
+The app is set in [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans), which is bundled
+under the [SIL Open Font License 1.1](public/licenses/plus-jakarta-sans.txt).

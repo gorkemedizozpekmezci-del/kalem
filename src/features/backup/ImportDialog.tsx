@@ -8,7 +8,7 @@ import {
 } from '../../domain/backup';
 import { countEntries, planLibraryImport } from '../../domain/library';
 import type { QuoteFamily } from '../../domain/lifecycle';
-import { isWorkspaceEmpty } from '../../domain/workspace';
+import { hasNoOwnData } from '../../domain/samples';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
@@ -177,9 +177,9 @@ function ImportReview({
     <>
       <dl className="grid grid-cols-3 gap-3">
         {counts.map(([key, count]) => (
-          <div key={key} className="rounded-md bg-slate-100 px-3 py-2">
-            <dt className="text-xs text-slate-700">{t(`import.count.${key}`)}</dt>
-            <dd className="text-xl font-semibold text-slate-900 tabular-nums">{count}</dd>
+          <div key={key} className="rounded-md bg-stone-100 px-3 py-2">
+            <dt className="text-xs text-stone-700">{t(`import.count.${key}`)}</dt>
+            <dd className="text-xl font-semibold text-stone-900 tabular-nums">{count}</dd>
           </div>
         ))}
       </dl>
@@ -198,26 +198,26 @@ function ImportReview({
       {plan.added.length + plan.conflicts.length + newEntries + differentEntries === 0 && (
         <p className="mt-3">{t('import.nothing')}</p>
       )}
-      {backup.kind === 'workspace' && isWorkspaceEmpty(existing) && (
+      {backup.kind === 'workspace' && hasNoOwnData(existing) && (
         <p className="mt-3">{t('import.settingsRestored')}</p>
       )}
 
       {plan.conflicts.length > 0 && (
         <section className="mt-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-semibold text-slate-900">{t('import.conflicts')}</h3>
+            <h3 className="font-semibold text-stone-900">{t('import.conflicts')}</h3>
             {plan.conflicts.length > 1 && (
               <div
                 role="group"
                 aria-label={t('import.applyToAll')}
                 className="flex flex-wrap items-center gap-1"
               >
-                <span className="mr-1 text-xs text-slate-600">{t('import.applyToAll')}:</span>
+                <span className="mr-1 text-xs text-stone-600">{t('import.applyToAll')}:</span>
                 {DECISIONS.map((decision) => (
                   <Button
                     key={decision}
                     aria-pressed={numbers.every((number) => decisionFor(number) === decision)}
-                    className="aria-pressed:border-brand aria-pressed:bg-sky-50"
+                    className="aria-pressed:border-brand aria-pressed:bg-brand-tint"
                     onClick={() => {
                       onDecide(new Map(numbers.map((number) => [number, decision])));
                     }}
@@ -228,14 +228,14 @@ function ImportReview({
               </div>
             )}
           </div>
-          <ul className="mt-2 divide-y divide-slate-200 border-y border-slate-200">
+          <ul className="mt-2 divide-y divide-stone-200 border-y border-stone-200">
             {plan.conflicts.map(({ incoming, local }) => (
               <li
                 key={incoming.number}
                 className="grid gap-2 py-3 sm:grid-cols-[1fr_auto] sm:items-center"
               >
                 <div>
-                  <p className="font-medium text-slate-900 tabular-nums">{incoming.number}</p>
+                  <p className="font-medium text-stone-900 tabular-nums">{incoming.number}</p>
                   <FamilySummary label={t('import.inFile')} family={incoming} />
                   {local.map((family) => (
                     <FamilySummary key={family.number} label={t('import.here')} family={family} />
@@ -248,7 +248,7 @@ function ImportReview({
                     const decision = event.target.value as ConflictDecision;
                     onDecide(new Map(decisions).set(incoming.number, decision));
                   }}
-                  className="min-h-9 rounded-md border border-slate-300 bg-white px-2"
+                  className="min-h-9 rounded-md border border-field bg-white px-2"
                 >
                   {DECISIONS.map((decision) => (
                     <option key={decision} value={decision}>
@@ -273,7 +273,7 @@ function ImportReview({
 function FamilySummary({ label, family }: { label: string; family: QuoteFamily }) {
   const { t, formatDateTime } = useI18n();
   return (
-    <p className="text-xs text-slate-700">
+    <p className="text-xs text-stone-700">
       <span className="font-medium">{label}:</span>{' '}
       {t('import.version', {
         title: family.current.title || t('quotes.untitled'),

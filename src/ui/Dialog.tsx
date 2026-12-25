@@ -35,13 +35,13 @@ export function Dialog({ title, size = 'normal', onClose, children, actions }: D
         // Also fires late for the close() in the effect cleanup, when it is open again.
         if (!ref.current?.open) onClose();
       }}
-      className={`m-auto ${size === 'wide' ? 'w-[min(48rem,calc(100vw-2rem))]' : 'w-[min(36rem,calc(100vw-2rem))]'} rounded-lg bg-white p-0 text-left text-slate-900 shadow-xl backdrop:bg-slate-900/40`}
+      className={`m-auto ${size === 'wide' ? 'w-[min(48rem,calc(100vw-2rem))]' : 'w-[min(36rem,calc(100vw-2rem))]'} rounded-lg bg-white p-0 text-left text-stone-900 shadow-xl backdrop:bg-stone-900/40`}
     >
       <div className="flex max-h-[calc(100dvh-4rem)] flex-col">
         <h2 id={titleId} className="px-6 pt-5 text-lg font-semibold">
           {title}
         </h2>
-        <div className="min-h-0 overflow-y-auto px-6 py-4 text-sm leading-relaxed text-slate-700">
+        <div className="min-h-0 overflow-y-auto px-6 py-4 text-sm leading-relaxed text-stone-700">
           {children}
         </div>
         {failure !== null && (
@@ -52,7 +52,7 @@ export function Dialog({ title, size = 'normal', onClose, children, actions }: D
             {failure}
           </p>
         )}
-        <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 px-6 py-3">
+        <div className="flex flex-wrap justify-end gap-2 border-t border-stone-200 px-6 py-3">
           {actions}
         </div>
       </div>

@@ -7,14 +7,18 @@ import { LibraryPage } from '../features/library/LibraryPage';
 import { OverviewPage } from '../features/overview/OverviewPage';
 import { MarginToggle } from '../features/privacy';
 import { QuotesPage } from '../features/quotes/QuotesPage';
+import { SampleBar } from '../features/samples/SampleBar';
 import { SettingsDialog } from '../features/settings/SettingsDialog';
 import { useWorkspace, workspace } from '../features/workspace';
 import { isWorkspaceEmpty } from '../domain/workspace';
 import { createI18n, detectLanguage } from '../i18n';
 import { I18nContext, useI18n } from '../i18n/useI18n';
 import { Button } from '../ui/Button';
-import { clearNotice, useNotice } from '../ui/notice';
+import { Icon, Logo, type IconName } from '../ui/Icon';
+import { LanguageToggle } from '../ui/LanguageToggle';
+import { clearNotice, runAction, useNotice } from '../ui/notice';
 import { NavLink } from '../ui/NavLink';
+import { Popover, PopoverChoice } from '../ui/Popover';
 import { libraryHref, LIST_HREF, OVERVIEW_HREF, useRoute } from '../ui/route';
 
 function loadWorkspace() {
@@ -44,6 +48,21 @@ export function App() {
   );
 }
 
+interface HeaderActionProps {
+  icon: IconName;
+  label: string;
+  onClick: () => void;
+}
+
+/** Only the icon where there is no room for words; the words stay for screen readers. */
+function HeaderAction({ label, ...button }: HeaderActionProps) {
+  return (
+    <Button variant="quiet" className="max-lg:px-2!" title={label} {...button}>
+      <span className="max-lg:sr-only">{label}</span>
+    </Button>
+  );
+}
+
 function Shell() {
   const { t } = useI18n();
   const phase = useWorkspace((state) => state.phase);
@@ -70,59 +89,98 @@ function Shell() {
 
   return (
     <>
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-stone-200 bg-white">
         <div
-          className={`mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-6 ${route.page === 'quote' ? 'max-w-[110rem]' : 'max-w-6xl'}`}
+          className={`relative mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pt-2 pb-1 sm:py-2 sm:px-6 ${route.page === 'quote' ? 'max-w-[110rem]' : 'max-w-6xl'}`}
         >
-          <div className="flex items-center gap-x-3">
-            <p className="text-lg font-semibold tracking-tight text-brand">{t('app.name')}</p>
-            {phase === 'ready' && (
-              <nav aria-label={t('nav.main')} className="flex">
-                <NavLink href={LIST_HREF} isCurrent={route.page === 'list'}>
+          <p className="flex items-center gap-2 text-lg font-bold text-brand">
+            <Logo />
+            {t('app.name')}
+          </p>
+          {phase === 'ready' && (
+            <>
+              {/* In a row of its own on narrow screens, but always next in the reading order. */}
+              <nav
+                aria-label={t('nav.main')}
+                className="order-last -mx-3 flex basis-full sm:order-none sm:mx-0 sm:mr-auto sm:basis-auto"
+              >
+                <NavLink icon="document" href={LIST_HREF} isCurrent={route.page === 'list'}>
                   {t('quotes.title')}
                 </NavLink>
-                <NavLink href={libraryHref('clients')} isCurrent={route.page === 'library'}>
+                <NavLink
+                  icon="library"
+                  href={libraryHref('clients')}
+                  isCurrent={route.page === 'library'}
+                >
                   {t('library.title')}
                 </NavLink>
-                <NavLink href={OVERVIEW_HREF} isCurrent={route.page === 'overview'}>
+                <NavLink icon="chart" href={OVERVIEW_HREF} isCurrent={route.page === 'overview'}>
                   {t('overview.title')}
                 </NavLink>
               </nav>
-            )}
-          </div>
-          {phase === 'ready' && (
-            <div className="-mr-3 flex flex-wrap">
-              {/* The editor has its own, in the bar that stays in view. */}
-              {route.page !== 'quote' && <MarginToggle />}
-              <Button variant="quiet" onClick={openDialog('import')}>
-                {t('backup.import')}
-              </Button>
-              <Button variant="quiet" disabled={isEmpty} onClick={openDialog('export')}>
-                {t('backup.export')}
-              </Button>
-              <Button variant="quiet" onClick={openDialog('settings')}>
-                {t('settings.title')}
-              </Button>
-            </div>
+              <div className="flex items-center">
+                {/* The editor has its own, in the bar that stays in view. */}
+                {route.page !== 'quote' && <MarginToggle isCompact />}
+                <Popover
+                  className="text-stone-700 max-lg:px-2!"
+                  title={t('backup.menu')}
+                  label={
+                    <>
+                      <Icon name="archive" />
+                      <span className="max-lg:sr-only">{t('backup.menu')}</span>
+                    </>
+                  }
+                >
+                  <div className="sm:w-72">
+                    <PopoverChoice
+                      icon="backup"
+                      label={t('backup.export')}
+                      hint={t('backup.export.hint')}
+                      disabled={isEmpty}
+                      onClick={openDialog('export')}
+                    />
+                    <PopoverChoice
+                      icon="import"
+                      label={t('backup.import')}
+                      hint={t('backup.import.hint')}
+                      onClick={openDialog('import')}
+                    />
+                  </div>
+                </Popover>
+                <HeaderAction
+                  icon="settings"
+                  label={t('settings.title')}
+                  onClick={openDialog('settings')}
+                />
+                <div className="ml-1">
+                  <LanguageToggle
+                    onChange={(uiLanguage) => {
+                      runAction(t, () => workspace.updateSettings({ uiLanguage }));
+                    }}
+                  />
+                </div>
+              </div>
+            </>
           )}
         </div>
       </header>
+      {phase === 'ready' && <SampleBar />}
 
       <main
         ref={mainRef}
         className={`mx-auto px-4 py-6 sm:px-6 ${route.page === 'quote' ? 'max-w-[110rem]' : 'max-w-6xl'}`}
       >
-        {phase === 'loading' && <p className="text-slate-700">{t('app.loading')}</p>}
+        {phase === 'loading' && <p className="text-stone-700">{t('app.loading')}</p>}
         {phase === 'blocked' && (
           <div role="alert" className="mx-auto max-w-md py-20 text-center">
             <h1 className="text-2xl font-semibold">{t('app.blocked.title')}</h1>
-            <p className="mt-2 text-slate-700">{t('app.blocked.body')}</p>
+            <p className="mt-2 text-stone-700">{t('app.blocked.body')}</p>
           </div>
         )}
         {phase === 'failed' && (
           <div role="alert" className="mx-auto max-w-md py-20 text-center">
             <h1 className="text-2xl font-semibold">{t('app.loadFailed.title')}</h1>
-            <p className="mt-2 text-slate-700">{t('app.loadFailed.body')}</p>
+            <p className="mt-2 text-stone-700">{t('app.loadFailed.body')}</p>
             <Button variant="primary" className="mt-6" onClick={loadWorkspace}>
               {t('app.retry')}
             </Button>
@@ -160,6 +218,20 @@ function Shell() {
           </>
         )}
       </main>
+      {phase === 'ready' && (
+        <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-2 px-4 pt-2 pb-6 text-center text-xs text-stone-600 sm:px-6">
+          <p>{t('app.localOnly')}</p>
+          {!isEmpty && (
+            <button
+              type="button"
+              className="min-h-6 font-medium text-brand underline underline-offset-2"
+              onClick={openDialog('export')}
+            >
+              {t('backup.export')}
+            </button>
+          )}
+        </footer>
+      )}
 
       <NoticeBar />
       {dialog === 'import' && <ImportDialog onClose={closeDialog} />}
@@ -180,7 +252,7 @@ function NoticeBar() {
     >
       {notice && (
         <div
-          className={`pointer-events-auto flex max-w-2xl items-center gap-2 rounded-lg py-2 pr-2 pl-4 text-sm text-white shadow-lg ${notice.kind === 'error' ? 'bg-red-800' : 'bg-slate-800'}`}
+          className={`pointer-events-auto flex max-w-2xl items-center gap-2 rounded-lg py-2 pr-2 pl-4 text-sm text-white shadow-lg ${notice.kind === 'error' ? 'bg-red-800' : 'bg-stone-800'}`}
         >
           <span>{notice.text}</span>
           {notice.action && <Button onClick={notice.action.run}>{notice.action.label}</Button>}

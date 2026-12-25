@@ -67,11 +67,11 @@ export function SaveTemplateDialog({ quote, onClose }: { quote: Quote; onClose: 
       >
         <TextField label={t('template.name')} value={name} onChange={setName} autoFocus />
         {/* Always there, so that screen readers announce the text when it appears. */}
-        <p role="status" className="mt-1 text-xs text-slate-900">
+        <p role="status" className="mt-1 text-xs text-stone-900">
           {existing && t('template.exists')}
         </p>
         <fieldset className="mt-3">
-          <legend className="mb-2 font-medium text-slate-900">{t('template.prices')}</legend>
+          <legend className="mb-2 font-medium text-stone-900">{t('template.prices')}</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             <RadioCard
               name="prices"

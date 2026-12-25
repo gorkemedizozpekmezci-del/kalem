@@ -14,12 +14,8 @@ import { groupFamilies, type QuoteFamily } from './lifecycle';
 import { migrateBackup, storedQuoteSchema } from './migrate';
 import { countersSchema, formatQuoteNumber, mergeCounters, nextQuoteNumber } from './numbering';
 import type { Quote } from './quote';
-import {
-  isWorkspaceEmpty,
-  settingsSchema,
-  type Workspace,
-  type WorkspaceChanges,
-} from './workspace';
+import { hasNoOwnData } from './samples';
+import { settingsSchema, type Workspace, type WorkspaceChanges } from './workspace';
 
 export const BACKUP_FORMAT = 'kalem-backup';
 /** Bump together with the quote `SCHEMA_VERSION`, so older apps can name the real problem. */
@@ -221,7 +217,7 @@ export function resolveImport(
   context: { newId: () => string; year: number; replaceLibrary?: boolean },
 ): { changes: WorkspaceChanges; summary: ImportSummary } {
   const plan = planImport(workspace.quotes, backup.quotes);
-  const restoresSettings = backup.kind === 'workspace' && isWorkspaceEmpty(workspace);
+  const restoresSettings = backup.kind === 'workspace' && hasNoOwnData(workspace);
   const settings = restoresSettings ? backup.settings : workspace.settings;
 
   let counters =
