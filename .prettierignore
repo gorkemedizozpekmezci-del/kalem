@@ -3,3 +3,6 @@ coverage
 package-lock.json
 test-results
 playwright-report
+
+# Captured from v1.0.0; kept byte for byte.
+src/domain/testing/v1

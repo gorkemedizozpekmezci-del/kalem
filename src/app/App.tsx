@@ -1,15 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ExportDialog } from '../features/backup/ExportDialog';
 import { ImportDialog } from '../features/backup/ImportDialog';
+import { ComparePage } from '../features/compare/ComparePage';
 import { EditorPage } from '../features/editor/EditorPage';
+import { LibraryPage } from '../features/library/LibraryPage';
+import { OverviewPage } from '../features/overview/OverviewPage';
+import { MarginToggle } from '../features/privacy';
 import { QuotesPage } from '../features/quotes/QuotesPage';
 import { SettingsDialog } from '../features/settings/SettingsDialog';
 import { useWorkspace, workspace } from '../features/workspace';
+import { isWorkspaceEmpty } from '../domain/workspace';
 import { createI18n, detectLanguage } from '../i18n';
 import { I18nContext, useI18n } from '../i18n/useI18n';
 import { Button } from '../ui/Button';
 import { clearNotice, useNotice } from '../ui/notice';
-import { useRoute } from '../ui/route';
+import { NavLink } from '../ui/NavLink';
+import { libraryHref, LIST_HREF, OVERVIEW_HREF, useRoute } from '../ui/route';
 
 function loadWorkspace() {
   workspace.load().catch(() => undefined); // The failure is shown through `phase`.
@@ -42,11 +48,13 @@ function Shell() {
   const { t } = useI18n();
   const phase = useWorkspace((state) => state.phase);
   const unreadableCount = useWorkspace((state) => state.unreadableCount);
-  const hasQuotes = useWorkspace((state) => state.quotes.length > 0);
+  const isOutdated = useWorkspace((state) => state.isOutdated);
+  const isEmpty = useWorkspace(isWorkspaceEmpty);
   const route = useRoute();
   const mainRef = useRef<HTMLElement>(null);
   const shownRoute = useRef(window.location.hash);
-  const routeKey = route.page === 'quote' ? route.id : route.page;
+  // Choosing other revisions stays on the page, so the focus stays on the choice.
+  const routeKey = route.page === 'compare' ? route.page : Object.values(route).join('/');
   const [dialog, setDialog] = useState<'import' | 'export' | 'settings' | null>(null);
   const openDialog = (next: typeof dialog) => () => {
     setDialog(next);
@@ -66,19 +74,36 @@ function Shell() {
         <div
           className={`mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-6 ${route.page === 'quote' ? 'max-w-[110rem]' : 'max-w-6xl'}`}
         >
-          <p className="text-lg font-semibold tracking-tight text-brand">{t('app.name')}</p>
+          <div className="flex items-center gap-x-3">
+            <p className="text-lg font-semibold tracking-tight text-brand">{t('app.name')}</p>
+            {phase === 'ready' && (
+              <nav aria-label={t('nav.main')} className="flex">
+                <NavLink href={LIST_HREF} isCurrent={route.page === 'list'}>
+                  {t('quotes.title')}
+                </NavLink>
+                <NavLink href={libraryHref('clients')} isCurrent={route.page === 'library'}>
+                  {t('library.title')}
+                </NavLink>
+                <NavLink href={OVERVIEW_HREF} isCurrent={route.page === 'overview'}>
+                  {t('overview.title')}
+                </NavLink>
+              </nav>
+            )}
+          </div>
           {phase === 'ready' && (
-            <nav className="-mr-3 flex flex-wrap">
+            <div className="-mr-3 flex flex-wrap">
+              {/* The editor has its own, in the bar that stays in view. */}
+              {route.page !== 'quote' && <MarginToggle />}
               <Button variant="quiet" onClick={openDialog('import')}>
                 {t('backup.import')}
               </Button>
-              <Button variant="quiet" disabled={!hasQuotes} onClick={openDialog('export')}>
+              <Button variant="quiet" disabled={isEmpty} onClick={openDialog('export')}>
                 {t('backup.export')}
               </Button>
               <Button variant="quiet" onClick={openDialog('settings')}>
                 {t('settings.title')}
               </Button>
-            </nav>
+            </div>
           )}
         </div>
       </header>
@@ -88,6 +113,12 @@ function Shell() {
         className={`mx-auto px-4 py-6 sm:px-6 ${route.page === 'quote' ? 'max-w-[110rem]' : 'max-w-6xl'}`}
       >
         {phase === 'loading' && <p className="text-slate-700">{t('app.loading')}</p>}
+        {phase === 'blocked' && (
+          <div role="alert" className="mx-auto max-w-md py-20 text-center">
+            <h1 className="text-2xl font-semibold">{t('app.blocked.title')}</h1>
+            <p className="mt-2 text-slate-700">{t('app.blocked.body')}</p>
+          </div>
+        )}
         {phase === 'failed' && (
           <div role="alert" className="mx-auto max-w-md py-20 text-center">
             <h1 className="text-2xl font-semibold">{t('app.loadFailed.title')}</h1>
@@ -99,16 +130,33 @@ function Shell() {
         )}
         {phase === 'ready' && (
           <>
+            {isOutdated && (
+              <div
+                role="alert"
+                className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-amber-100 px-4 py-2.5 text-sm text-amber-950"
+              >
+                <p>{t('app.outdated')}</p>
+                <Button
+                  onClick={() => {
+                    window.location.reload();
+                  }}
+                >
+                  {t('app.reload')}
+                </Button>
+              </div>
+            )}
             {unreadableCount > 0 && (
               <p className="mb-4 rounded-md bg-amber-100 px-4 py-2.5 text-sm text-amber-950">
                 {t('app.unreadable', { count: unreadableCount })}
               </p>
             )}
-            {route.page === 'quote' ? (
-              <EditorPage id={route.id} />
-            ) : (
-              <QuotesPage onImport={openDialog('import')} />
+            {route.page === 'quote' && <EditorPage id={route.id} />}
+            {route.page === 'library' && <LibraryPage key={route.tab} tab={route.tab} />}
+            {route.page === 'compare' && (
+              <ComparePage beforeId={route.beforeId} afterId={route.afterId} />
             )}
+            {route.page === 'overview' && <OverviewPage />}
+            {route.page === 'list' && <QuotesPage onImport={openDialog('import')} />}
           </>
         )}
       </main>

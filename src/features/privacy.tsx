@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { useI18n } from '../i18n/useI18n';
+import { Button } from '../ui/Button';
 
 const STORAGE_KEY = 'kalem-hide-margin';
 
@@ -16,7 +18,7 @@ function read(): boolean {
  */
 export const usePrivacy = create<{ isMarginHidden: boolean }>(() => ({ isMarginHidden: read() }));
 
-export function toggleMargin() {
+function toggleMargin() {
   const isMarginHidden = !usePrivacy.getState().isMarginHidden;
   usePrivacy.setState({ isMarginHidden });
   try {
@@ -24,4 +26,15 @@ export function toggleMargin() {
   } catch {
     // Without storage the choice still holds until the page is closed.
   }
+}
+
+/** On every screen, so that it can be switched on before a page with costs is opened. */
+export function MarginToggle() {
+  const { t } = useI18n();
+  const isMarginHidden = usePrivacy((state) => state.isMarginHidden);
+  return (
+    <Button variant="quiet" onClick={toggleMargin}>
+      {t(isMarginHidden ? 'editor.showMargin' : 'editor.hideMargin')}
+    </Button>
+  );
 }

@@ -1,9 +1,10 @@
 /** An invented studio with invented clients, for the screenshots in the README. */
 import { createWorkspaceBackup } from '../src/domain/backup';
+import { toCatalogValues } from '../src/domain/library';
 import type { Language, LineItem, Party, Quote } from '../src/domain/quote';
 import { applyTemplate, type TemplateId } from '../src/domain/templates';
 import { buildQuote } from '../src/domain/testing/builders';
-import { DEFAULT_SETTINGS } from '../src/domain/workspace';
+import { DEFAULT_SETTINGS, EMPTY_WORKSPACE } from '../src/domain/workspace';
 
 export const TODAY = '2026-03-16';
 
@@ -25,7 +26,7 @@ const sender: Party = {
   website: 'atolyekuzey.example',
   address: 'Moda Caddesi 18\nKadıköy, İstanbul',
 };
-const brand = { accentColor: '#0f766e', logoDataUrl: null };
+const brand = { accentColor: '#0f766e', logoDataUrl: null, design: 'classic' as const };
 
 interface Demo {
   id: string;
@@ -75,6 +76,8 @@ function build(demo: Demo): Quote {
 
 export const ENGLISH_ID = 'harbour';
 export const TURKISH_ID = 'cinar';
+/** Two revisions of one quote. */
+export const REVISED_IDS = ['bluefern-1', 'bluefern'] as const;
 
 const quotes = [
   build({
@@ -101,7 +104,7 @@ const quotes = [
     rate: [1_400, 750],
     client: { company: 'Çınar Kahve A.Ş.', name: 'Mert Doğan', email: 'mert@cinarkahve.example' },
     title: 'Mobil sipariş uygulaması tasarımı',
-    overrides: { status: 'sent' },
+    overrides: { status: 'sent', validUntil: '2026-03-20' },
   }),
   build({
     id: 'bluefern',
@@ -112,7 +115,11 @@ const quotes = [
     rate: [90, 45],
     client: { company: 'Bluefern Clinics' },
     title: 'Patient portal roadmap',
-    overrides: { status: 'approved', revision: 2 },
+    overrides: {
+      status: 'approved',
+      revision: 2,
+      discount: { kind: 'percent', rateBps: 500 },
+    },
   }),
   build({
     id: 'lale',
@@ -138,11 +145,53 @@ const quotes = [
   }),
 ];
 
+/** What the client had before the approved revision: more days and no discount. */
+function firstRevision(quote: Quote): Quote {
+  const [first, ...others] = quote.sections;
+  if (!first) throw new Error('The demo quote is empty');
+  return {
+    ...quote,
+    id: REVISED_IDS[0],
+    revision: 1,
+    status: 'rejected',
+    issueDate: '2026-03-02',
+    validUntil: '2026-04-01',
+    title: 'Patient portal concept',
+    sections: [
+      {
+        ...first,
+        items: first.items.map((item, index) =>
+          index === 0 ? { ...item, quantityMilli: item.quantityMilli * 2 } : item,
+        ),
+      },
+      ...others,
+    ],
+    discount: null,
+  };
+}
+
+const clients = quotes.map((quote) => ({
+  id: `client-${quote.id}`,
+  party: quote.client,
+  updatedAt: quote.updatedAt,
+}));
+
+const catalog = quotes
+  .filter(({ id }) => id === ENGLISH_ID)
+  .flatMap(({ sections, currency, updatedAt }) =>
+    sections
+      .flatMap(({ items }) => items)
+      .map((item) => ({ id: `catalog-${item.id}`, ...toCatalogValues(item, currency), updatedAt })),
+  );
+
 export const demoBackup = (uiLanguage: Language) =>
   JSON.stringify(
     createWorkspaceBackup(
       {
-        quotes,
+        ...EMPTY_WORKSPACE,
+        quotes: [...quotes, ...quotes.filter(({ id }) => id === REVISED_IDS[1]).map(firstRevision)],
+        clients,
+        catalog,
         settings: { ...DEFAULT_SETTINGS, uiLanguage },
         counters: { 'TKL-2026': 14 },
       },

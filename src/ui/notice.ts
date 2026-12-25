@@ -27,15 +27,23 @@ export function showNotice(kind: Notice['kind'], text: string, action?: Notice['
 
 /**
  * Runs a workspace action from an event handler. A failure becomes a visible notice; `onSuccess`
- * runs only when the change was really saved.
+ * runs only when the change was really saved, so that is where a dialog may close: closing it any
+ * earlier would throw away what was typed.
  */
 export function runAction<T>(
   t: I18n['t'],
   action: () => Promise<T>,
-  onSuccess: (result: T) => void = clearNotice,
+  onSuccess: (result: T) => void = () => undefined,
+  failure: 'common.saveFailed' | 'clientFile.failed' = 'common.saveFailed',
 ) {
-  action().then(onSuccess, (error: unknown) => {
-    const reason = error instanceof Error ? error.message : String(error);
-    showNotice('error', t('common.saveFailed', { reason }));
-  });
+  action().then(
+    (result) => {
+      clearNotice();
+      onSuccess(result);
+    },
+    (error: unknown) => {
+      const reason = error instanceof Error ? error.message : String(error);
+      showNotice('error', t(failure, { reason }));
+    },
+  );
 }

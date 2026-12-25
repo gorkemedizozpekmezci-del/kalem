@@ -25,6 +25,26 @@ function familyOf(...quotes: Quote[]): QuoteFamily {
 }
 
 describe('status', () => {
+  it('records when a quote was sent and decided, and takes a mistaken decision back', () => {
+    const at = (now: string) => ({ ...stamp, now });
+    const monday = '2026-04-06T08:00:00.000Z';
+    const tuesday = '2026-04-07T08:00:00.000Z';
+    const friday = '2026-04-10T08:00:00.000Z';
+    const draft = buildQuote({ sections: [buildSection([buildItem()])] });
+    const sent = changeStatus(familyOf(draft), 'sent', at(monday));
+    expect(sent).toMatchObject({ sentAt: monday, decidedAt: null });
+    const rejected = changeStatus(familyOf(sent), 'rejected', at(tuesday));
+    expect(rejected).toMatchObject({ sentAt: monday, decidedAt: tuesday });
+    const approved = changeStatus(familyOf(rejected), 'approved', at(friday));
+    expect(approved).toMatchObject({ sentAt: monday, decidedAt: friday });
+    const reopened = changeStatus(familyOf(approved), 'sent', at(friday));
+    expect(reopened).toMatchObject({ sentAt: monday, decidedAt: null });
+    expect(createRevision(familyOf(approved), stamp)).toMatchObject({
+      sentAt: null,
+      decidedAt: null,
+    });
+  });
+
   it.each<[QuoteStatus, QuoteStatus[]]>([
     ['draft', ['sent']],
     ['sent', ['approved', 'rejected']],
@@ -42,7 +62,7 @@ describe('status', () => {
   it('changes nothing but the status and the modification time', () => {
     const quote = buildQuote({ sections: [buildSection([buildItem()])] });
     const sent = changeStatus(familyOf(quote), 'sent', stamp);
-    expect(sent).toEqual({ ...quote, status: 'sent', updatedAt: stamp.now });
+    expect(sent).toEqual({ ...quote, status: 'sent', sentAt: stamp.now, updatedAt: stamp.now });
   });
 
   it('refuses to send a quote that is not ready, but not to correct a sent one', () => {

@@ -1,7 +1,8 @@
 import { useId, useRef, useState } from 'react';
-import type { Brand } from '../../domain/quote';
+import { designSchema, type Brand } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
+import { SelectField } from '../../ui/fields';
 import { LOGO_TYPES, prepareLogo } from './logo';
 
 interface BrandFieldsProps {
@@ -26,7 +27,17 @@ export function BrandFields({ value, onChange }: BrandFieldsProps) {
   };
 
   return (
-    <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+    <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+      <SelectField
+        className="w-64"
+        label={t('design')}
+        hint={t(`design.${value.design}.hint`)}
+        value={value.design}
+        options={designSchema.options.map((design) => [design, t(`design.${design}`)])}
+        onChange={(design) => {
+          onChange({ design });
+        }}
+      />
       <div className="flex flex-col gap-1">
         <label htmlFor={colorId} className="text-xs font-medium text-slate-700">
           {t('brand.color')}

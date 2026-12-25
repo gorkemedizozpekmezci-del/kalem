@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addCatalogItem,
   addItem,
   addMilestone,
   addSection,
@@ -21,7 +22,13 @@ import {
 } from './editing';
 import { DEFAULT_PROFILE, filledParts } from './profile';
 import { LIMITS, quoteSchema, type PaymentStage, type Quote } from './quote';
-import { buildItem, buildMilestone, buildQuote, buildSection } from './testing/builders';
+import {
+  buildCatalogItem,
+  buildItem,
+  buildMilestone,
+  buildQuote,
+  buildSection,
+} from './testing/builders';
 
 const layout = (quote: Quote) =>
   quote.sections.map((section) => section.items.map((item) => item.id).join(''));
@@ -167,22 +174,56 @@ describe('applyProfile', () => {
     expect(applyProfile(quote, { ...profile, terms: 'Net 30' }).terms).toBe('Net 30');
   });
 
+  it('copies a catalog item, but no amounts in another currency', () => {
+    const entry = buildCatalogItem({ currency: 'EUR', unitPrice: 5, unitCost: 3, title: 'Audit' });
+    const quote = buildQuote({ currency: 'EUR', sections: [buildSection([], { id: 's' })] });
+    const added = (from: Quote) => addCatalogItem(from, 's', 'new', entry).sections[0]?.items[0];
+    expect(added(quote)).toMatchObject({ id: 'new', title: 'Audit', unitPrice: 5, unitCost: 3 });
+    expect(added({ ...quote, currency: 'TRY' })).toMatchObject({ unitPrice: 0, unitCost: null });
+    expect(quoteSchema.safeParse(addCatalogItem(quote, 's', 'new', entry)).success).toBe(true);
+
+    const full = buildQuote({
+      sections: [
+        buildSection(
+          Array.from({ length: 50 }, () => buildItem()),
+          { id: 's' },
+        ),
+      ],
+    });
+    expect(addCatalogItem(full, 's', 'new', entry)).toBe(full);
+    expect(addCatalogItem(quote, 'missing', 'new', entry)).toBe(quote);
+  });
+
   it('copies only the parts of the profile that were filled in', () => {
     const quote = buildQuote({
       sender: { ...DEFAULT_PROFILE.sender, company: 'Studio' },
-      brand: { accentColor: '#ff0000', logoDataUrl: null },
+      brand: { accentColor: '#ff0000', logoDataUrl: null, design: 'classic' as const },
       terms: 'Own terms',
     });
     expect(applyProfile(quote, DEFAULT_PROFILE)).toEqual(quote);
 
-    const brand = { accentColor: '#1F3A5F', logoDataUrl: 'data:image/png;base64,AAAA' };
+    const brand = {
+      accentColor: '#1F3A5F',
+      logoDataUrl: 'data:image/png;base64,AAAA',
+      design: 'classic' as const,
+    };
     expect(applyProfile(quote, { ...DEFAULT_PROFILE, brand })).toEqual({ ...quote, brand });
   });
 
   it.each([
     [DEFAULT_PROFILE, []],
     [{ ...DEFAULT_PROFILE, sender: { ...DEFAULT_PROFILE.sender, taxNumber: '1' } }, ['sender']],
-    [{ ...DEFAULT_PROFILE, brand: { accentColor: '#000000', logoDataUrl: null } }, ['brand']],
+    [
+      {
+        ...DEFAULT_PROFILE,
+        brand: { accentColor: '#000000', logoDataUrl: null, design: 'classic' as const },
+      },
+      ['brand'],
+    ],
+    [
+      { ...DEFAULT_PROFILE, brand: { ...DEFAULT_PROFILE.brand, design: 'minimal' as const } },
+      ['brand'],
+    ],
     [{ ...DEFAULT_PROFILE, terms: 'Net 30' }, ['terms']],
     [{ ...DEFAULT_PROFILE, currency: 'EUR' as const, terms: ' ' }, []],
   ])('recognizes which parts are filled in (%#)', (profile, expected) => {

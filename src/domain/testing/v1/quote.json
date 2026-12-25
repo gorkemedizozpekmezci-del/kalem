@@ -1,0 +1,341 @@
+{
+  "format": "kalem-backup",
+  "version": 1,
+  "kind": "quote",
+  "exportedAt": "2026-12-25T11:26:12.515Z",
+  "containsInternalCosts": true,
+  "quotes": [
+    {
+      "schemaVersion": 1,
+      "id": "a103e72f-30c9-4c25-a918-fe434502036c",
+      "number": "TKL-2026-012",
+      "revision": 3,
+      "status": "draft",
+      "title": "Patient portal roadmap",
+      "language": "en",
+      "currency": "GBP",
+      "issueDate": "2026-12-25",
+      "validUntil": "2027-01-24",
+      "sender": {
+        "name": "Elif Aydın",
+        "company": "Atölye Kuzey",
+        "email": "hello@atolyekuzey.example",
+        "phone": "",
+        "website": "atolyekuzey.example",
+        "address": "Moda Caddesi 18\nKadıköy, İstanbul",
+        "taxOffice": "",
+        "taxNumber": ""
+      },
+      "client": {
+        "name": "",
+        "company": "Bluefern Clinics",
+        "email": "",
+        "phone": "",
+        "website": "",
+        "address": "",
+        "taxOffice": "",
+        "taxNumber": ""
+      },
+      "brand": {
+        "accentColor": "#0f766e",
+        "logoDataUrl": null
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "title": "Initial analysis",
+          "items": [
+            {
+              "id": "item-1-1",
+              "title": "Assessment of the current situation",
+              "description": "",
+              "unit": "day",
+              "quantityMilli": 3000,
+              "unitPrice": 72000,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 36000
+            },
+            {
+              "id": "item-1-2",
+              "title": "Stakeholder interviews",
+              "description": "",
+              "unit": "hour",
+              "quantityMilli": 8000,
+              "unitPrice": 9000,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 4500
+            }
+          ]
+        },
+        {
+          "id": "section-2",
+          "title": "Consulting",
+          "items": [
+            {
+              "id": "item-2-1",
+              "title": "Roadmap and recommendations",
+              "description": "",
+              "unit": "day",
+              "quantityMilli": 4000,
+              "unitPrice": 72000,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 36000
+            },
+            {
+              "id": "item-2-2",
+              "title": "Consulting sessions",
+              "description": "Weekly online sessions with short written summaries.",
+              "unit": "hour",
+              "quantityMilli": 12000,
+              "unitPrice": 9000,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 4500
+            },
+            {
+              "id": "item-2-3",
+              "title": "Team training",
+              "description": "",
+              "unit": "day",
+              "quantityMilli": 1000,
+              "unitPrice": 72000,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "optional",
+              "unitCost": 36000
+            }
+          ]
+        }
+      ],
+      "discount": null,
+      "withholding": {
+        "enabled": false,
+        "rateBps": 2000
+      },
+      "paymentStages": [
+        {
+          "id": "stage-1",
+          "label": "Start",
+          "shareBps": 5000,
+          "due": {
+            "kind": "acceptance"
+          }
+        },
+        {
+          "id": "stage-2",
+          "label": "Roadmap",
+          "shareBps": 5000,
+          "due": {
+            "kind": "milestone",
+            "milestoneId": "milestone-2"
+          }
+        }
+      ],
+      "schedule": {
+        "startDate": "2026-04-13",
+        "skipWeekends": true,
+        "milestones": [
+          {
+            "id": "milestone-1",
+            "title": "Analysis report",
+            "description": "",
+            "startOffsetDays": 0,
+            "durationDays": 10,
+            "deliverables": [
+              "Current situation and priorities"
+            ]
+          },
+          {
+            "id": "milestone-2",
+            "title": "Roadmap",
+            "description": "",
+            "startOffsetDays": 10,
+            "durationDays": 15,
+            "deliverables": [
+              "Recommendations report",
+              "Presentation meeting"
+            ]
+          }
+        ]
+      },
+      "notes": "",
+      "terms": "Line prices exclude VAT, which is shown separately in the totals.\nTravel and accommodation costs are not included.\nInformation you share is kept confidential.\nWork not listed in this quote is priced separately and starts with your approval.",
+      "showSignatureBlock": true,
+      "createdAt": "2026-12-25T11:26:12.036Z",
+      "updatedAt": "2026-12-25T11:26:12.036Z"
+    },
+    {
+      "schemaVersion": 1,
+      "id": "bluefern",
+      "number": "TKL-2026-012",
+      "revision": 2,
+      "status": "approved",
+      "title": "Patient portal roadmap",
+      "language": "en",
+      "currency": "GBP",
+      "issueDate": "2026-03-10",
+      "validUntil": "2026-04-09",
+      "sender": {
+        "name": "Elif Aydın",
+        "company": "Atölye Kuzey",
+        "email": "hello@atolyekuzey.example",
+        "phone": "",
+        "website": "atolyekuzey.example",
+        "address": "Moda Caddesi 18\nKadıköy, İstanbul",
+        "taxOffice": "",
+        "taxNumber": ""
+      },
+      "client": {
+        "name": "",
+        "company": "Bluefern Clinics",
+        "email": "",
+        "phone": "",
+        "website": "",
+        "address": "",
+        "taxOffice": "",
+        "taxNumber": ""
+      },
+      "brand": {
+        "accentColor": "#0f766e",
+        "logoDataUrl": null
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "title": "Initial analysis",
+          "items": [
+            {
+              "id": "item-1-1",
+              "title": "Assessment of the current situation",
+              "description": "",
+              "unit": "day",
+              "quantityMilli": 3000,
+              "unitPrice": 72000,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 36000
+            },
+            {
+              "id": "item-1-2",
+              "title": "Stakeholder interviews",
+              "description": "",
+              "unit": "hour",
+              "quantityMilli": 8000,
+              "unitPrice": 9000,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 4500
+            }
+          ]
+        },
+        {
+          "id": "section-2",
+          "title": "Consulting",
+          "items": [
+            {
+              "id": "item-2-1",
+              "title": "Roadmap and recommendations",
+              "description": "",
+              "unit": "day",
+              "quantityMilli": 4000,
+              "unitPrice": 72000,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 36000
+            },
+            {
+              "id": "item-2-2",
+              "title": "Consulting sessions",
+              "description": "Weekly online sessions with short written summaries.",
+              "unit": "hour",
+              "quantityMilli": 12000,
+              "unitPrice": 9000,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 4500
+            },
+            {
+              "id": "item-2-3",
+              "title": "Team training",
+              "description": "",
+              "unit": "day",
+              "quantityMilli": 1000,
+              "unitPrice": 72000,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "optional",
+              "unitCost": 36000
+            }
+          ]
+        }
+      ],
+      "discount": null,
+      "withholding": {
+        "enabled": false,
+        "rateBps": 2000
+      },
+      "paymentStages": [
+        {
+          "id": "stage-1",
+          "label": "Start",
+          "shareBps": 5000,
+          "due": {
+            "kind": "acceptance"
+          }
+        },
+        {
+          "id": "stage-2",
+          "label": "Roadmap",
+          "shareBps": 5000,
+          "due": {
+            "kind": "milestone",
+            "milestoneId": "milestone-2"
+          }
+        }
+      ],
+      "schedule": {
+        "startDate": "2026-04-13",
+        "skipWeekends": true,
+        "milestones": [
+          {
+            "id": "milestone-1",
+            "title": "Analysis report",
+            "description": "",
+            "startOffsetDays": 0,
+            "durationDays": 10,
+            "deliverables": [
+              "Current situation and priorities"
+            ]
+          },
+          {
+            "id": "milestone-2",
+            "title": "Roadmap",
+            "description": "",
+            "startOffsetDays": 10,
+            "durationDays": 15,
+            "deliverables": [
+              "Recommendations report",
+              "Presentation meeting"
+            ]
+          }
+        ]
+      },
+      "notes": "",
+      "terms": "Line prices exclude VAT, which is shown separately in the totals.\nTravel and accommodation costs are not included.\nInformation you share is kept confidential.\nWork not listed in this quote is priced separately and starts with your approval.",
+      "showSignatureBlock": true,
+      "createdAt": "2026-01-05T09:00:00.000Z",
+      "updatedAt": "2026-03-10T09:12:00.000Z"
+    }
+  ]
+}

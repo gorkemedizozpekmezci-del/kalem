@@ -8,7 +8,7 @@ import { computePricing } from '../../domain/pricing';
 import type { Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
 import { useMediaQuery } from '../../ui/useMediaQuery';
-import { usePrivacy } from './privacy';
+import { usePrivacy } from '../privacy';
 import { MarginPanel, TotalsPanel } from './SidePanels';
 
 type View = 'edit' | 'preview' | 'summary';

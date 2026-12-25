@@ -60,7 +60,14 @@ export function changeStatus(
     const { blockers } = checkBeforeSending(current, today);
     if (blockers.length > 0) throw new Error(`Cannot be sent yet: ${blockers.join(', ')}`);
   }
-  return { ...current, status, updatedAt: now };
+  return {
+    ...current,
+    status,
+    sentAt: current.status === 'draft' ? now : current.sentAt,
+    // Going back to "sent" corrects a misclick, so there was no decision after all.
+    decidedAt: status === 'sent' ? null : now,
+    updatedAt: now,
+  };
 }
 
 /**
@@ -71,10 +78,10 @@ export function updateDraft({ current }: QuoteFamily, edited: Quote, now: string
   if (current.id !== edited.id || current.status !== 'draft') {
     throw new Error('This quote is no longer an editable draft');
   }
-  const { id, number, revision, status, createdAt } = current;
+  const { id, number, revision, status, sentAt, decidedAt, createdAt } = current;
   const result = quoteSchema.safeParse({
     ...edited,
-    ...{ id, number, revision, status, createdAt, updatedAt: now },
+    ...{ id, number, revision, status, sentAt, decidedAt, createdAt, updatedAt: now },
   });
   if (result.success) return result.data;
   const fields = result.error.issues.map((issue) => issue.path.map(String).join('.'));
@@ -99,6 +106,8 @@ function redraft(source: Quote, stamp: Stamp): Quote {
     status: 'draft',
     issueDate: stamp.today,
     validUntil: addCalendarDays(stamp.today, validityDays),
+    sentAt: null,
+    decidedAt: null,
     createdAt: stamp.now,
     updatedAt: stamp.now,
   };
@@ -141,6 +150,8 @@ export function createQuote(
     notes: '',
     terms: profile.terms,
     showSignatureBlock: true,
+    sentAt: null,
+    decidedAt: null,
     createdAt: stamp.now,
     updatedAt: stamp.now,
   };

@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { numberPrefixSchema } from '../../domain/numbering';
 import type { SenderProfile } from '../../domain/profile';
 import { currencySchema, type Language } from '../../domain/quote';
+import { LANGUAGE_NAMES } from '../../i18n';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
@@ -45,8 +46,10 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         onSubmit={(event) => {
           event.preventDefault();
           if (!isPrefixValid) return;
-          runAction(t, () =>
-            workspace.updateSettings({ uiLanguage, numberPrefix, profile }).finally(onClose),
+          runAction(
+            t,
+            () => workspace.updateSettings({ uiLanguage, numberPrefix, profile }),
+            onClose,
           );
         }}
       >
@@ -58,8 +61,8 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
               value={uiLanguage ?? 'auto'}
               options={[
                 ['auto', t('settings.language.auto')],
-                ['tr', 'Türkçe'],
-                ['en', 'English'],
+                ['tr', LANGUAGE_NAMES.tr],
+                ['en', LANGUAGE_NAMES.en],
               ]}
               onChange={(language) => {
                 setUiLanguage(language === 'auto' ? null : language);

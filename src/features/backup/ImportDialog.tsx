@@ -6,10 +6,13 @@ import {
   type BackupError,
   type ConflictDecision,
 } from '../../domain/backup';
+import { countEntries, planLibraryImport } from '../../domain/library';
 import type { QuoteFamily } from '../../domain/lifecycle';
+import { isWorkspaceEmpty } from '../../domain/workspace';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
+import { CheckboxField } from '../../ui/fields';
 import { runAction, showNotice } from '../../ui/notice';
 import { useWorkspace, workspace } from '../workspace';
 
@@ -26,10 +29,12 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<Step>({ kind: 'choose' });
   const [decisions, setDecisions] = useState<ReadonlyMap<string, ConflictDecision>>(new Map());
+  const [replacesLibrary, setReplacesLibrary] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const readFile = async (file: File) => {
     setDecisions(new Map());
+    setReplacesLibrary(false);
     try {
       const parsed = parseBackup(await file.text());
       setStep(
@@ -46,9 +51,17 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     setIsSaving(true);
     runAction(
       t,
-      () => workspace.importBackup(backup, decisions).finally(onClose),
-      (summary) => {
-        showNotice('success', t('notice.imported', { ...summary }));
+      () =>
+        workspace.importBackup(backup, decisions, replacesLibrary).finally(() => {
+          setIsSaving(false);
+        }),
+      ({ library, ...quotes }) => {
+        onClose();
+        const texts = [t('notice.imported', quotes)];
+        if (Object.values(library).some((count) => count > 0)) {
+          texts.push(t('notice.importedLibrary', library));
+        }
+        showNotice('success', texts.join(' '));
       },
     );
   };
@@ -95,7 +108,13 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       {step.kind === 'choose' && <p>{t('import.intro')}</p>}
       {step.kind === 'error' && <ImportError error={step.error} />}
       {step.kind === 'review' && (
-        <ImportReview backup={step.backup} decisions={decisions} onDecide={setDecisions} />
+        <ImportReview
+          backup={step.backup}
+          decisions={decisions}
+          onDecide={setDecisions}
+          replacesLibrary={replacesLibrary}
+          onReplaceLibrary={setReplacesLibrary}
+        />
       )}
     </Dialog>
   );
@@ -129,12 +148,23 @@ interface ImportReviewProps {
   backup: Backup;
   decisions: ReadonlyMap<string, ConflictDecision>;
   onDecide: (decisions: ReadonlyMap<string, ConflictDecision>) => void;
+  replacesLibrary: boolean;
+  onReplaceLibrary: (replaces: boolean) => void;
 }
 
-function ImportReview({ backup, decisions, onDecide }: ImportReviewProps) {
+function ImportReview({
+  backup,
+  decisions,
+  onDecide,
+  replacesLibrary,
+  onReplaceLibrary,
+}: ImportReviewProps) {
   const { t } = useI18n();
-  const existing = useWorkspace((state) => state.quotes);
-  const plan = planImport(existing, backup.quotes);
+  const existing = useWorkspace((state) => state);
+  const plan = planImport(existing.quotes, backup.quotes);
+  const library = backup.kind === 'workspace' ? planLibraryImport(existing, backup) : null;
+  const newEntries = library ? countEntries(library.added) : 0;
+  const differentEntries = library ? countEntries(library.different) : 0;
   const decisionFor = (number: string) => decisions.get(number) ?? 'skip';
   const numbers = plan.conflicts.map(({ incoming }) => incoming.number);
   const counts = [
@@ -153,10 +183,22 @@ function ImportReview({ backup, decisions, onDecide }: ImportReviewProps) {
           </div>
         ))}
       </dl>
-      {plan.added.length === 0 && plan.conflicts.length === 0 && (
+      {newEntries + differentEntries > 0 && (
+        <p className="mt-3">
+          {t('import.library', { added: newEntries, different: differentEntries })}
+        </p>
+      )}
+      {differentEntries > 0 && (
+        <CheckboxField
+          label={t('import.library.replace')}
+          checked={replacesLibrary}
+          onChange={onReplaceLibrary}
+        />
+      )}
+      {plan.added.length + plan.conflicts.length + newEntries + differentEntries === 0 && (
         <p className="mt-3">{t('import.nothing')}</p>
       )}
-      {backup.kind === 'workspace' && existing.length === 0 && (
+      {backup.kind === 'workspace' && isWorkspaceEmpty(existing) && (
         <p className="mt-3">{t('import.settingsRestored')}</p>
       )}
 

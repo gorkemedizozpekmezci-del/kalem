@@ -6,9 +6,19 @@
  */
 import { zip } from './money';
 import { computePaymentPlan } from './payment-plan';
-import { computePricing, type PricedLine, type TaxLine } from './pricing';
-import type { Brand, Currency, Language, LineItem, Party, PaymentStage, Quote } from './quote';
+import { computePricing, isCounted, type PricedLine } from './pricing';
+import type {
+  Brand,
+  Currency,
+  Discount,
+  Language,
+  LineItem,
+  Party,
+  PaymentStage,
+  Quote,
+} from './quote';
 import { computeTimeline } from './schedule';
+import type { TaxLine } from './totals';
 
 export interface ClientLine {
   id: string;
@@ -45,7 +55,7 @@ export interface ClientQuote {
   /** Sections without any counted line are left out. */
   sections: { id: string; title: string; lines: ClientLine[]; net: number }[];
   /** Offered but not selected; not part of `totals`. */
-  optionalLines: (ClientLine & { sectionTitle: string })[];
+  optionalLines: (ClientLine & { sectionId: string; sectionTitle: string })[];
   totals: {
     subtotal: number;
     discountRateBps: number | null;
@@ -56,6 +66,20 @@ export interface ClientQuote {
     /** `null` when withholding is off. */
     withholding: { rateBps: number; amount: number } | null;
     payable: number;
+  };
+  /**
+   * What the totals are made of, to work them out again when the client chooses other optional
+   * lines. All lines in document order, which decides who gets a rounding difference.
+   */
+  basis: {
+    lines: {
+      id: string;
+      net: number;
+      taxRateBps: number;
+      isOptional: boolean;
+      isSelected: boolean;
+    }[];
+    discount: Discount | null;
   };
   paymentStages: {
     id: string;
@@ -113,6 +137,13 @@ function toClientDue(due: PaymentStage['due'], quote: Quote): ClientPaymentDue {
   }
 }
 
+function toClientDiscount(discount: Discount | null): Discount | null {
+  if (!discount) return null;
+  return discount.kind === 'percent'
+    ? { kind: 'percent', rateBps: discount.rateBps }
+    : { kind: 'amount', amount: discount.amount };
+}
+
 export function toClientQuote(quote: Quote): ClientQuote {
   const pricing = computePricing(quote);
   const plan = computePaymentPlan(quote.paymentStages, pricing.payable);
@@ -149,6 +180,7 @@ export function toClientQuote(quote: Quote): ClientQuote {
     optionalLines: quote.sections.flatMap((section) =>
       pickLines(section.items, optionalLines).map((line) => ({
         ...line,
+        sectionId: section.id,
         sectionTitle: section.title,
       })),
     ),
@@ -163,6 +195,18 @@ export function toClientQuote(quote: Quote): ClientQuote {
         ? { rateBps: quote.withholding.rateBps, amount: pricing.withholding }
         : null,
       payable: pricing.payable,
+    },
+    basis: {
+      lines: quote.sections
+        .flatMap((section) => section.items)
+        .map((item) => ({
+          id: item.id,
+          net: (countedLines.get(item.id) ?? optionalLines.get(item.id))?.net ?? 0,
+          taxRateBps: item.taxRateBps,
+          isOptional: item.inclusion !== 'included',
+          isSelected: isCounted(item),
+        })),
+      discount: toClientDiscount(quote.discount),
     },
     paymentStages: zip(quote.paymentStages, plan.stages).map(([stage, { amount }]) => ({
       id: stage.id,

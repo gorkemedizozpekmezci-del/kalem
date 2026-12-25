@@ -1,0 +1,283 @@
+/* The look of the file that clients open. `--accent` is added per quote and readable on white. */
+:root {
+  color-scheme: light;
+  --ink: #1b2430;
+  --muted: #55606e;
+  --rule: #d3d9e0;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  background: #f4f6f8;
+  color: var(--ink);
+  font:
+    16px/1.5 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+main {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 7rem;
+  background: white;
+}
+.draft {
+  margin-bottom: 1.5rem;
+  padding: 0.6rem 0.9rem;
+  border: 2px solid #92400e;
+  border-radius: 0.4rem;
+  color: #7c2d12;
+}
+.draft strong {
+  margin-right: 0.4rem;
+}
+.brand,
+.row,
+.totals > div,
+.bar p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.brand {
+  align-items: center;
+  padding-bottom: 1.1rem;
+  border-bottom: 3px solid var(--accent);
+}
+.brand img {
+  max-width: 60%;
+  max-height: 4rem;
+}
+.wordmark {
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+h1 {
+  margin-top: 1.5rem;
+  font-size: 1.75rem;
+  line-height: 1.25;
+}
+h2 {
+  color: var(--accent);
+  font-size: 1.2rem;
+}
+h3 {
+  margin-top: 1.5rem;
+  font-size: 1rem;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  margin-top: 0.75rem;
+}
+.meta > div {
+  display: flex;
+  gap: 0.4rem;
+}
+dt,
+.muted,
+.note,
+.facts {
+  color: var(--muted);
+}
+dd,
+.amount {
+  font-variant-numeric: tabular-nums;
+}
+.parties {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.75rem;
+}
+.parties h2 {
+  font-size: 0.9rem;
+}
+.parties h2 + p {
+  font-weight: 600;
+}
+section {
+  margin-top: 2.5rem;
+}
+.note,
+.facts {
+  font-size: 0.875rem;
+}
+.lines {
+  margin-top: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.lines > li {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--rule);
+}
+.row {
+  font-weight: 600;
+}
+.amount {
+  flex: none;
+  max-width: 55%;
+  text-align: right;
+}
+.period {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+  text-align: right;
+}
+.text {
+  margin-top: 0.35rem;
+  white-space: pre-wrap;
+}
+.subtotal {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--ink);
+}
+.deliverables {
+  margin-top: 0.35rem;
+  padding-left: 1.2rem;
+  color: var(--muted);
+}
+.options label {
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 2.75rem;
+}
+.options li:has(input:enabled) label {
+  cursor: pointer;
+}
+.options .amount {
+  margin-left: auto;
+}
+.options .facts,
+.options .text {
+  margin-left: 2.35rem;
+}
+input[type='checkbox'] {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  accent-color: var(--accent);
+}
+.totals {
+  margin-top: 0.5rem;
+}
+.totals > div {
+  padding: 0.35rem 0;
+}
+.totals > div:last-child {
+  margin-top: 0.4rem;
+  padding-top: 0.7rem;
+  border-top: 2px solid var(--accent);
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.totals > div:last-child dt {
+  color: inherit;
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid #7b8794;
+  border-radius: 0.4rem;
+  background: white;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+}
+button {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid #7b8794;
+  border-radius: 0.4rem;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: white;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-top: 1px solid var(--rule);
+  background: white;
+}
+.bar p {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem;
+}
+.bar strong {
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+/* Keeps what has the focus clear of the bar. */
+html {
+  scroll-padding-bottom: 5rem;
+}
+
+@media print {
+  @page {
+    margin: 15mm;
+  }
+  body,
+  main {
+    background: none;
+  }
+  main {
+    max-width: none;
+    padding: 0;
+  }
+  body {
+    font-size: 10.5pt;
+  }
+  button,
+  .bar,
+  .reply {
+    display: none;
+  }
+  .lines > li,
+  .totals {
+    break-inside: avoid;
+  }
+  h2,
+  h3,
+  .note {
+    break-after: avoid;
+  }
+}

@@ -16,12 +16,20 @@ import {
   type QuoteFamily,
   type Stamp,
 } from '../../domain/lifecycle';
+import {
+  librarySchemas,
+  type CatalogItem,
+  type CatalogValues,
+  type SavedClient,
+  type SavedTemplate,
+} from '../../domain/library';
 import { nextQuoteNumber } from '../../domain/numbering';
-import type { Language, Quote, QuoteStatus } from '../../domain/quote';
+import type { Language, Party, Quote, QuoteStatus } from '../../domain/quote';
+import { applySavedTemplate, type TemplateValues } from '../../domain/saved-template';
 import { applyTemplate, type TemplateId } from '../../domain/templates';
 import {
   applyChanges,
-  DEFAULT_SETTINGS,
+  EMPTY_WORKSPACE,
   type Settings,
   type Workspace,
   type WorkspaceChanges,
@@ -29,7 +37,10 @@ import {
 import type { WorkspaceRepository } from '../../storage/repository';
 
 export interface WorkspaceState extends Workspace {
-  phase: 'loading' | 'ready' | 'failed';
+  /** `blocked`: an older version of the app is open in another tab and has to be closed first. */
+  phase: 'loading' | 'blocked' | 'ready' | 'failed';
+  /** A newer version of the app took over in another tab; this one has to be reloaded. */
+  isOutdated: boolean;
   unreadableCount: number;
 }
 
@@ -46,10 +57,9 @@ export interface WorkspaceDependencies {
  */
 export function createWorkspace({ repository, now, newId }: WorkspaceDependencies) {
   const store = createStore<WorkspaceState>(() => ({
+    ...EMPTY_WORKSPACE,
     phase: 'loading',
-    quotes: [],
-    settings: DEFAULT_SETTINGS,
-    counters: {},
+    isOutdated: false,
     unreadableCount: 0,
   }));
 
@@ -93,7 +103,10 @@ export function createWorkspace({ repository, now, newId }: WorkspaceDependencie
   const load = () =>
     enqueue(async () => {
       try {
-        store.setState({ ...(await repository.load()), phase: 'ready' });
+        const loaded = await repository.load(() => {
+          store.setState({ phase: 'blocked' });
+        });
+        store.setState({ ...loaded, phase: 'ready' });
       } catch (error) {
         store.setState({ phase: 'failed' });
         throw error;
@@ -105,10 +118,19 @@ export function createWorkspace({ repository, now, newId }: WorkspaceDependencie
     load,
 
     /** Keeps this tab in step with changes made in other tabs. */
-    followExternalChanges: () =>
-      repository.onExternalChange(() => {
-        load().catch(() => undefined); // `phase` already reports the failure.
-      }),
+    followExternalChanges: () => {
+      const unsubscribe = [
+        repository.onExternalChange(() => {
+          load().catch(() => undefined); // `phase` already reports the failure.
+        }),
+        repository.onOutdated(() => {
+          store.setState({ isOutdated: true });
+        }),
+      ];
+      return () => {
+        for (const stop of unsubscribe) stop();
+      };
+    },
 
     create: (language: Language, template: TemplateId | null = null): Promise<Quote> =>
       mutate((state) => {
@@ -116,6 +138,17 @@ export function createWorkspace({ repository, now, newId }: WorkspaceDependencie
         const { profile } = state.settings;
         const blank = createQuote(number, language, profile, createStamp());
         const quote = template ? applyTemplate(blank, template, profile.taxRateBps) : blank;
+        return { changes: { put: [quote], counters }, result: quote };
+      }),
+
+    /** Starts from one of the author's own templates, which also decides the language. */
+    createFromSaved: (templateId: string): Promise<Quote> =>
+      mutate((state) => {
+        const template = state.templates.find(({ id }) => id === templateId);
+        if (!template) throw new Error('This template does not exist any more');
+        const { number, counters } = allocateNumber(state);
+        const blank = createQuote(number, template.language, state.settings.profile, createStamp());
+        const quote = applySavedTemplate(blank, template);
         return { changes: { put: [quote], counters }, result: quote };
       }),
 
@@ -172,14 +205,54 @@ export function createWorkspace({ repository, now, newId }: WorkspaceDependencie
         result: undefined,
       })),
 
+    /** Adds a client, or replaces the one with this id. */
+    saveClient: (party: Party, id: string = newId()): Promise<SavedClient> =>
+      mutate(() => {
+        const client = librarySchemas.clients.parse({ id, party, updatedAt: now().toISOString() });
+        return { changes: { clients: { put: [client] } }, result: client };
+      }),
+
+    removeClient: (id: string): Promise<void> =>
+      mutate(() => ({ changes: { clients: { deleteIds: [id] } }, result: undefined })),
+
+    /** Adds a catalog item, or replaces the one with this id. */
+    saveCatalogItem: (values: CatalogValues, id: string = newId()): Promise<CatalogItem> =>
+      mutate(() => {
+        const item = librarySchemas.catalog.parse({
+          ...values,
+          id,
+          updatedAt: now().toISOString(),
+        });
+        return { changes: { catalog: { put: [item] } }, result: item };
+      }),
+
+    removeCatalogItem: (id: string): Promise<void> =>
+      mutate(() => ({ changes: { catalog: { deleteIds: [id] } }, result: undefined })),
+
+    /** Adds a template, or replaces the one with this id. */
+    saveTemplate: (values: TemplateValues, id: string = newId()): Promise<SavedTemplate> =>
+      mutate(() => {
+        const template = librarySchemas.templates.parse({
+          ...values,
+          id,
+          updatedAt: now().toISOString(),
+        });
+        return { changes: { templates: { put: [template] } }, result: template };
+      }),
+
+    removeTemplate: (id: string): Promise<void> =>
+      mutate(() => ({ changes: { templates: { deleteIds: [id] } }, result: undefined })),
+
     importBackup: (
       backup: Backup,
       decisions: ReadonlyMap<string, ConflictDecision>,
+      replaceLibrary = false,
     ): Promise<ImportSummary> =>
       mutate((state) => {
         const { changes, summary } = resolveImport(state, backup, decisions, {
           newId,
           year: now().getFullYear(),
+          replaceLibrary,
         });
         return { changes, result: summary };
       }),

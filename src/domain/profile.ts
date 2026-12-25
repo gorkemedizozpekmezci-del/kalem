@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { brandSchema, currencySchema, longTextSchema, partySchema, rateBpsSchema } from './quote';
+import {
+  brandSchema,
+  currencySchema,
+  designSchema,
+  longTextSchema,
+  partySchema,
+  rateBpsSchema,
+} from './quote';
 import type { Party } from './quote';
 
 export const EMPTY_PARTY: Party = {
@@ -16,7 +23,8 @@ export const EMPTY_PARTY: Party = {
 /** What new quotes start with. It is copied into them, so later changes never reach old quotes. */
 export const profileSchema = z.object({
   sender: partySchema,
-  brand: brandSchema,
+  // Added in v2: profiles stored by v1 have no design.
+  brand: brandSchema.extend({ design: designSchema.default('classic') }),
   currency: currencySchema,
   taxRateBps: rateBpsSchema,
   terms: longTextSchema,
@@ -29,6 +37,7 @@ export function filledParts({ sender, brand, terms }: SenderProfile) {
     sender: Object.values(sender).some((value) => value.trim() !== ''),
     brand:
       brand.logoDataUrl !== null ||
+      brand.design !== DEFAULT_PROFILE.brand.design ||
       brand.accentColor.toLowerCase() !== DEFAULT_PROFILE.brand.accentColor,
     terms: terms.trim() !== '',
   };
@@ -36,7 +45,7 @@ export function filledParts({ sender, brand, terms }: SenderProfile) {
 
 export const DEFAULT_PROFILE: SenderProfile = {
   sender: EMPTY_PARTY,
-  brand: { accentColor: '#1f3a5f', logoDataUrl: null },
+  brand: { accentColor: '#1f3a5f', logoDataUrl: null, design: 'classic' },
   currency: 'TRY',
   taxRateBps: 2_000,
   terms: '',

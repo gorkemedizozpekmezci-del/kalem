@@ -1,7 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { importQuote } from './actions';
-import { compactQuote, longQuote, shortQuote } from './fixtures';
+import { importQuote, importWorkspace } from './actions';
+import { compactQuote, extremeQuote, longQuote, shortQuote } from './fixtures';
+import type { Quote } from '../src/domain/quote';
+
+/** Two revisions in which everything differs, once with ordinary and once with extreme content. */
+const revisionsOf = (before: Quote, after: Quote): Quote[] => [
+  { ...before, id: 'before', number: after.number, revision: 1, status: 'approved' },
+  { ...after, id: 'after', revision: 2, status: 'draft' },
+];
 
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -33,7 +40,7 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 
 for (const [device, viewport] of [
   ['desktop', { width: 1440, height: 900 }],
-  ['phone', { width: 375, height: 812 }],
+  ['phone', { width: 360, height: 780 }],
 ] as const) {
   test.describe(device, () => {
     test.use({ viewport });
@@ -61,6 +68,52 @@ for (const [device, viewport] of [
       }
     });
 
+    test('the library meets WCAG 2.2 AA', async ({ page }) => {
+      await importQuote(page, compactQuote);
+      await page.goto('/#/library/clients');
+      await expect(page.getByText('No saved clients yet')).toBeVisible();
+      await expectAccessible(page, 'empty library');
+
+      await page.goto(`/#/quote/${compactQuote.id}`);
+      await button(page, 'Save to library').click();
+      await expect(page.getByRole('status')).toContainText('was saved');
+      await button(page, 'Choose from library').click();
+      await expectAccessible(page, 'client picker');
+      await page.keyboard.press('Escape');
+      await page
+        .getByRole('button', { name: /^Save to catalog/ })
+        .first()
+        .click();
+      await expect(page.getByRole('status')).toContainText('was saved');
+
+      await button(page, 'Save as template').click();
+      await expectAccessible(page, 'dialog: save as template');
+      await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByRole('status').last()).toContainText('was saved');
+      await button(page, 'Save as template').click();
+      await expect(page.getByText('You already have a template of this name.')).toBeVisible();
+      await expectAccessible(page, 'dialog: template of the same name');
+      await page.keyboard.press('Escape');
+
+      for (const [tab, name] of [
+        ['clients', /Mavi Liman/],
+        ['catalog', /iş paketi/],
+        ['templates', /müşteri portalı/],
+      ] as const) {
+        await page.goto(`/#/library/${tab}`);
+        await expect(page.getByRole('row', { name })).toBeVisible();
+        await expectAccessible(page, tab);
+        await page.getByRole('row', { name }).getByRole('button').click();
+        await expectAccessible(page, `dialog: ${tab}`);
+        await page.keyboard.press('Escape');
+      }
+
+      await page.goto('/#/');
+      await button(page, 'New quote').click();
+      await page.getByRole('radio', { name: /müşteri portalı/ }).check();
+      await expectAccessible(page, 'dialog: new quote from an own template');
+    });
+
     test('the form meets WCAG 2.2 AA', async ({ page }) => {
       await importQuote(page, compactQuote);
       await page.goto(`/#/quote/${compactQuote.id}`);
@@ -82,6 +135,11 @@ for (const [device, viewport] of [
       await button(page, 'Summary & Margin').click();
       await expectAccessible(page, 'summary');
 
+      await button(page, 'HTML file').click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expectAccessible(page, 'dialog: HTML file');
+      await page.keyboard.press('Escape');
+
       await button(page, 'Mark as sent').click();
       await expect(page.getByRole('dialog')).toBeVisible();
       await expectAccessible(page, 'send dialog');
@@ -90,14 +148,85 @@ for (const [device, viewport] of [
       await expectAccessible(page, 'locked quote');
     });
 
+    test('the other document designs meet WCAG 2.2 AA', async ({ page }) => {
+      await importQuote(page, compactQuote);
+      await page.goto(`/#/quote/${compactQuote.id}`);
+      for (const design of ['Minimal', 'Corporate']) {
+        await page.getByLabel('Document design').selectOption(design);
+        await button(page, 'Preview').click();
+        await expect(page.locator('section .doc-page').first()).toHaveAttribute(
+          'data-design',
+          design.toLowerCase(),
+        );
+        await expectAccessible(page, `preview: ${design}`);
+        if (device === 'phone') await button(page, 'Edit').click();
+      }
+    });
+
+    test('comparison and overview meet WCAG 2.2 AA and do not scroll sideways', async ({
+      page,
+    }) => {
+      const pairs = [
+        revisionsOf(
+          { ...longQuote, number: 'X-1' },
+          { ...compactQuote, withholding: { enabled: false, rateBps: 0 } },
+        ),
+        revisionsOf(compactQuote, extremeQuote),
+      ];
+      await page.goto('/#/overview');
+      await expect(page.getByText('There are no quotes yet.')).toBeVisible();
+      await expectAccessible(page, 'empty overview');
+      for (const [index, quotes] of pairs.entries()) {
+        const today = new Date().toISOString().slice(0, 10);
+        const soon = { ...shortQuote, id: `soon-${index}`, validUntil: today };
+        await importWorkspace(page, [
+          ...quotes.map((quote) => ({ ...quote, id: `${quote.id}-${index}` })),
+          soon,
+        ]);
+        for (const path of [`compare/before-${index}/after-${index}`, 'overview']) {
+          await page.goto(`/#/${path}`);
+          await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
+          await expectAccessible(page, path);
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+          ).toBeLessThanOrEqual(0);
+        }
+        await page.goto('/#/');
+      }
+    });
+
     test('nothing scrolls sideways', async ({ page }) => {
-      await importQuote(page, longQuote);
-      const overflow = () =>
-        page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      expect(await overflow()).toBeLessThanOrEqual(0);
-      await page.goto(`/#/quote/${longQuote.id}`);
-      await expect(page.getByLabel('Quote title')).toBeVisible();
-      expect(await overflow()).toBeLessThanOrEqual(0);
+      const expectNoOverflow = async () => {
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+          page.url(),
+        ).toBeLessThanOrEqual(0);
+      };
+      // The first has endless words and wide amounts, and here also two status badges.
+      await importWorkspace(page, [
+        { ...extremeQuote, id: 'sent', number: 'TKL-2026-008', status: 'sent' },
+        extremeQuote,
+        { ...longQuote, number: 'TKL-2026-009' },
+      ]);
+      await expectNoOverflow();
+      for (const { id } of [longQuote, extremeQuote]) {
+        await page.goto(`/#/quote/${id}`);
+        await expect(page.getByLabel('Quote title')).toBeVisible();
+        await expectNoOverflow();
+      }
+      await button(page, 'Save to library').click();
+      await page
+        .getByRole('button', { name: /^Save to catalog/ })
+        .first()
+        .click();
+      await button(page, 'Save as template').click();
+      await page.getByRole('dialog').getByLabel('Template name').fill('W'.repeat(100));
+      await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+      for (const tab of ['clients', 'catalog', 'templates']) {
+        await page.goto(`/#/library/${tab}`);
+        await expect(page.getByRole('row')).toHaveCount(2);
+        await expectNoOverflow();
+      }
     });
   });
 }

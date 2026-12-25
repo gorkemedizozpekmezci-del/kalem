@@ -7,8 +7,9 @@ import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { runAction, showNotice } from '../../ui/notice';
-import { navigate, quoteHref } from '../../ui/route';
+import { compareHref, navigate, quoteHref } from '../../ui/route';
 import { ExportDialog } from '../backup/ExportDialog';
+import { SaveTemplateDialog } from '../library/TemplateDialogs';
 import { workspace } from '../workspace';
 import { SendDialog } from './SendDialog';
 import { StatusBadge } from './StatusBadge';
@@ -21,7 +22,9 @@ interface QuoteDetailProps {
 
 export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
   const { t, formatDate, formatMoney } = useI18n();
-  const [dialog, setDialog] = useState<'send' | 'delete' | 'discard' | 'export' | null>(null);
+  const [dialog, setDialog] = useState<
+    'send' | 'delete' | 'discard' | 'export' | 'template' | null
+  >(null);
   const { number, current, previous } = family;
   const displayNumber = formatQuoteNumber(current);
   const pricing = computePricing(current);
@@ -132,6 +135,14 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
         <Button
           variant="quiet"
           onClick={() => {
+            setDialog('template');
+          }}
+        >
+          {t('template.save')}
+        </Button>
+        <Button
+          variant="quiet"
+          onClick={() => {
             setDialog('export');
           }}
         >
@@ -157,7 +168,7 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
         </Button>
       </div>
 
-      {previous.length > 0 && (
+      {previous[0] && (
         <section className="mt-4 border-t border-slate-200 pt-4">
           <h3 className="text-sm font-semibold">
             {t('detail.history')}{' '}
@@ -180,10 +191,19 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
               </li>
             ))}
           </ul>
+          <Button
+            className="mt-2"
+            onClick={() => {
+              if (previous[0]) navigate(compareHref(previous[0].id, current.id));
+            }}
+          >
+            {t('compare.title')}
+          </Button>
         </section>
       )}
 
       {dialog === 'export' && <ExportDialog family={family} onClose={closeDialog} />}
+      {dialog === 'template' && <SaveTemplateDialog quote={current} onClose={closeDialog} />}
       {dialog === 'send' && <SendDialog family={family} onClose={closeDialog} />}
       {dialog === 'discard' && (
         <Dialog

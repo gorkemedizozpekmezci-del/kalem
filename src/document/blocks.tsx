@@ -5,9 +5,10 @@
  * is applied through text and borders only, which print even with background graphics turned off.
  */
 import type { CSSProperties, ReactNode } from 'react';
-import type { ClientLine, ClientPaymentDue, ClientQuote } from '../domain/client-quote';
+import type { ClientLine, ClientQuote } from '../domain/client-quote';
 import { formatQuoteNumber } from '../domain/numbering';
 import { createI18n, type I18n, type MessageKey } from '../i18n';
+import { formatDue, formatPeriod, isFilled, partyLines } from './text';
 
 interface BlockBase {
   key: string;
@@ -33,19 +34,8 @@ export interface DocumentContent {
 type ClientParty = ClientQuote['sender'];
 type Milestone = ClientQuote['timeline']['milestones'][number];
 
-const MAX_ADDRESS_LINES = 6;
 /** Totals stay on one page, unless there are so many tax rates that this could not work. */
 const MAX_TAXES_KEPT_TOGETHER = 10;
-
-const isFilled = (text: string) => text.trim() !== '';
-
-function addressLines(address: string): string[] {
-  const lines = address
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(isFilled);
-  return lines.length > MAX_ADDRESS_LINES ? [lines.join(', ')] : lines;
-}
 
 function Header({ quote, i18n }: { quote: ClientQuote; i18n: I18n }) {
   const { t, formatDate } = i18n;
@@ -55,42 +45,45 @@ function Header({ quote, i18n }: { quote: ClientQuote; i18n: I18n }) {
     ['doc.issueDate', formatDate(quote.issueDate)],
     ['doc.validUntil', formatDate(quote.validUntil)],
   ];
+  const name = sender.company || sender.name;
+  const logo =
+    brand.logoDataUrl === null ? (
+      <p className="doc-wordmark">{name}</p>
+    ) : (
+      <img className="doc-logo" src={brand.logoDataUrl} alt={name} />
+    );
+  const details = (
+    <dl className="doc-meta">
+      {meta.map(([key, value]) => (
+        <div key={key}>
+          <dt>{t(key)}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+  const title = (
+    <h1 className="doc-title">{isFilled(quote.title) ? quote.title : t('doc.untitled')}</h1>
+  );
+  // Placed by order in the page, not with CSS, so that the PDF reads in the order it looks.
+  if (brand.design === 'minimal') {
+    return (
+      <div className="doc-header">
+        {logo}
+        {title}
+        {details}
+      </div>
+    );
+  }
   return (
     <div className="doc-header">
       <div className="doc-header-top">
-        {brand.logoDataUrl === null ? (
-          <p className="doc-wordmark">{sender.company || sender.name}</p>
-        ) : (
-          <img className="doc-logo" src={brand.logoDataUrl} alt={sender.company || sender.name} />
-        )}
-        <dl className="doc-meta">
-          {meta.map(([key, value]) => (
-            <div key={key}>
-              <dt>{t(key)}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
+        {logo}
+        {details}
       </div>
-      <h1 className="doc-title">{isFilled(quote.title) ? quote.title : t('doc.untitled')}</h1>
+      {title}
     </div>
   );
-}
-
-/** The filled-in details of a party, most important first. */
-function partyLines(party: ClientParty, { t }: I18n): string[] {
-  const taxNumber = isFilled(party.taxNumber)
-    ? t('doc.taxNumber', { number: party.taxNumber })
-    : '';
-  return [
-    party.company,
-    party.name,
-    ...addressLines(party.address),
-    [party.taxOffice, taxNumber].filter(isFilled).join(' · '),
-    party.email,
-    party.phone,
-    party.website,
-  ].filter(isFilled);
 }
 
 function LineRow({ line, note, quote, i18n }: LineRowProps) {
@@ -148,31 +141,6 @@ interface MilestoneRowProps {
   milestone: Milestone;
   totalDays: number;
   i18n: I18n;
-}
-
-function formatPeriod(milestone: Milestone, { t, formatDate }: I18n): string {
-  const { startDay, endDay, startDate, endDate } = milestone;
-  if (startDate !== null && endDate !== null) {
-    return startDate === endDate
-      ? formatDate(startDate)
-      : `${formatDate(startDate)} – ${formatDate(endDate)}`;
-  }
-  return startDay === endDay
-    ? t('doc.day', { day: startDay })
-    : t('doc.days', { start: startDay, end: endDay });
-}
-
-function formatDue(due: ClientPaymentDue, { t, formatDate }: I18n): string {
-  switch (due.kind) {
-    case 'acceptance':
-      return t('doc.due.acceptance');
-    case 'date':
-      return formatDate(due.date);
-    case 'milestone':
-      return t('doc.due.milestone', {
-        title: isFilled(due.milestoneTitle) ? due.milestoneTitle : t('doc.untitledMilestone'),
-      });
-  }
 }
 
 function SignatureParty({ label, party, i18n }: { label: string; party: ClientParty; i18n: I18n }) {

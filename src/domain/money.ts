@@ -39,8 +39,9 @@ export function allocate(total: number, weights: readonly number[]): number[] {
   const leftover = BigInt(total) - parts.reduce((acc, part) => acc + part.share, 0n);
 
   const luckyIndexes = new Set(
-    parts
-      .toSorted((a, b) =>
+    // Not `toSorted`: this also runs in the browsers of clients, which may be older.
+    [...parts]
+      .sort((a, b) =>
         a.remainder === b.remainder ? a.index - b.index : a.remainder > b.remainder ? -1 : 1,
       )
       .slice(0, Number(leftover))

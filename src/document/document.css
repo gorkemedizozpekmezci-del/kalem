@@ -265,6 +265,173 @@
   padding-top: 16mm;
 }
 
+/*
+ * The rules above are the "classic" design. The others only change what is listed here. They share
+ * its page geometry and, like it, get by without filled areas, which browsers do not print.
+ */
+
+/* Minimal: size and space instead of lines and color. */
+[data-design='minimal'] .doc-header {
+  padding-bottom: 8mm;
+}
+[data-design='minimal'] .doc-wordmark {
+  max-width: none;
+  color: var(--doc-ink);
+  font-size: 10.5pt;
+  font-weight: 600;
+  line-height: 14pt;
+}
+[data-design='minimal'] .doc-logo {
+  height: 14mm;
+}
+[data-design='minimal'] .doc-title {
+  padding-top: 16mm;
+  font-size: 28pt;
+  font-weight: 300;
+  line-height: 34pt;
+  letter-spacing: -0.015em;
+}
+[data-design='minimal'] .doc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1mm 9mm;
+  max-width: none;
+  padding-top: 5mm;
+}
+[data-design='minimal'] .doc-meta > div {
+  justify-content: flex-start;
+  gap: 2mm;
+}
+[data-design='minimal'] .doc-meta dd {
+  font-weight: 400;
+  text-align: left;
+}
+[data-design='minimal'] .doc-label {
+  color: var(--doc-muted);
+  font-weight: 400;
+}
+[data-design='minimal'] .doc-heading {
+  padding-top: 10mm;
+  padding-bottom: 3mm;
+}
+[data-design='minimal'] .doc-heading h2 {
+  color: var(--doc-ink);
+  font-size: 14pt;
+  font-weight: 300;
+  line-height: 18pt;
+}
+[data-design='minimal'] .doc-section {
+  color: var(--doc-muted);
+  font-size: 9.5pt;
+  font-weight: 400;
+}
+[data-design='minimal'] .doc-ruled,
+[data-design='minimal'] .doc-section-total {
+  border-top: 0;
+}
+[data-design='minimal'] .doc-row {
+  padding-block: 1.4mm;
+}
+[data-design='minimal'] .doc-table-header {
+  padding-top: 0;
+  border-bottom: 0.5pt solid var(--doc-ink);
+}
+[data-design='minimal'] .doc-row .doc-strong {
+  font-weight: 400;
+}
+[data-design='minimal'] .doc-section-total {
+  color: var(--doc-muted);
+  font-weight: 400;
+}
+[data-design='minimal'] .doc-payable {
+  padding-top: 2.5mm;
+  border-top: 0.5pt solid var(--doc-ink);
+  font-size: 15pt;
+  font-weight: 400;
+  line-height: 20pt;
+}
+[data-design='minimal'] .doc-bar {
+  border-bottom-width: 1mm;
+}
+
+/* Corporate: serif headings, framed details, a line on top of every page. */
+[data-design='corporate'] .doc-wordmark,
+[data-design='corporate'] .doc-title,
+[data-design='corporate'] .doc-heading h2 {
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.doc-page[data-design='corporate']::before {
+  position: absolute;
+  top: 9mm;
+  right: 18mm;
+  left: 18mm;
+  border-top: 1.4mm solid var(--doc-brand);
+  content: '';
+}
+[data-design='corporate'] .doc-header-top {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+[data-design='corporate'] .doc-wordmark {
+  font-size: 15pt;
+}
+[data-design='corporate'] .doc-meta {
+  width: 75mm;
+  border: 0.75pt solid var(--doc-muted);
+}
+[data-design='corporate'] .doc-meta > div {
+  padding: 1.1mm 2.5mm;
+}
+[data-design='corporate'] .doc-meta > div:not(:first-child) {
+  border-top: 0.75pt solid var(--doc-rule);
+}
+[data-design='corporate'] .doc-title {
+  margin-top: 7mm;
+  padding-block: 4mm;
+  border-block: 0.75pt solid var(--doc-muted);
+  font-size: 19pt;
+  line-height: 25pt;
+  letter-spacing: 0;
+}
+[data-design='corporate'] .doc-parties {
+  gap: 6mm;
+}
+[data-design='corporate'] .doc-parties > div {
+  padding: 2.5mm 3mm;
+  border: 0.75pt solid var(--doc-rule);
+}
+[data-design='corporate'] .doc-heading h2 {
+  padding-left: 3mm;
+  border-left: 1.4mm solid var(--doc-brand);
+  color: var(--doc-ink);
+  font-size: 13pt;
+}
+[data-design='corporate'] .doc-table-header {
+  padding-block: 1.3mm;
+  border-block: 0.75pt solid var(--doc-ink);
+  color: var(--doc-ink);
+  font-weight: 600;
+}
+[data-design='corporate'] .doc-section {
+  color: var(--doc-accent);
+}
+[data-design='corporate'] .doc-section-total {
+  border-top-color: var(--doc-ink);
+}
+[data-design='corporate'] .doc-total:not(.doc-payable) {
+  padding-block: 1.2mm;
+  border-bottom: 0.75pt solid var(--doc-rule);
+}
+[data-design='corporate'] .doc-payable {
+  padding-block: 2mm;
+  border-block: 0.5mm solid var(--doc-ink);
+  color: var(--doc-ink);
+}
+[data-design='corporate'] .doc-page-footer {
+  padding-top: 1.5mm;
+  border-top: 0.75pt solid var(--doc-rule);
+}
+
 /* Lives next to the app: measures the document on screen and is the only thing that prints. */
 .doc-measure {
   position: fixed;

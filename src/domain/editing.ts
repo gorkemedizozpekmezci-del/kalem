@@ -3,6 +3,7 @@
  * very same quote, which callers can use to disable the control.
  */
 import { FULL_RATE_BPS, LIMITS, type LineItem, type PaymentStage, type Quote } from './quote';
+import type { CatalogItem } from './library';
 import type { Milestone, Section } from './quote';
 import { filledParts, type SenderProfile } from './profile';
 
@@ -68,6 +69,34 @@ export function addItem(
     discount: null,
     inclusion: 'included',
     unitCost: null,
+  };
+  return updateSection(quote, sectionId, { items: [...section.items, item] });
+}
+
+/**
+ * Adds a copy of a catalog item. Amounts in another currency are left out rather than converted or
+ * misread; the send check then points out the missing price.
+ */
+export function addCatalogItem(
+  quote: Quote,
+  sectionId: string,
+  id: string,
+  entry: CatalogItem,
+): Quote {
+  const section = quote.sections.find((candidate) => candidate.id === sectionId);
+  if (!section || section.items.length >= LIMITS.itemsPerSection) return quote;
+  const isSameCurrency = entry.currency === quote.currency;
+  const item: LineItem = {
+    id,
+    title: entry.title,
+    description: entry.description,
+    unit: entry.unit,
+    quantityMilli: entry.quantityMilli,
+    unitPrice: isSameCurrency ? entry.unitPrice : 0,
+    taxRateBps: entry.taxRateBps,
+    discount: null,
+    inclusion: 'included',
+    unitCost: isSameCurrency ? entry.unitCost : null,
   };
   return updateSection(quote, sectionId, { items: [...section.items, item] });
 }
