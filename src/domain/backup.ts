@@ -3,14 +3,27 @@
  * is a single import path. Backups include INTERNAL costs: they are for the author only.
  */
 import { z } from 'zod';
+import {
+  countEntries,
+  LIBRARY_KINDS,
+  librarySchemas,
+  planLibraryImport,
+  type LibraryEntry,
+} from './library';
 import { groupFamilies, type QuoteFamily } from './lifecycle';
+import { migrateBackup, storedQuoteSchema } from './migrate';
 import { countersSchema, formatQuoteNumber, mergeCounters, nextQuoteNumber } from './numbering';
-import { quoteSchema, type Quote } from './quote';
-import { settingsSchema, type Workspace, type WorkspaceChanges } from './workspace';
+import type { Quote } from './quote';
+import {
+  isWorkspaceEmpty,
+  settingsSchema,
+  type Workspace,
+  type WorkspaceChanges,
+} from './workspace';
 
 export const BACKUP_FORMAT = 'kalem-backup';
 /** Bump together with the quote `SCHEMA_VERSION`, so older apps can name the real problem. */
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
 
 const envelopeSchema = z.object({ format: z.literal(BACKUP_FORMAT), version: z.int().min(1) });
 
@@ -20,7 +33,7 @@ const commonFields = {
   exportedAt: z.iso.datetime(),
   /** For people who open the file: it must not be sent to clients. */
   containsInternalCosts: z.literal(true),
-  quotes: z.array(quoteSchema),
+  quotes: z.array(storedQuoteSchema),
 };
 
 const backupSchema = z
@@ -30,11 +43,15 @@ const backupSchema = z
       ...commonFields,
       settings: settingsSchema,
       counters: countersSchema,
+      clients: z.array(librarySchemas.clients),
+      catalog: z.array(librarySchemas.catalog),
+      templates: z.array(librarySchemas.templates),
     }),
     /** One quote with all of its revisions. */
     z.object({ kind: z.literal('quote'), ...commonFields }),
   ])
-  .superRefine(({ quotes }, ctx) => {
+  .superRefine((backup, ctx) => {
+    const { quotes } = backup;
     const ids = new Set<string>();
     const numbers = new Set<string>();
     quotes.forEach((quote, index) => {
@@ -45,6 +62,13 @@ const backupSchema = z
       ids.add(quote.id);
       numbers.add(revisionKey);
     });
+    if (backup.kind !== 'workspace') return;
+    for (const kind of LIBRARY_KINDS) {
+      const entries: LibraryEntry[] = backup[kind];
+      if (new Set(entries.map((entry) => entry.id)).size !== entries.length) {
+        ctx.addIssue({ code: 'custom', message: 'Duplicate id', path: [kind] });
+      }
+    }
   });
 
 export type Backup = z.infer<typeof backupSchema>;
@@ -59,6 +83,9 @@ export function createWorkspaceBackup(workspace: Workspace, exportedAt: string):
     settings: workspace.settings,
     counters: workspace.counters,
     quotes: workspace.quotes,
+    clients: workspace.clients,
+    catalog: workspace.catalog,
+    templates: workspace.templates,
   };
 }
 
@@ -119,7 +146,7 @@ export function parseBackup(text: string): ParsedBackup {
     return { ok: false, error: { code: 'newer-version' } };
   }
 
-  const result = backupSchema.safeParse(raw);
+  const result = backupSchema.safeParse(migrateBackup(raw));
   if (result.success) return { ok: true, backup: result.data };
   return {
     ok: false,
@@ -179,6 +206,8 @@ export interface ImportSummary {
   replaced: number;
   skipped: number;
   unchanged: number;
+  /** Clients, catalog items and templates together. */
+  library: { added: number; replaced: number; kept: number };
 }
 
 /**
@@ -189,10 +218,10 @@ export function resolveImport(
   workspace: Workspace,
   backup: Backup,
   decisions: ReadonlyMap<string, ConflictDecision>,
-  context: { newId: () => string; year: number },
+  context: { newId: () => string; year: number; replaceLibrary?: boolean },
 ): { changes: WorkspaceChanges; summary: ImportSummary } {
   const plan = planImport(workspace.quotes, backup.quotes);
-  const restoresSettings = backup.kind === 'workspace' && workspace.quotes.length === 0;
+  const restoresSettings = backup.kind === 'workspace' && isWorkspaceEmpty(workspace);
   const settings = restoresSettings ? backup.settings : workspace.settings;
 
   let counters =
@@ -209,6 +238,7 @@ export function resolveImport(
     replaced: 0,
     skipped: 0,
     unchanged: plan.unchanged.length,
+    library: { added: 0, replaced: 0, kept: 0 },
   };
 
   for (const { incoming, local } of plan.conflicts) {
@@ -242,5 +272,18 @@ export function resolveImport(
     }
   }
 
-  return { changes: { deleteIds: [...deleteIds], put, settings, counters }, summary };
+  const changes: WorkspaceChanges = { deleteIds: [...deleteIds], put, settings, counters };
+  if (backup.kind === 'workspace') {
+    const { added, different } = planLibraryImport(workspace, backup);
+    const replaces = context.replaceLibrary ?? false;
+    summary.library = {
+      added: countEntries(added),
+      replaced: replaces ? countEntries(different) : 0,
+      kept: replaces ? 0 : countEntries(different),
+    };
+    changes.clients = { put: [...added.clients, ...(replaces ? different.clients : [])] };
+    changes.catalog = { put: [...added.catalog, ...(replaces ? different.catalog : [])] };
+    changes.templates = { put: [...added.templates, ...(replaces ? different.templates : [])] };
+  }
+  return { changes, summary };
 }

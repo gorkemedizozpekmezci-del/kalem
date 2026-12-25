@@ -55,6 +55,7 @@ export function DocumentLayer({ quote, layout, onLayout }: DocumentLayerProps) {
         aria-hidden
         lang={quote.language}
         className="doc-measure doc-root"
+        data-design={quote.brand.design}
         style={documentStyle(quote)}
       >
         {content.blocks.map((block) => (

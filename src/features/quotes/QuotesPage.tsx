@@ -3,15 +3,14 @@ import { create } from 'zustand';
 import { toLocalIsoDate } from '../../domain/dates';
 import { groupFamilies, isExpired, type QuoteFamily } from '../../domain/lifecycle';
 import { formatQuoteNumber } from '../../domain/numbering';
-import { statusSchema, type Language, type QuoteStatus } from '../../domain/quote';
+import { statusSchema, type QuoteStatus } from '../../domain/quote';
 import { foldForSearch } from '../../domain/search';
-import type { TemplateId } from '../../domain/templates';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { runAction, showNotice } from '../../ui/notice';
 import { navigate, quoteHref } from '../../ui/route';
 import { useWorkspace, workspace } from '../workspace';
-import { NewQuoteDialog } from './NewQuoteDialog';
+import { NewQuoteDialog, type QuoteStart } from './NewQuoteDialog';
 import { QuoteDetail } from './QuoteDetail';
 import { QuoteList } from './QuoteList';
 
@@ -53,10 +52,13 @@ export function QuotesPage({ onImport }: { onImport: () => void }) {
   );
   const selected = families.find((family) => family.number === selectedNumber);
 
-  const createQuote = (language: Language, template: TemplateId | null) => {
+  const createQuote = (start: QuoteStart) => {
     runAction(
       t,
-      () => workspace.create(language, template),
+      () =>
+        'savedTemplateId' in start
+          ? workspace.createFromSaved(start.savedTemplateId)
+          : workspace.create(start.language, start.template),
       (quote) => {
         showNotice('success', t('notice.created', { number: quote.number }));
         useListView.setState({ filter: 'all', search: '', selectedNumber: quote.number });

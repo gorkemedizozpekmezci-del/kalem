@@ -78,6 +78,35 @@ export function TextField({
   );
 }
 
+interface SearchFieldProps extends BaseProps {
+  value: string;
+  onChange: (value: string) => void;
+  autoFocus?: boolean;
+}
+
+export function SearchField({ value, onChange, autoFocus = false, ...field }: SearchFieldProps) {
+  const ref = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (autoFocus) ref.current?.focus();
+  }, [autoFocus]);
+  return (
+    <Field {...field}>
+      {(ids) => (
+        <input
+          {...ids}
+          ref={ref}
+          type="search"
+          value={value}
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
+          className={CONTROL}
+        />
+      )}
+    </Field>
+  );
+}
+
 interface TextAreaFieldProps extends BaseProps {
   value: string;
   onChange: (value: string) => void;

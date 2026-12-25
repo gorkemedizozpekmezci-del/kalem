@@ -1,13 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWorkspaceBackup } from '../../domain/backup';
 import { groupFamilies } from '../../domain/lifecycle';
-import { buildItem, buildQuote, buildSection } from '../../domain/testing/builders';
-import { applyChanges, DEFAULT_SETTINGS, type Workspace } from '../../domain/workspace';
+import { EMPTY_PARTY } from '../../domain/profile';
+import { toTemplate } from '../../domain/saved-template';
+import {
+  buildCatalogItem,
+  buildItem,
+  buildQuote,
+  buildSection,
+} from '../../domain/testing/builders';
+import {
+  applyChanges,
+  DEFAULT_SETTINGS,
+  EMPTY_WORKSPACE,
+  type Workspace,
+} from '../../domain/workspace';
 import type { WorkspaceRepository } from '../../storage/repository';
 import { createWorkspace, type WorkspaceApi } from './store';
 
 const createMemoryRepository = () => {
-  let saved: Workspace = { quotes: [], settings: DEFAULT_SETTINGS, counters: {} };
+  let saved: Workspace = EMPTY_WORKSPACE;
+  let outdate: () => void = () => undefined;
   let notify: () => void = () => undefined;
   return {
     load: vi.fn<WorkspaceRepository['load']>(() =>
@@ -20,6 +33,13 @@ const createMemoryRepository = () => {
     onExternalChange: (listener: () => void) => {
       notify = listener;
       return () => undefined;
+    },
+    onOutdated: (listener: () => void) => {
+      outdate = listener;
+      return () => undefined;
+    },
+    upgradeFromOtherTab: () => {
+      outdate();
     },
     close: () => Promise.resolve(),
     saved: () => saved,
@@ -155,6 +175,76 @@ describe('workspace store', () => {
     await vi.waitFor(() => {
       expect(numbers()).toEqual(['X']);
     });
+  });
+
+  it('adds, changes and removes clients and catalog items', async () => {
+    const client = await workspace.saveClient({ ...EMPTY_PARTY, company: 'Acme' });
+    await workspace.saveClient({ ...client.party, phone: '1' }, client.id);
+    const { id, updatedAt, ...values } = buildCatalogItem();
+    const item = await workspace.saveCatalogItem(values);
+    expect(repository.saved()).toMatchObject({
+      clients: [{ id: client.id, party: { company: 'Acme', phone: '1' } }],
+      catalog: [{ ...values, id: item.id }],
+    });
+    expect([item.id, item.updatedAt]).not.toEqual([id, updatedAt]);
+
+    await workspace.removeClient(client.id);
+    await workspace.removeCatalogItem(item.id);
+    expect(repository.saved()).toEqual(EMPTY_WORKSPACE);
+  });
+
+  it('saves templates and starts quotes from them with the current profile', async () => {
+    const source = await workspace.create('en');
+    const values = toTemplate(
+      { ...source, title: 'Shop', sections: [buildSection([buildItem()])] },
+      { name: 'Shop', keepPrices: true },
+    );
+    const { id } = await workspace.saveTemplate(values);
+    await workspace.saveTemplate({ ...values, name: 'Renamed' }, id);
+    expect(repository.saved().templates).toMatchObject([{ id, name: 'Renamed' }]);
+
+    await workspace.updateSettings({
+      profile: { ...DEFAULT_SETTINGS.profile, sender: { ...EMPTY_PARTY, company: 'Studio' } },
+    });
+    const quote = await workspace.createFromSaved(id);
+    expect(quote).toMatchObject({ title: 'Shop', language: 'en', sender: { company: 'Studio' } });
+    expect(quote.number).not.toBe(source.number);
+
+    await workspace.removeTemplate(id);
+    expect(workspace.store.getState().templates).toEqual([]);
+    await expect(workspace.createFromSaved(id)).rejects.toThrow('does not exist');
+    expect(workspace.store.getState().quotes).toContainEqual(quote);
+  });
+
+  it('stores no catalog item that could not be read again', async () => {
+    const invalid = buildCatalogItem({ unitPrice: 10_000_000_000, quantityMilli: 100_000_000 });
+    await expect(workspace.saveCatalogItem(invalid)).rejects.toThrow();
+    expect(repository.commit).not.toHaveBeenCalled();
+  });
+
+  it('says so while an older tab holds up the database, and when this tab is the old one', async () => {
+    let open: () => void = () => undefined;
+    repository.load.mockImplementationOnce(
+      (onBlocked) =>
+        new Promise((resolve) => {
+          onBlocked?.();
+          open = () => {
+            resolve({ ...EMPTY_WORKSPACE, unreadableCount: 0 });
+          };
+        }),
+    );
+    const loading = workspace.load();
+    await vi.waitFor(() => {
+      expect(workspace.store.getState().phase).toBe('blocked');
+    });
+    open();
+    await loading;
+    expect(workspace.store.getState().phase).toBe('ready');
+
+    const stop = workspace.followExternalChanges();
+    repository.upgradeFromOtherTab();
+    expect(workspace.store.getState()).toMatchObject({ phase: 'ready', isOutdated: true });
+    stop();
   });
 
   it('refuses to write while the workspace could not be loaded', async () => {

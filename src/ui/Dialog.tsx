@@ -1,4 +1,5 @@
-import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useNotice } from './notice';
 
 interface DialogProps {
   title: string;
@@ -13,6 +14,10 @@ interface DialogProps {
 export function Dialog({ title, size = 'normal', onClose, children, actions }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // The page behind is out of reach, and so is its notice bar.
+  const notice = useNotice((state) => state.notice);
+  const [earlierNotice] = useState(notice);
+  const failure = notice !== earlierNotice && notice?.kind === 'error' ? notice.text : null;
 
   useLayoutEffect(() => {
     const dialog = ref.current;
@@ -39,6 +44,14 @@ export function Dialog({ title, size = 'normal', onClose, children, actions }: D
         <div className="min-h-0 overflow-y-auto px-6 py-4 text-sm leading-relaxed text-slate-700">
           {children}
         </div>
+        {failure !== null && (
+          <p
+            role="alert"
+            className="mx-6 mb-3 rounded-md bg-red-50 px-3 py-2.5 text-sm text-red-900"
+          >
+            {failure}
+          </p>
+        )}
         <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 px-6 py-3">
           {actions}
         </div>

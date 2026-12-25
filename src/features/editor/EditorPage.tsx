@@ -13,12 +13,14 @@ import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { clearNotice, runAction, showNotice, useNotice } from '../../ui/notice';
 import { LIST_HREF, navigate, quoteHref } from '../../ui/route';
+import { usePageTitle } from '../../ui/usePageTitle';
 import { SendDialog } from '../quotes/SendDialog';
 import { StatusBadge } from '../quotes/StatusBadge';
 import { useWorkspace, workspace } from '../workspace';
+import { ClientFileDialog } from './ClientFileDialog';
 import { EditorForm } from './EditorForm';
 import { EditorWorkspace } from './EditorWorkspace';
-import { toggleMargin, usePrivacy } from './privacy';
+import { MarginToggle } from '../privacy';
 import { createEditSession, type Edit, type SaveState } from './session';
 
 export function EditorPage({ id }: { id: string }) {
@@ -59,15 +61,9 @@ export function EditorPage({ id }: { id: string }) {
 
 function TopBar({ quote, children }: { quote: Quote; children: ReactNode }) {
   const { t } = useI18n();
-  const isMarginHidden = usePrivacy((state) => state.isMarginHidden);
   const number = formatQuoteNumber(quote);
-  const appName = t('app.name');
-  useEffect(() => {
-    document.title = `${number} · ${appName}`;
-    return () => {
-      document.title = appName;
-    };
-  }, [number, appName]);
+  const [isExporting, setIsExporting] = useState(false);
+  usePageTitle(number);
   return (
     <div className="sticky top-0 z-10 -mx-4 mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-200 bg-slate-50 px-4 py-2 sm:-mx-6 sm:px-6">
       <Button
@@ -84,9 +80,7 @@ function TopBar({ quote, children }: { quote: Quote; children: ReactNode }) {
       </h1>
       <StatusBadge status={quote.status} expired={isExpired(quote, toLocalIsoDate(new Date()))} />
       <div className="ml-auto flex flex-wrap items-center gap-1">
-        <Button variant="quiet" onClick={toggleMargin}>
-          {t(isMarginHidden ? 'editor.showMargin' : 'editor.hideMargin')}
-        </Button>
+        <MarginToggle />
         <Button
           variant="quiet"
           onClick={() => {
@@ -95,8 +89,24 @@ function TopBar({ quote, children }: { quote: Quote; children: ReactNode }) {
         >
           {t('editor.print')}
         </Button>
+        <Button
+          variant="quiet"
+          onClick={() => {
+            setIsExporting(true);
+          }}
+        >
+          {t('clientFile.open')}
+        </Button>
         {children}
       </div>
+      {isExporting && (
+        <ClientFileDialog
+          quote={quote}
+          onClose={() => {
+            setIsExporting(false);
+          }}
+        />
+      )}
     </div>
   );
 }

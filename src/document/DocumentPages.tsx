@@ -48,7 +48,13 @@ export const DocumentPages = memo(function DocumentPages({
 
   return pages.map((fragments, index) =>
     wrap(
-      <div key={index} lang={quote.language} className="doc-page" style={documentStyle(quote)}>
+      <div
+        key={index}
+        lang={quote.language}
+        className="doc-page"
+        data-design={quote.brand.design}
+        style={documentStyle(quote)}
+      >
         {quote.isDraft && (
           <p className="doc-draft doc-root" style={{ width: 'auto' }}>
             {t('doc.draft')}

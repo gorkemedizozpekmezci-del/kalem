@@ -22,6 +22,8 @@ describe('createI18n', () => {
   it('formats money from minor units in the conventions of the language', () => {
     expect(plain(createI18n('tr').formatMoney(1_234_567_89, 'TRY'))).toBe('₺1.234.567,89');
     expect(plain(createI18n('en').formatMoney(1_234_567_89, 'GBP'))).toBe('£1,234,567.89');
+    // What a deduction of nothing results in.
+    expect(plain(createI18n('en').formatMoney(-0, 'GBP'))).toBe('£0.00');
   });
 
   it('names units in the language and its plural forms', () => {

@@ -18,7 +18,7 @@ export interface MarginAnalysis extends Profit {
   itemIdsMissingCost: string[];
 }
 
-function toProfit(revenue: number, cost: number): Profit {
+export function toProfit(revenue: number, cost: number): Profit {
   const profit = revenue - cost;
   return { revenue, cost, profit, marginRatio: revenue === 0 ? null : profit / revenue };
 }

@@ -13,13 +13,12 @@ import { groupFamilies } from './lifecycle';
 import type { Quote } from './quote';
 import { quoteArbitrary } from './testing/arbitraries';
 import { buildItem, buildQuote, buildSection } from './testing/builders';
-import { applyChanges, DEFAULT_SETTINGS, type Workspace } from './workspace';
+import { applyChanges, DEFAULT_SETTINGS, EMPTY_WORKSPACE, type Workspace } from './workspace';
 
 const exportedAt = '2026-06-01T10:00:00.000Z';
 const workspaceOf = (quotes: Quote[], overrides: Partial<Workspace> = {}): Workspace => ({
+  ...EMPTY_WORKSPACE,
   quotes,
-  settings: DEFAULT_SETTINGS,
-  counters: {},
   ...overrides,
 });
 const backupOf = (quotes: Quote[], overrides: Partial<Workspace> = {}) =>
@@ -70,7 +69,7 @@ describe('parseBackup', () => {
     ['not-json', '{"format":'],
     ['not-kalem', '[]'],
     ['not-kalem', '{"name":"package.json"}'],
-    ['newer-version', '{"format":"kalem-backup","version":2,"quotes":"unknown shape"}'],
+    ['newer-version', '{"format":"kalem-backup","version":3,"quotes":"unknown shape"}'],
   ])('reports %s for %s', (code, text) => {
     expect(parseBackup(text)).toEqual({ ok: false, error: { code } });
   });
@@ -180,7 +179,14 @@ describe('resolveImport', () => {
       ['copy-2', 1],
     ]);
     expect(result.quotes).toContainEqual(local);
-    expect(summary).toEqual({ added: 1, copied: 1, replaced: 0, skipped: 0, unchanged: 0 });
+    expect(summary).toEqual({
+      added: 1,
+      copied: 1,
+      replaced: 0,
+      skipped: 0,
+      unchanged: 0,
+      library: { added: 0, replaced: 0, kept: 0 },
+    });
     expect(result.counters).toEqual({ 'TKL-2026': 3 });
   });
 

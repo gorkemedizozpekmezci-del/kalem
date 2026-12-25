@@ -111,7 +111,7 @@ export const shortQuote: Quote = buildQuote({
       { title: '' },
     ),
   ],
-  brand: { accentColor: '#ffee58', logoDataUrl: null },
+  brand: { accentColor: '#ffee58', logoDataUrl: null, design: 'classic' },
   showSignatureBlock: false,
 });
 

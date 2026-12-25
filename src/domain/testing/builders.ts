@@ -1,4 +1,6 @@
+import { SCHEMA_VERSION } from '../quote';
 import type { LineItem, Milestone, Party, Quote, Section } from '../quote';
+import type { CatalogItem, SavedClient, SavedTemplate } from '../library';
 
 let nextId = 0;
 const uniqueId = (prefix: string) => `${prefix}-${++nextId}`;
@@ -49,7 +51,7 @@ export function buildMilestone(overrides: Partial<Milestone> = {}): Milestone {
 
 export function buildQuote(overrides: Partial<Quote> = {}): Quote {
   return {
-    schemaVersion: 1,
+    schemaVersion: SCHEMA_VERSION,
     id: uniqueId('quote'),
     number: 'TKL-2026-001',
     revision: 1,
@@ -61,7 +63,7 @@ export function buildQuote(overrides: Partial<Quote> = {}): Quote {
     validUntil: '2026-02-04',
     sender: emptyParty,
     client: emptyParty,
-    brand: { accentColor: '#1f3a5f', logoDataUrl: null },
+    brand: { accentColor: '#1f3a5f', logoDataUrl: null, design: 'classic' },
     sections: [],
     discount: null,
     withholding: { enabled: false, rateBps: 2_000 },
@@ -70,7 +72,58 @@ export function buildQuote(overrides: Partial<Quote> = {}): Quote {
     notes: '',
     terms: '',
     showSignatureBlock: true,
+    sentAt: null,
+    decidedAt: null,
     createdAt: '2026-01-05T09:00:00.000Z',
+    updatedAt: '2026-01-05T09:00:00.000Z',
+    ...overrides,
+  };
+}
+
+export function buildClient(
+  party: Partial<Party> = {},
+  overrides: Partial<SavedClient> = {},
+): SavedClient {
+  return {
+    id: uniqueId('client'),
+    party: { ...emptyParty, company: 'Client', ...party },
+    updatedAt: '2026-01-05T09:00:00.000Z',
+    ...overrides,
+  };
+}
+
+export function buildCatalogItem(overrides: Partial<CatalogItem> = {}): CatalogItem {
+  return {
+    id: uniqueId('catalog'),
+    title: 'Service',
+    description: '',
+    unit: 'hour',
+    quantityMilli: 1_000,
+    currency: 'TRY',
+    unitPrice: 100_00,
+    taxRateBps: 2_000,
+    unitCost: 40_00,
+    updatedAt: '2026-01-05T09:00:00.000Z',
+    ...overrides,
+  };
+}
+
+export function buildTemplate(overrides: Partial<SavedTemplate> = {}): SavedTemplate {
+  return {
+    id: uniqueId('template'),
+    name: 'Template',
+    title: 'Quote',
+    language: 'tr',
+    currency: 'TRY',
+    design: 'classic',
+    sections: [buildSection([buildItem()])],
+    discount: null,
+    withholding: { enabled: false, rateBps: 2_000 },
+    paymentStages: [],
+    schedule: { skipWeekends: true, milestones: [] },
+    notes: '',
+    terms: '',
+    showSignatureBlock: true,
     updatedAt: '2026-01-05T09:00:00.000Z',
     ...overrides,
   };

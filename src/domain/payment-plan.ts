@@ -1,5 +1,6 @@
 import { allocate, mulDivRound, sum, zip } from './money';
-import { FULL_RATE_BPS, type PaymentStage } from './quote';
+import type { PaymentStage } from './quote';
+import { FULL_RATE_BPS } from './units';
 
 export interface PaymentPlan {
   stages: { stageId: string; shareBps: number; amount: number }[];

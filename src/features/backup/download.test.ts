@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { createWorkspaceBackup, type Backup } from '../../domain/backup';
 import { buildQuote } from '../../domain/testing/builders';
-import { DEFAULT_SETTINGS } from '../../domain/workspace';
+import { EMPTY_WORKSPACE } from '../../domain/workspace';
 import { backupFileName } from './download';
 
 const workspaceBackup = createWorkspaceBackup(
-  { quotes: [], settings: DEFAULT_SETTINGS, counters: {} },
+  EMPTY_WORKSPACE,
   new Date(2026, 5, 1, 0, 30).toISOString(),
 );
 const quoteBackup = (number: string): Backup => ({
   format: 'kalem-backup',
-  version: 1,
+  version: 2,
   kind: 'quote',
   exportedAt: workspaceBackup.exportedAt,
   containsInternalCosts: true,

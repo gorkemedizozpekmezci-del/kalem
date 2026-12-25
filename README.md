@@ -11,14 +11,31 @@ _Kalem_ is Turkish for both "pen" and "line item".
 
 - **Quotes from start to finish:** templates, line items, optional lines, discounts, mixed VAT rates,
   withholding, delivery schedule, payment plan, signature block.
-- **Live A4 preview** that matches the PDF page by page.
+- **Live A4 preview** that matches the PDF page by page, in three designs.
+- **An interactive HTML file for the client:** one file, no network needed, in which they choose optional
+  lines and see the new total.
 - **Your margin, for your eyes only.** Internal costs never reach the client's document.
 - **Turkish and English,** separately for the interface and for each quote.
-- **Revisions, statuses and backups,** all without an account.
+- **A library of clients, catalog items and your own templates** to pick from, instead of typing them again.
+- **Revisions side by side,** to see what changed since the last offer.
+- **An overview** of open amounts, acceptance rate and quotes about to expire.
+- **Statuses and backups,** all without an account.
+
+![The first page of the same quote in the Classic, Minimal and Corporate design](docs/designs.png)
+
+_One quote, three designs: Classic, Minimal and Corporate._
 
 | Every quote at a glance                                                 | Sharing your screen: no trace of costs or margin                                           |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | ![Quote list with statuses and the details of one quote](docs/list.png) | ![A sent quote in the Turkish interface with the margin hidden](docs/hidden-margin-tr.png) |
+
+| What changed since the last offer                                                             | Open amounts, acceptance rate and what expires soon                                                    |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| ![Two revisions of a quote with their totals and the lines that changed](docs/comparison.png) | ![The overview with counts, amounts per currency and the profit of approved quotes](docs/overview.png) |
+
+| Prices you use again and again                                         | The client chooses the optional lines                                                                                        |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| ![The catalog with units, prices and internal costs](docs/library.png) | <img src="docs/client-file.png" width="300" alt="The HTML file on a phone, with one optional line ticked and the new total"> |
 
 The people and companies in the pictures are invented.
 
@@ -67,9 +84,9 @@ advice: check rates with your accountant.
 ## Internal costs stay internal
 
 Costs and margins are visible only to the author. The client-facing document does not hide them, it
-never receives them: it renders a separate `ClientQuote` type that has no cost fields
+never receives them: both the A4 page and the HTML file are made from a separate `ClientQuote` type that has no cost fields
 ([`client-quote.ts`](src/domain/client-quote.ts)). Tests check this against random quotes, and a
-lint rule stops the document layer from importing the internal model.
+lint rule stops both from importing the internal model.
 
 In the editor, "Hide margin" also removes all cost and margin fields from the screen, for working next
 to a client or sharing your screen.
@@ -84,6 +101,10 @@ or English. Templates bring sections, optional lines, milestones, a payment plan
 Quantities are examples and prices are left at 0: Kalem does not guess market prices, and points out
 every line without a price before a quote is sent. Read the sample terms before you use them; they are
 not legal advice.
+
+Any quote can also be saved as a template of your own, with its prices and costs or without them.
+Client, sender, logo, number and dates are left out, and fixed payment dates become days after the
+issue date. Your templates are listed in the **Library** and offered for every new quote.
 
 ## Editing
 
@@ -112,7 +133,29 @@ command, prints exactly those pages; choose "Save as PDF" there to get a file.
 - **The accent color** is darkened for text if it would be hard to read on white. Nothing relies on
   background graphics being printed.
 
+There are three designs: **Classic**, **Minimal** (large light title, few lines, very little color) and
+**Corporate** (serif headings, framed details). Choose one per quote, or a default in the settings. All
+three pass the same tests.
+
 For the right result, leave paper size (A4), margins and scale in the print dialog at their defaults.
+
+## HTML file for the client
+
+"HTML file" in the editor downloads the quote as a single file that opens in the browser (tested in Chrome and Edge), also
+without a network. The client ticks optional lines and sees the new total, VAT, withholding and payment
+plan at once.
+
+- **The same calculation.** The file contains the calculation code of the app, not a copy of the rules.
+  Tests compare both for random quotes and choices.
+- **Nothing is sent.** The client copies a summary of the choice and sends it to you; you then update the
+  quote yourself.
+- **Closed by default.** A content security policy allows only the script and style of the file, by their
+  hashes, and no connections. Without JavaScript the quote can still be read.
+- **Not the binding document.** Anyone can edit an HTML file, so send the PDF along with it. Some email
+  services block `.html` attachments; a link from a file sharing service helps.
+
+The file has one look for all three designs, with your logo and accent color. It can be printed, but the
+pages differ from the PDF.
 
 ## Accessibility
 
@@ -120,6 +163,13 @@ The target is WCAG 2.2 AA. Browser tests scan every screen and dialog with [axe]
 on desktop and phone sizes, and take a quote from template to approval with the keyboard alone.
 Automated scans find only part of all problems; tests with screen readers are still missing. The
 exported PDF is made by the browser and has not been checked for accessibility.
+
+## Clients and catalog
+
+Save clients and line items from any quote, or enter them under **Library**. Picking an entry copies
+it into the quote, so later changes in the library never touch existing quotes. A catalog item has one
+currency. In a quote with another currency it is added without a price or cost; nothing is converted.
+Catalog costs are as private as those in quotes and disappear with **Hide margin**.
 
 ## Quotes, revisions and backups
 
@@ -132,8 +182,23 @@ exported PDF is made by the browser and has not been checked for accessibility.
   validated and previewed first, and saved completely or not at all. Conflicting quotes are skipped
   unless you choose to copy or replace them.
 
+**Comparing revisions** lists added, removed and changed lines, payments and milestones, texts, and the
+difference of every total. Lines are matched by identity, so a renamed line counts as changed, not as
+removed and added. The comparison is made from the client's view of the quote and never contains costs,
+so the page can be shown to a client.
+
+**The overview** counts every quote once, by its latest revision that is not a draft. Amounts exclude VAT
+and are added up per currency, never converted. The acceptance rate is approved ÷ (approved + rejected).
+The profit of approved quotes disappears with **Hide margin**.
+
 Quotes live in the IndexedDB of one browser profile. Clearing site data deletes them, so keep
 backups.
+
+**Upgrading from 1.x:** quotes and backups of version 1 open without changes. There is no way back:
+version 1 cannot open data or backups of version 2, so take a backup before you upgrade.
+
+**Hosting your own copy:** serve it over HTTPS (or `localhost`). On plain HTTP, browsers withhold functions
+that Kalem needs to create quotes and HTML files.
 
 ## Project structure
 
@@ -142,7 +207,9 @@ src/
   domain/    Pure TypeScript: data model, pricing, margin, schedule, revisions, templates, backups
   storage/   IndexedDB repository; every change is one transaction
   document/  The A4 document: content, page breaks, preview and print
-  features/  Workspace state and the screens: quotes, editor, profile, backup, settings
+  client-html/  The HTML file for clients and the script inside it
+  features/  Workspace state and the screens: quotes, editor, library, profile, backup, settings,
+             comparison, overview
   ui/        Shared components
   i18n/      Turkish and English messages; a missing key is a type error
   app/       Application shell
@@ -158,8 +225,10 @@ e2e/         Browser tests against the production build
 - [x] Editor with autosave, undo, sender profile and private margin panel
 - [x] A4 preview and PDF output
 - [x] Templates, accessibility checks, end-to-end tests
+- [x] Version 2: library, own templates, three designs, HTML file for clients, revision comparison,
+      overview
 
-Ideas for later: saving your own templates, electronic signatures, more than one document design.
+Ideas for later: electronic signatures.
 
 ## License
 

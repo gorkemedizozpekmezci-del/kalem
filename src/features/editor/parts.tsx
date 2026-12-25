@@ -1,14 +1,36 @@
-import type { ReactNode } from 'react';
+import { createContext, use, type ReactNode } from 'react';
 import type { Direction } from '../../domain/editing';
 import { MAX_LINE_AMOUNT, type Currency, type Discount } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { NumberField, SelectField } from '../../ui/fields';
 
-export function Panel({ title, children }: { title: string; children: ReactNode }) {
+/** Whether the form only shows a quote that can no longer be edited. */
+export const ReadOnlyContext = createContext(false);
+
+/** A disabled fieldset turns everything in it read-only; see `.editor-only` in index.css. */
+export function Editable({ children }: { children: ReactNode }) {
+  return (
+    <fieldset disabled={use(ReadOnlyContext)} className="min-w-0">
+      {children}
+    </fieldset>
+  );
+}
+
+interface PanelProps {
+  title: string;
+  /** Work in read-only quotes, too. */
+  actions?: ReactNode;
+  children: ReactNode;
+}
+
+export function Panel({ title, actions, children }: PanelProps) {
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
-      <h2 className="mb-4 text-base font-semibold">{title}</h2>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold">{title}</h2>
+        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      </div>
       {children}
     </section>
   );

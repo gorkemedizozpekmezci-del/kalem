@@ -17,23 +17,29 @@ export function QuoteList({ families, selectedNumber, today, onSelect }: QuoteLi
     <table className="w-full border-collapse text-sm">
       <thead>
         <tr className="border-b border-slate-200 text-left text-xs text-slate-600">
-          <th className="px-4 py-2.5 font-medium">{t('quotes.column.quote')}</th>
-          <th className="px-4 py-2.5 font-medium">{t('quotes.column.status')}</th>
+          <th className="px-3 py-2.5 font-medium sm:px-4">{t('quotes.column.quote')}</th>
+          <th className="hidden px-4 py-2.5 font-medium sm:table-cell">
+            {t('quotes.column.status')}
+          </th>
           <th className="hidden px-4 py-2.5 font-medium md:table-cell">
             {t('quotes.column.validUntil')}
           </th>
-          <th className="px-4 py-2.5 text-right font-medium">{t('quotes.column.payable')}</th>
+          <th className="px-3 py-2.5 text-right font-medium sm:px-4">
+            {t('quotes.column.payable')}
+          </th>
         </tr>
       </thead>
       <tbody>
         {families.map(({ number, current }) => {
           const isSelected = number === selectedNumber;
+          const badge = <StatusBadge status={current.status} expired={isExpired(current, today)} />;
           return (
             <tr
               key={number}
               className={`relative border-b border-slate-100 last:border-0 ${isSelected ? 'bg-sky-50' : 'hover:bg-slate-50'}`}
             >
-              <td className="px-4 py-3">
+              {/* Not `break-words`: in a table, that would still make room for the longest word. */}
+              <td className="px-3 py-3 wrap-anywhere sm:px-4">
                 {/* The button covers the whole row, so the row is one click target. */}
                 <button
                   type="button"
@@ -41,7 +47,7 @@ export function QuoteList({ families, selectedNumber, today, onSelect }: QuoteLi
                   onClick={() => {
                     onSelect(number);
                   }}
-                  className="block text-left font-medium break-words after:absolute after:inset-0"
+                  className="block text-left font-medium after:absolute after:inset-0"
                 >
                   {current.title || t('quotes.untitled')}
                 </button>
@@ -52,14 +58,14 @@ export function QuoteList({ families, selectedNumber, today, onSelect }: QuoteLi
                   {' · '}
                   {current.client.company || current.client.name || t('quotes.noClient')}
                 </span>
+                {/* Narrow screens have no room for a column of its own. */}
+                <span className="mt-1.5 block sm:hidden">{badge}</span>
               </td>
-              <td className="px-4 py-3">
-                <StatusBadge status={current.status} expired={isExpired(current, today)} />
-              </td>
+              <td className="hidden px-4 py-3 sm:table-cell">{badge}</td>
               <td className="hidden px-4 py-3 whitespace-nowrap text-slate-700 md:table-cell">
                 {formatDate(current.validUntil)}
               </td>
-              <td className="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">
+              <td className="px-3 py-3 text-right font-medium whitespace-nowrap tabular-nums sm:px-4">
                 {formatMoney(computePricing(current).payable, current.currency)}
               </td>
             </tr>

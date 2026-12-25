@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { importQuote } from './actions';
+import { download, importQuote } from './actions';
 import { longQuote } from './fixtures';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -85,15 +85,28 @@ test('edits survive a reload right after typing', async ({ page }) => {
   await expect(page.getByLabel('Quote title')).toHaveValue('Saved in time');
 });
 
+test('edits of a long quote survive a reload right after typing, every time', async ({ page }) => {
+  await importQuote(page, longQuote);
+  await page.goto(`/#/quote/${longQuote.id}`);
+  for (let i = 1; i <= 8; i++) {
+    await page.getByLabel('Quote title').fill(`Edit ${i}`);
+    await page.reload();
+    await expect(page.getByLabel('Quote title')).toHaveValue(`Edit ${i}`);
+  }
+});
+
 test('a backup brings back a deleted quote with its costs', async ({ page }) => {
   await importQuote(page, longQuote);
   const row = page.getByRole('row', { name: new RegExp(longQuote.title) });
 
   await button(page, 'Back up').click();
   await expect(page.getByRole('dialog')).toContainText('do not send');
-  const download = page.waitForEvent('download');
-  await button(page, 'Download file').click();
-  const backup = await readFile(await (await download).path());
+  await page.keyboard.press('Escape');
+  const file = await download(page, async () => {
+    await button(page, 'Back up').click();
+    await button(page, 'Download file').click();
+  });
+  const backup = await readFile(await file.path());
 
   await row.getByRole('button').click();
   await button(page, 'Delete quote').click();

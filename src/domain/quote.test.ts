@@ -33,10 +33,19 @@ describe('quoteSchema', () => {
 
   it.each<[string, Partial<Quote>]>([
     ['an impossible date', { issueDate: '2026-02-30' }],
-    ['a malformed accent color', { brand: { accentColor: 'red', logoDataUrl: null } }],
+    [
+      'a malformed accent color',
+      { brand: { accentColor: 'red', logoDataUrl: null, design: 'classic' } },
+    ],
     [
       'an SVG logo',
-      { brand: { accentColor: '#000000', logoDataUrl: 'data:image/svg+xml;base64,PHN2Zz4=' } },
+      {
+        brand: {
+          accentColor: '#000000',
+          logoDataUrl: 'data:image/svg+xml;base64,PHN2Zz4=',
+          design: 'classic',
+        },
+      },
     ],
     [
       'a payment stage tied to an unknown milestone',
