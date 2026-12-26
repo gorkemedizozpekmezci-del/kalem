@@ -9,6 +9,7 @@ import { Dialog } from '../../ui/Dialog';
 import { runAction, showNotice } from '../../ui/notice';
 import { compareHref, navigate, quoteHref } from '../../ui/route';
 import { ExportDialog } from '../backup/ExportDialog';
+import { FollowUpDialog } from '../follow-up/FollowUpDialog';
 import { SaveTemplateDialog } from '../library/TemplateDialogs';
 import { workspace } from '../workspace';
 import { SendDialog } from './SendDialog';
@@ -23,7 +24,7 @@ interface QuoteDetailProps {
 export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
   const { t, formatDate, formatMoney } = useI18n();
   const [dialog, setDialog] = useState<
-    'send' | 'delete' | 'discard' | 'export' | 'template' | null
+    'send' | 'delete' | 'discard' | 'export' | 'template' | 'follow-up' | null
   >(null);
   const { number, current, previous } = family;
   const displayNumber = formatQuoteNumber(current);
@@ -115,6 +116,16 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
             {status !== 'draft' && t(`detail.markAs.${status}`)}
           </Button>
         ))}
+        {current.status === 'sent' && (
+          <Button
+            icon="message"
+            onClick={() => {
+              setDialog('follow-up');
+            }}
+          >
+            {t('followUp.open')}
+          </Button>
+        )}
         {canRevise(family) && (
           <Button
             icon="revision"
@@ -216,6 +227,7 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
 
       {dialog === 'export' && <ExportDialog family={family} onClose={closeDialog} />}
       {dialog === 'template' && <SaveTemplateDialog quote={current} onClose={closeDialog} />}
+      {dialog === 'follow-up' && <FollowUpDialog quote={current} onClose={closeDialog} />}
       {dialog === 'send' && <SendDialog family={family} onClose={closeDialog} />}
       {dialog === 'discard' && (
         <Dialog

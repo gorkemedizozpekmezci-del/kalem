@@ -50,7 +50,7 @@ export function ClientFileDialog({ quote, onClose }: { quote: Quote; onClose: ()
       <p>{t('clientFile.body')}</p>
       {!hasOptions && <p className="mt-3 font-medium">{t('clientFile.noOptions')}</p>}
       <ul className="mt-3 list-disc space-y-1.5 pl-5">
-        <li>{t('clientFile.reply')}</li>
+        <li>{t(quote.status === 'draft' ? 'clientFile.reply.draft' : 'clientFile.reply')}</li>
         <li>{t('clientFile.email')}</li>
         <li>{t('clientFile.binding')}</li>
       </ul>

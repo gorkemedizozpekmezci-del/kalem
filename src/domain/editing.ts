@@ -112,6 +112,22 @@ export function updateItem(quote: Quote, id: string, patch: Partial<LineItem>): 
   };
 }
 
+/** Counts exactly these optional lines, as the client chose them. Included lines stay as they are. */
+export function chooseOptions(quote: Quote, chosenIds: readonly string[]): Quote {
+  const chosen = new Set(chosenIds);
+  return {
+    ...quote,
+    sections: quote.sections.map((section) => ({
+      ...section,
+      items: section.items.map((item) =>
+        item.inclusion === 'included'
+          ? item
+          : { ...item, inclusion: chosen.has(item.id) ? 'optional-selected' : 'optional' },
+      ),
+    })),
+  };
+}
+
 export function removeItem(quote: Quote, id: string): Quote {
   return {
     ...quote,

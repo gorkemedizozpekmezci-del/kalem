@@ -116,15 +116,15 @@ test('the overview counts, adds up and warns', async ({ page }) => {
   await expect(page.getByText('1 quote has a draft revision.')).toBeVisible();
   await expect(page.getByRole('row')).toHaveCount(3);
 
-  const expiring = group(page, 'Expiring soon');
-  await expect(expiring.getByRole('listitem')).toHaveCount(1);
-  await expect(expiring).toContainText('Last day tomorrow');
+  const due = group(page, 'Time to follow up');
+  await expect(due.getByRole('listitem')).toHaveCount(2);
+  await expect(due).toContainText('Expires tomorrow');
 
   await page.getByLabel('Year of issue').selectOption('2025');
   await expect(page.getByRole('heading', { name: 'Quotes: 1' })).toBeVisible();
   await expect(count(/^Acceptance rate \(1\/1\)/)).toHaveText('100%');
   // About today, whatever year is shown.
-  await expect(expiring.getByRole('listitem')).toHaveCount(1);
+  await expect(due.getByRole('listitem')).toHaveCount(2);
 
   const profit = page.getByText('Profit of approved quotes');
   await expect(profit).toBeVisible();
@@ -135,6 +135,7 @@ test('the overview counts, adds up and warns', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Quotes: 6' })).toBeVisible();
   await expect(profit).toBeHidden();
 
-  await expiring.getByRole('link').click();
+  // What expires first is at the top.
+  await due.getByRole('link').first().click();
   await expect(page.getByRole('heading', { level: 1 }).first()).toHaveText('TKL-2026-104');
 });

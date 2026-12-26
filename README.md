@@ -16,12 +16,16 @@ _Kalem_ is Turkish for both "pen" and "line item".
   withholding, delivery schedule, payment plan, signature block.
 - **Live A4 preview** that matches the PDF page by page, in three designs.
 - **An interactive HTML file for the client:** one file, no network needed, in which they choose optional
-  lines and see the new total.
+  lines and see the new total. A reply code brings their answer back into Kalem.
 - **Your margin, for your eyes only.** Internal costs never reach the client's document.
 - **Turkish and English,** separately for the interface and for each quote.
 - **A library of clients, catalog items and your own templates** to pick from, instead of typing them again.
 - **Revisions side by side,** to see what changed since the last offer.
-- **An overview** of open amounts, acceptance rate and quotes about to expire.
+- **An overview** of open amounts, acceptance rate and quotes to follow up on.
+- **A negotiation desk** that shows what a discount or a smaller scope leaves you, before you agree to it.
+- **Follow-ups:** ready-made messages in three tones, and a calendar file with the dates that matter.
+- **A presentation** for meetings: full screen, free of costs, with options you tick together.
+- **A project calendar** that shows which weeks a pending quote would share with approved projects.
 - **Statuses and backups,** all without an account.
 
 ![The first page of the same quote in the Classic, Minimal and Corporate design](docs/designs.png)
@@ -32,13 +36,17 @@ _One quote, three designs: Classic, Minimal and Corporate._
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | ![Quote list with statuses and the details of one quote](docs/list.png) | ![A sent quote in the Turkish interface with the margin hidden](docs/hidden-margin-tr.png) |
 
-| What changed since the last offer                                                             | Open amounts, acceptance rate and what expires soon                                                    |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| ![Two revisions of a quote with their totals and the lines that changed](docs/comparison.png) | ![The overview with counts, amounts per currency and the profit of approved quotes](docs/overview.png) |
+| What changed since the last offer                                                             | What to follow up on, and when projects overlap                                                      |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| ![Two revisions of a quote with their totals and the lines that changed](docs/comparison.png) | ![The overview with a quote to follow up on, the project calendar and the counts](docs/overview.png) |
 
 | Prices you use again and again                                         | The client chooses the optional lines                                                                                        |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | ![The catalog with units, prices and internal costs](docs/library.png) | <img src="docs/client-file.png" width="300" alt="The HTML file on a phone, with one optional line ticked and the new total"> |
+
+| What a discount or a smaller scope leaves you                                                             | Presenting a quote: options are ticked together, costs stay hidden                              |
+| --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| ![The negotiation desk with a discount, the profit left and lines to make optional](docs/negotiation.png) | ![The full-screen presentation with one option ticked and the new total](docs/presentation.png) |
 
 The people and companies in the pictures are invented.
 
@@ -155,14 +163,20 @@ For the right result, leave paper size (A4), margins and scale in the print dial
 
 ## HTML file for the client
 
-"Export / Share", then "Download interactive HTML" in the editor downloads the quote as a single file that opens in the browser (tested in Chrome and Edge), also
-without a network. The client ticks optional lines and sees the new total, VAT, withholding and payment
-plan at once.
+"Export / Share", then "Download interactive HTML" in the editor downloads the quote as a single file that
+opens in the browser (tested in Chrome and Edge), also without a network. The client ticks optional lines
+and sees the new total, VAT, withholding and payment plan at once.
 
 - **The same calculation.** The file contains the calculation code of the app, not a copy of the rules.
   Tests compare both for random quotes and choices.
-- **Nothing is sent.** The client copies a summary of the choice and sends it to you; you then update the
-  quote yourself.
+- **Nothing is sent.** The client accepts or asks for changes, then copies a text that ends in a reply code
+  and sends it to you. Paste the whole message under "Read reply": a quote accepted as sent is marked as
+  approved, anything else opens as a draft of the next revision for you to check. You see what will
+  change before anything is saved.
+- **The code is not trusted.** It names the quote by a fingerprint of its content and lists the chosen
+  lines, nothing else; all amounts come from your own copy. Codes that are damaged, for an older revision or
+  for a quote that is not here are refused with the reason. A code does not prove who replied and does not
+  replace a signature. Files of drafts, and files made before version 3, have no code.
 - **Closed by default.** A content security policy allows only the script and style of the file, by their
   hashes, and no connections. Without JavaScript the quote can still be read.
 - **Not the binding document.** Anyone can edit an HTML file, so send the PDF along with it. Some email
@@ -214,11 +228,42 @@ so the page can be shown to a client.
 and are added up per currency, never converted. The acceptance rate is approved ÷ (approved + rejected).
 The profit of approved quotes disappears with **Hide costs**.
 
+**The negotiation desk** opens from "Summary & Margin" in a draft, or from a quote that was sent or rejected.
+Move the discount or enter the amount the client wants, and see the new totals, profit and margin next to
+your red line: the lowest margin you accept, 20% unless you change it. Instead of a discount, it suggests up
+to three included lines to make optional, with the profit each suggestion leaves. The suggestions compare
+amounts only; whether the work makes sense without a line is for you to judge. Where costs are missing, the
+desk says "at most" instead of giving a break-even point. Applying something is one undo step in a draft, and
+opens a new revision otherwise. While costs are hidden, the desk is not there.
+
+**The presentation** opens from "Export / Share". It is drawn from the client's view of the quote, in the
+quote's language, and adds up totals with the same code as the HTML file. Opening it also turns on **Hide
+costs**, which stays on afterwards, in case your screen is still shared. A choice is kept only when you apply
+it: as one undo step in a draft, or as a new revision of a locked quote. An older revision can only be shown.
+
+**The project calendar** in the overview has approved projects as solid bars and pending ones as dashed bars.
+Choose a pending quote to see the weeks in which it has days in common with approved projects. It compares
+dates only and knows nothing about workload. Quotes without a start date or milestones are listed below it.
+
+**Following up:** a sent quote is pointed out in the list and the overview once it has waited 3 days for a
+reply or expires within 3 days, unless you have started a new revision of it. This is derived from its
+dates; Kalem does not record whether you wrote. The message is in the language of the quote, and you copy
+it or open it in your email app. Kalem sends nothing itself.
+
+**The calendar file** (`.ics`) can hold the follow-up day, the last valid day and the payment days as
+all-day events. Amounts are left out unless you ask for them. Payments whose date is not known yet are
+named and left out. Events keep their identity across revisions, so calendars that support this update them
+on a second import instead of adding them twice. Some calendars ignore the reminder in the file and use
+their own.
+
 Quotes live in the IndexedDB of one browser profile. Clearing site data deletes them, so keep
 backups.
 
 **Upgrading from 1.x:** quotes and backups of version 1 open without changes. There is no way back:
-version 1 cannot open data or backups of version 2, so take a backup before you upgrade.
+version 1 cannot open data or backups of later versions, so take a backup before you upgrade.
+
+**Upgrading from 2.x:** there is nothing to do. Version 3 stores data the same way, so version 2.1 can still
+open its data and backups.
 
 **Hosting your own copy:** serve it over HTTPS (or `localhost`). On plain HTTP, browsers withhold functions
 that Kalem needs to create quotes and HTML files.
@@ -232,7 +277,7 @@ src/
   document/  The A4 document: content, page breaks, preview and print
   client-html/  The HTML file for clients and the script inside it
   features/  Workspace state and the screens: quotes, editor, library, profile, backup, settings,
-             comparison, overview
+             comparison, overview, follow-up, negotiation, presentation
   ui/        Shared components
   i18n/      Turkish and English messages; a missing key is a type error
   app/       Application shell
@@ -251,6 +296,8 @@ e2e/         Browser tests against the production build
 - [x] Version 2: library, own templates, three designs, HTML file for clients, revision comparison,
       overview
 - [x] Version 2.1: new look, sample data, compact lines, map of the quote, style bar, clearer guidance
+- [x] Version 3: reply codes, follow-ups with a calendar file, negotiation desk, presentation, project
+      calendar
 
 Ideas for later: electronic signatures.
 

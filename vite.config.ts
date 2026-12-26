@@ -61,6 +61,7 @@ export default defineConfig({
         'src/client-html/{choice,file,html}.ts',
         'src/features/workspace/store.ts',
         'src/features/editor/session.ts',
+        'src/features/follow-up/message.ts',
       ],
       exclude: ['src/**/*.test.ts', 'src/domain/testing/**'],
       thresholds: { statements: 95, branches: 95, functions: 95, lines: 95 },

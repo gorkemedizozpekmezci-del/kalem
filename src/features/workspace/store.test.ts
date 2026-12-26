@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWorkspaceBackup } from '../../domain/backup';
 import { groupFamilies } from '../../domain/lifecycle';
+import type { Quote } from '../../domain/quote';
 import { EMPTY_PARTY } from '../../domain/profile';
+import type { MatchedReply } from '../../domain/reply';
 import { toTemplate } from '../../domain/saved-template';
 import {
   buildCatalogItem,
@@ -100,6 +102,36 @@ describe('workspace store', () => {
     expect(numbers()).toEqual([]);
     await workspace.create('tr');
     expect(numbers()).toEqual(['TKL-2026-001']);
+  });
+
+  it('applies the reply of a client once, to the quote it is for', async () => {
+    const { id, number } = await createSendable();
+    await workspace.setStatus(number, 'sent');
+    const reply: MatchedReply = {
+      quoteId: id,
+      decision: 'accept',
+      chosenIds: [],
+      isSameChoice: true,
+    };
+    await expect(workspace.applyReply({ ...reply, quoteId: 'gone' })).rejects.toThrow('any more');
+    await expect(workspace.applyReply(reply)).resolves.toMatchObject({ id, status: 'approved' });
+    await expect(workspace.applyReply(reply)).rejects.toThrow('no longer be applied');
+    const draft = await workspace.applyReply({ ...reply, decision: 'change' });
+    expect(draft).toMatchObject({ number, revision: 2, status: 'draft' });
+    expect(repository.saved().quotes).toHaveLength(2);
+  });
+
+  it('opens a revision with what was agreed, but only of the quote it was about', async () => {
+    const { id, number } = await createSendable();
+    const discount = { kind: 'percent', rateBps: 1_000 } as const;
+    const agree = (quote: Quote) => ({ ...quote, discount });
+    await expect(workspace.reviseWith(id, agree)).rejects.toThrow('draft');
+    const sent = await workspace.setStatus(number, 'sent');
+    const revision = await workspace.reviseWith(id, agree);
+    expect(revision).toMatchObject({ number, revision: 2, status: 'draft', discount });
+    expect(repository.saved().quotes).toContainEqual(sent);
+    await expect(workspace.reviseWith(id, agree)).rejects.toThrow('changed');
+    await expect(workspace.reviseWith('gone', agree)).rejects.toThrow('changed');
   });
 
   it('walks a quote through sending, revising and discarding the revision', async () => {

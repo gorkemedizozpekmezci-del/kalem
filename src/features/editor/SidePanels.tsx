@@ -63,8 +63,15 @@ export function TotalsPanel({ quote, pricing }: { quote: Quote; pricing: Pricing
   );
 }
 
+interface MarginPanelProps {
+  quote: Quote;
+  margin: MarginAnalysis;
+  /** What can be done about it. */
+  children?: ReactNode;
+}
+
 /** INTERNAL. Deliberately looks nothing like the parts of the page a client will see. */
-export function MarginPanel({ quote, margin }: { quote: Quote; margin: MarginAnalysis }) {
+export function MarginPanel({ quote, margin, children }: MarginPanelProps) {
   const { t, formatMoney, formatRate } = useI18n();
   const money = (amount: number) => formatMoney(amount, quote.currency);
   const titles = new Map(
@@ -103,6 +110,7 @@ export function MarginPanel({ quote, margin }: { quote: Quote; margin: MarginAna
           </ul>
         </div>
       )}
+      {children && <div className="mt-3">{children}</div>}
     </section>
   );
 }

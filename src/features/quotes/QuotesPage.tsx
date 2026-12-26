@@ -3,16 +3,18 @@ import { create } from 'zustand';
 import { toLocalIsoDate } from '../../domain/dates';
 import { groupFamilies, isExpired, type QuoteFamily } from '../../domain/lifecycle';
 import { formatQuoteNumber } from '../../domain/numbering';
-import { statusSchema, type QuoteStatus } from '../../domain/quote';
+import { statusSchema, type Quote, type QuoteStatus } from '../../domain/quote';
 import { foldForSearch } from '../../domain/search';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { runAction, showNotice } from '../../ui/notice';
 import { navigate, quoteHref } from '../../ui/route';
+import { FollowUpDialog } from '../follow-up/FollowUpDialog';
 import { useWorkspace, workspace } from '../workspace';
 import { NewQuoteDialog, type QuoteStart } from './NewQuoteDialog';
 import { QuoteDetail } from './QuoteDetail';
 import { QuoteList } from './QuoteList';
+import { ReplyDialog } from './ReplyDialog';
 import { Welcome } from './Welcome';
 
 type Filter = 'all' | QuoteStatus | 'expired';
@@ -35,6 +37,8 @@ function matchesFilter({ current }: QuoteFamily, filter: Filter, today: string):
 export function QuotesPage({ onImport }: { onImport: () => void }) {
   const { t } = useI18n();
   const [isCreating, setIsCreating] = useState(false);
+  const [isReading, setIsReading] = useState(false);
+  const [asking, setAsking] = useState<Quote | null>(null);
   const quotes = useWorkspace((state) => state.quotes);
   const families = useMemo(() => groupFamilies(quotes), [quotes]);
   const { filter, search, selectedNumber } = useListView();
@@ -96,9 +100,22 @@ export function QuotesPage({ onImport }: { onImport: () => void }) {
           <h1 tabIndex={-1} className="text-2xl font-semibold">
             {t('quotes.title')}
           </h1>
-          <Button icon="plus" variant="main" onClick={openNewQuote}>
-            {t('quotes.new')}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {quotes.some(({ status }) => status !== 'draft') && (
+              <Button
+                icon="reply"
+                title={t('reply.open.hint')}
+                onClick={() => {
+                  setIsReading(true);
+                }}
+              >
+                {t('reply.open')}
+              </Button>
+            )}
+            <Button icon="plus" variant="main" onClick={openNewQuote}>
+              {t('quotes.new')}
+            </Button>
+          </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <input
@@ -134,6 +151,7 @@ export function QuotesPage({ onImport }: { onImport: () => void }) {
               selectedNumber={selectedNumber}
               today={today}
               onSelect={select}
+              onFollowUp={setAsking}
             />
           ) : (
             <p className="px-4 py-10 text-center text-sm text-stone-700">{t('quotes.noMatch')}</p>
@@ -149,6 +167,25 @@ export function QuotesPage({ onImport }: { onImport: () => void }) {
         </p>
       )}
       {newQuoteDialog}
+      {asking && (
+        <FollowUpDialog
+          quote={asking}
+          onClose={() => {
+            setAsking(null);
+          }}
+        />
+      )}
+      {isReading && (
+        <ReplyDialog
+          onClose={() => {
+            setIsReading(false);
+          }}
+          onApplied={(quote) => {
+            useListView.setState({ filter: 'all', search: '', selectedNumber: quote.number });
+            if (quote.status === 'draft') navigate(quoteHref(quote.id));
+          }}
+        />
+      )}
     </div>
   );
 }

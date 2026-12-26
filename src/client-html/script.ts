@@ -6,6 +6,7 @@ const find = (selector: string) => document.querySelector<HTMLElement>(selector)
 const data = JSON.parse(find('#quote')?.textContent ?? '') as FileData;
 const { formatMoney } = createFormat(data.language);
 const boxes = [...document.querySelectorAll<HTMLInputElement>('[data-option]')];
+const decisions = [...document.querySelectorAll<HTMLInputElement>('[data-decision]')];
 const summary = document.querySelector<HTMLTextAreaElement>('[data-summary]');
 const copyStatus = find('[data-copy-status]');
 
@@ -13,6 +14,11 @@ function element(tag: string, ...children: (Node | string)[]) {
   const created = document.createElement(tag);
   created.append(...children);
   return created;
+}
+
+function decision() {
+  const value = decisions.find((radio) => radio.checked)?.value;
+  return value === 'accept' || value === 'change' ? value : null;
 }
 
 function update() {
@@ -30,7 +36,7 @@ function update() {
   });
   const payable = find('[data-payable]');
   if (payable) payable.textContent = formatMoney(outcome.payable, data.currency);
-  if (summary) summary.value = summaryText(data, chosen);
+  if (summary) summary.value = summaryText(data, chosen, decision());
   if (copyStatus) copyStatus.textContent = '';
 }
 
@@ -52,12 +58,12 @@ async function copy(field: HTMLTextAreaElement): Promise<boolean> {
   }
 }
 
-for (const box of boxes) {
-  box.disabled = false;
-  box.addEventListener('change', update);
+for (const control of [...boxes, ...decisions]) {
+  control.disabled = false;
+  control.addEventListener('change', update);
 }
 for (const control of document.querySelectorAll<HTMLElement>(
-  '[data-print], [data-copy], [data-bar]',
+  '[data-print], [data-copy], [data-bar], [data-answer]',
 )) {
   control.hidden = false;
 }
@@ -67,11 +73,16 @@ find('[data-print]')?.addEventListener('click', () => {
   window.print();
 });
 find('[data-copy]')?.addEventListener('click', () => {
-  if (!summary) return;
+  if (!summary || !copyStatus) return;
+  // Without a decision the text would have no code, which nobody would notice before it is sent.
+  if (decisions[0] && decision() === null) {
+    copyStatus.textContent = data.labels['file.reply.missing'];
+    decisions[0].focus();
+    return;
+  }
   void copy(summary).then((isCopied) => {
-    if (copyStatus) {
-      copyStatus.textContent = data.labels[isCopied ? 'file.copied' : 'file.copyFailed'];
-    }
+    const done = decisions[0] ? 'file.reply.copied' : 'file.copied';
+    copyStatus.textContent = data.labels[isCopied ? done : 'file.copyFailed'];
   });
 });
 // Browsers may bring back earlier check marks, also when returning to the page.

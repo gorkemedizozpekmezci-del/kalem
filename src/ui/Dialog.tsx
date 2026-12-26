@@ -10,10 +10,9 @@ interface DialogProps {
   actions: ReactNode;
 }
 
-/** A modal on the native `<dialog>`, which brings the focus trap and focus restoration along. */
-export function Dialog({ title, size = 'normal', onClose, children, actions }: DialogProps) {
+/** The native `<dialog>` as a modal, which brings the focus trap and focus restoration along. */
+export function useModal(onClose: () => void) {
   const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
   // The page behind is out of reach, and so is its notice bar.
   const notice = useNotice((state) => state.notice);
   const [earlierNotice] = useState(notice);
@@ -27,14 +26,33 @@ export function Dialog({ title, size = 'normal', onClose, children, actions }: D
     };
   }, []);
 
+  const props = {
+    ref,
+    onClose: () => {
+      // Also fires late for the close() in the effect cleanup, when it is open again.
+      if (!ref.current?.open) onClose();
+    },
+  };
+  return { props, failure };
+}
+
+export function DialogFailure({ text }: { text: string | null }) {
+  return (
+    text !== null && (
+      <p role="alert" className="mx-6 mb-3 rounded-md bg-red-50 px-3 py-2.5 text-sm text-red-900">
+        {text}
+      </p>
+    )
+  );
+}
+
+export function Dialog({ title, size = 'normal', onClose, children, actions }: DialogProps) {
+  const { props, failure } = useModal(onClose);
+  const titleId = useId();
   return (
     <dialog
-      ref={ref}
+      {...props}
       aria-labelledby={titleId}
-      onClose={() => {
-        // Also fires late for the close() in the effect cleanup, when it is open again.
-        if (!ref.current?.open) onClose();
-      }}
       className={`m-auto ${size === 'wide' ? 'w-[min(48rem,calc(100vw-2rem))]' : 'w-[min(36rem,calc(100vw-2rem))]'} rounded-lg bg-white p-0 text-left text-stone-900 shadow-xl backdrop:bg-stone-900/40`}
     >
       <div className="flex max-h-[calc(100dvh-4rem)] flex-col">
@@ -44,14 +62,7 @@ export function Dialog({ title, size = 'normal', onClose, children, actions }: D
         <div className="min-h-0 overflow-y-auto px-6 py-4 text-sm leading-relaxed text-stone-700">
           {children}
         </div>
-        {failure !== null && (
-          <p
-            role="alert"
-            className="mx-6 mb-3 rounded-md bg-red-50 px-3 py-2.5 text-sm text-red-900"
-          >
-            {failure}
-          </p>
-        )}
+        <DialogFailure text={failure} />
         <div className="flex flex-wrap justify-end gap-2 border-t border-stone-200 px-6 py-3">
           {actions}
         </div>

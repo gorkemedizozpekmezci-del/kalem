@@ -3,15 +3,11 @@
  * the draft stage: a new draft does not undo what was sent or approved. Amounts exclude VAT and are
  * never added up across currencies.
  */
-import { addCalendarDays, daysBetween } from './dates';
 import { groupFamilies, isExpired, type QuoteFamily } from './lifecycle';
 import { computeMargin, toProfit, type Profit } from './margin';
 import { sum } from './money';
 import { computePricing } from './pricing';
 import type { Currency, Quote } from './quote';
-
-/** Counted from today; the last day counts as well. */
-export const EXPIRING_WITHIN_DAYS = 7;
 
 export type Outcome = 'draft' | 'pending' | 'expired' | 'approved' | 'rejected';
 
@@ -40,7 +36,7 @@ export interface CurrencyProfit extends Profit {
 }
 
 /** The revision that a quote counts by. */
-function countedRevision({ current, previous }: QuoteFamily): Quote {
+export function countedRevision({ current, previous }: QuoteFamily): Quote {
   return [current, ...previous].find((quote) => quote.status !== 'draft') ?? current;
 }
 
@@ -61,7 +57,7 @@ export function periodsOf(quotes: readonly Quote[]): string[] {
   return [...new Set(years)].sort().reverse();
 }
 
-function outcomeOf(quote: Quote, today: string): Outcome {
+export function outcomeOf(quote: Quote, today: string): Outcome {
   if (quote.status !== 'sent') return quote.status;
   return isExpired(quote, today) ? 'expired' : 'pending';
 }
@@ -114,19 +110,6 @@ export function computeOverview(
       approved: total(approved, currency),
     })),
   };
-}
-
-/** Pending quotes about to expire, most urgent first. In all periods: they need attention now. */
-export function expiringSoon(
-  quotes: readonly Quote[],
-  today: string,
-): { quote: Quote; daysLeft: number }[] {
-  const end = addCalendarDays(today, EXPIRING_WITHIN_DAYS);
-  return countedQuotes(quotes, null)
-    .map(({ quote }) => quote)
-    .filter((quote) => outcomeOf(quote, today) === 'pending' && quote.validUntil <= end)
-    .map((quote) => ({ quote, daysLeft: daysBetween(today, quote.validUntil) }))
-    .sort((a, b) => a.daysLeft - b.daysLeft || a.quote.number.localeCompare(b.quote.number));
 }
 
 /**

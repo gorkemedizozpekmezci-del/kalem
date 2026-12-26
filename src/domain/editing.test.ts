@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chooseOptions,
   addCatalogItem,
   addItem,
   addMilestone,
@@ -229,5 +230,23 @@ describe('applyProfile', () => {
   ])('recognizes which parts are filled in (%#)', (profile, expected) => {
     const filled = Object.entries(filledParts(profile)).filter(([, isFilled]) => isFilled);
     expect(filled.map(([part]) => part)).toEqual(expected);
+  });
+});
+
+describe('chooseOptions', () => {
+  it('counts exactly the chosen options and never touches included lines', () => {
+    const quote = buildQuote({
+      sections: [
+        buildSection([
+          buildItem({ id: 'a' }),
+          buildItem({ id: 'b', inclusion: 'optional' }),
+          buildItem({ id: 'c', inclusion: 'optional-selected' }),
+        ]),
+      ],
+    });
+    const inclusions = chooseOptions(quote, ['a', 'b', 'gone']).sections[0]?.items.map(
+      ({ inclusion }) => inclusion,
+    );
+    expect(inclusions).toEqual(['included', 'optional-selected', 'optional']);
   });
 });

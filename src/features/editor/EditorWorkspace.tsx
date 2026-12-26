@@ -24,6 +24,8 @@ interface EditorWorkspaceProps {
   topBar: ReactNode;
   /** Between the bars at the top and the quote. */
   banner?: ReactNode;
+  /** Shown below the margin, and hidden with it. */
+  desk?: ReactNode;
   /** Where to start on screens that only have room for one view. */
   initialView: 'edit' | 'preview';
   children: ReactNode;
@@ -35,6 +37,7 @@ export function EditorWorkspace({
   edit,
   topBar,
   banner,
+  desk,
   initialView,
   children,
 }: EditorWorkspaceProps) {
@@ -128,7 +131,7 @@ export function EditorWorkspace({
                 </section>
               )
             ) : (
-              <Summary quote={quote} isMarginHidden={isMarginHidden} />
+              <Summary quote={quote} isMarginHidden={isMarginHidden} desk={desk} />
             )}
           </div>
         )}
@@ -137,12 +140,22 @@ export function EditorWorkspace({
   );
 }
 
-function Summary({ quote, isMarginHidden }: { quote: Quote; isMarginHidden: boolean }) {
+interface SummaryProps {
+  quote: Quote;
+  isMarginHidden: boolean;
+  desk: ReactNode;
+}
+
+function Summary({ quote, isMarginHidden, desk }: SummaryProps) {
   const pricing = computePricing(quote);
   return (
     <aside className="grid max-w-md gap-5">
       <TotalsPanel quote={quote} pricing={pricing} />
-      {!isMarginHidden && <MarginPanel quote={quote} margin={computeMargin(quote, pricing)} />}
+      {!isMarginHidden && (
+        <MarginPanel quote={quote} margin={computeMargin(quote, pricing)}>
+          {desk}
+        </MarginPanel>
+      )}
     </aside>
   );
 }

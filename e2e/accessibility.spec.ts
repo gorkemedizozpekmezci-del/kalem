@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
   chooseBackup,
@@ -9,6 +8,9 @@ import {
   openOutput,
 } from './actions';
 import { compactQuote, extremeQuote, longQuote, shortQuote } from './fixtures';
+import { scan } from './scan';
+import { toClientQuote } from '../src/domain/client-quote';
+import { encodeReply, fingerprintOf } from '../src/domain/reply-code';
 import type { Quote } from '../src/domain/quote';
 
 /** Two revisions in which everything differs, once with ordinary and once with extreme content. */
@@ -18,13 +20,11 @@ const revisionsOf = (before: Quote, after: Quote): Quote[] => [
 ];
 
 const OPEN_PANEL = 'div:has(> [aria-expanded="true"])';
-const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 /** `within` limits the scan, for a panel that covers a part of the page. */
 async function expectAccessible(page: Page, state: string, within = 'html') {
-  const { violations } = await new AxeBuilder({ page })
+  const { violations } = await scan(page)
     .include(within)
-    .withTags(WCAG_AA)
     // Faint by design. The status is also shown as text in the top bar.
     .exclude('.doc-draft')
     // Invisible copies of the preview, hidden from assistive technology.
@@ -40,7 +40,7 @@ async function expectAccessible(page: Page, state: string, within = 'html') {
 
 test('the scan does find faults', async ({ page }) => {
   await page.setContent('<main><h1>Page</h1><p style="color:#ccc">Faint</p><input /></main>');
-  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze();
+  const { violations } = await scan(page).analyze();
   expect(violations.map(({ id }) => id)).toEqual(
     expect.arrayContaining(['color-contrast', 'label']),
   );
@@ -276,6 +276,145 @@ for (const [device, viewport] of [
         }
         await page.goto('/#/');
       }
+    });
+
+    test('following up meets WCAG 2.2 AA and does not scroll sideways', async ({ page }) => {
+      const waiting: Partial<Quote> = {
+        status: 'sent',
+        sentAt: '2026-01-05T09:00:00.000Z',
+        validUntil: '2099-01-01',
+      };
+      await importWorkspace(page, [
+        { ...extremeQuote, ...waiting, number: 'TKL-2026-008' },
+        { ...compactQuote, ...waiting },
+      ]);
+      const expectNoOverflow = async () => {
+        const overflow = await page
+          .locator('html, dialog, dialog .overflow-y-auto')
+          .evaluateAll((parts) => parts.map((part) => part.scrollWidth - part.clientWidth));
+        expect(Math.max(...overflow)).toBeLessThanOrEqual(0);
+      };
+      await expectAccessible(page, 'list with quotes to follow up');
+      await expectNoOverflow();
+      await page.goto('/#/overview');
+      await expect(page.getByRole('heading', { name: 'Time to follow up' })).toBeVisible();
+      await expectAccessible(page, 'overview with quotes to follow up');
+      await expectNoOverflow();
+      for (const index of [0, 1]) {
+        await page
+          .getByRole('button', { name: /^Follow up: / })
+          .nth(index)
+          .click();
+        await expectAccessible(page, 'follow-up message');
+        await expectNoOverflow();
+        await button(page, 'Add a reminder to your calendar').click();
+        const payments = page.getByLabel('Payment days');
+        await expect(page.getByLabel('Follow-up day')).toBeVisible();
+        if (await payments.isVisible()) await payments.check();
+        await expectAccessible(page, 'calendar dates');
+        await expectNoOverflow();
+        await page.keyboard.press('Escape');
+      }
+    });
+
+    test('the negotiation desk meets WCAG 2.2 AA and does not scroll sideways', async ({
+      page,
+    }) => {
+      const costly = extremeQuote.sections.map((section) => ({
+        ...section,
+        items: section.items.map((item) => ({ ...item, unitCost: Math.floor(item.unitPrice / 2) })),
+      }));
+      await importWorkspace(page, [
+        { ...extremeQuote, number: 'TKL-2026-008', status: 'sent', sections: costly },
+        compactQuote,
+      ]);
+      for (const id of [extremeQuote.id, compactQuote.id]) {
+        await page.goto(`/#/quote/${id}`);
+        if (id === compactQuote.id) await button(page, 'Summary & Margin').click();
+        await button(page, 'Negotiation desk').click();
+        await page.getByRole('dialog').getByLabel('Discount (%)').fill('30');
+        await expect(page.getByRole('button', { name: /^Make optional/ }).first()).toBeVisible();
+        for (const mode of ['Discount', 'Target amount']) {
+          await button(page, mode).click();
+          await expectAccessible(page, `negotiation desk: ${mode}`);
+          const overflow = await page
+            .locator('dialog, dialog .overflow-y-auto')
+            .evaluateAll((parts) => parts.map((part) => part.scrollWidth - part.clientWidth));
+          expect(Math.max(...overflow)).toBeLessThanOrEqual(0);
+        }
+        await page.keyboard.press('Escape');
+      }
+    });
+
+    test('the presentation meets WCAG 2.2 AA and does not scroll sideways', async ({ page }) => {
+      await importWorkspace(page, [{ ...extremeQuote, number: 'TKL-2026-008' }, compactQuote]);
+      for (const { id } of [extremeQuote, compactQuote]) {
+        await page.goto(`/#/quote/${id}`);
+        await chooseOutput(page, 'Presentation');
+        const dialog = page.getByRole('dialog').first();
+        await expect(dialog).toBeVisible();
+        const options = dialog.getByRole('checkbox');
+        if ((await options.count()) > 0) await options.first().click();
+        await expectAccessible(page, 'presentation');
+        const overflow = await page
+          .locator('dialog, dialog .overflow-y-auto')
+          .evaluateAll((parts) => parts.map((part) => part.scrollWidth - part.clientWidth));
+        expect(Math.max(...overflow)).toBeLessThanOrEqual(0);
+        await button(page, 'Close presentation').click();
+        const close = button(page, 'Close without applying');
+        if (await close.isVisible()) {
+          await expectAccessible(page, 'leaving the presentation');
+          await close.click();
+        }
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+      }
+    });
+
+    test('the project calendar meets WCAG 2.2 AA and does not scroll sideways', async ({
+      page,
+    }) => {
+      const schedule = { ...compactQuote.schedule, startDate: '2098-03-03' };
+      const dated = { validUntil: '2098-12-31', sentAt: '2026-01-05T09:00:00.000Z', schedule };
+      await importWorkspace(page, [
+        { ...extremeQuote, ...dated, number: 'TKL-2026-008', status: 'sent' },
+        { ...compactQuote, ...dated, status: 'approved' },
+        { ...shortQuote, id: 'undated', status: 'approved' },
+      ]);
+      await page.goto('/#/overview');
+      await page.locator('main button[aria-pressed="false"]').first().click();
+      await expect(page.getByText('Overlapping weeks')).toBeVisible();
+      await expectAccessible(page, 'project calendar');
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      ).toBeLessThanOrEqual(0);
+    });
+
+    test('reading a reply meets WCAG 2.2 AA and does not scroll sideways', async ({ page }) => {
+      const quote: Quote = { ...longQuote, status: 'sent', sentAt: longQuote.updatedAt };
+      const optional = quote.sections
+        .flatMap((section) => section.items)
+        .filter((item) => item.inclusion !== 'included');
+      const code = encodeReply({
+        decision: 'accept',
+        fingerprint: await fingerprintOf(toClientQuote(quote)),
+        chosen: optional.map((item) => item.inclusion === 'optional'),
+      });
+      await importQuote(page, quote);
+      await expectAccessible(page, 'list with a sent quote');
+      await button(page, 'Read reply').click();
+      await expect(button(page, 'Read it')).toBeDisabled();
+      await page.getByLabel('The client’s message').fill('Hello');
+      await button(page, 'Read it').click();
+      await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
+      await expectAccessible(page, 'reply without a code');
+      await page.getByLabel('The client’s message').fill(code);
+      await button(page, 'Read it').click();
+      await expect(page.getByText('The client accepts with other optional items.')).toBeVisible();
+      await expectAccessible(page, 'what a reply changes');
+      const overflow = await page
+        .locator('dialog, dialog .overflow-y-auto')
+        .evaluateAll((parts) => parts.map((part) => part.scrollWidth - part.clientWidth));
+      expect(Math.max(...overflow)).toBeLessThanOrEqual(0);
     });
 
     test('nothing scrolls sideways', async ({ page }) => {

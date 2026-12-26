@@ -7,6 +7,7 @@ const PATHS = {
   arrowUp: 'M12 19V5M6 11l6-6 6 6',
   back: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
   backup: 'M12 4v11m-5-5 5 5 5-5M4 20h16',
+  calendar: 'M4 6h16v14H4zM4 10.5h16M8 3.5V8m8-4.5V8',
   chart: 'M4 4v16h16M8.5 16v-4m4 4V8m4 8v-6',
   check: 'm5 12.5 4.5 4.5L19 7.5',
   chevronDown: 'm6 9.5 6 6 6-6',
@@ -24,12 +25,18 @@ const PATHS = {
   library: 'M5 4h13v16H6.5A1.5 1.5 0 0 1 5 18.5zM5 18.5A1.5 1.5 0 0 1 6.5 17H18M9 8h5',
   list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
   lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  // A screen with a play button.
+  present: 'M3 4.5h18v12H3zM8 20.5h8m-4-4v4M10.5 8v5l4-2.5z',
+  // A pair of scales.
+  negotiate: 'M12 4v16m-4 0h8M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z',
+  message: 'M4 5h16v11H11l-5 4v-4H4zM8 9h8m-8 3h5',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   pencil: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
   people:
     'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6',
   plus: 'M12 5v14M5 12h14',
   print: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z',
+  reply: 'M4 5h16v11H11l-5 4v-4H4zM8.5 10.5l2.5 2.5 4.5-4.5',
   revision: 'M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5',
   settings:
     'M4 7h9m4 0h3M4 17h3m4 0h9M15 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',

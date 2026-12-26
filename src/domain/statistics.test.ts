@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { statusSchema, type Quote } from './quote';
-import { computeApprovedProfit, computeOverview, expiringSoon, periodsOf } from './statistics';
+import { computeApprovedProfit, computeOverview, periodsOf } from './statistics';
 import { quoteArbitrary } from './testing/arbitraries';
 import { buildItem, buildQuote, buildSection } from './testing/builders';
 
@@ -146,25 +146,6 @@ describe('computeOverview', () => {
   it('contains no cost or profit', () => {
     const overview = computeOverview([quote({ status: 'approved' }, 100_00, 77_31)], all);
     expect(JSON.stringify(overview)).not.toMatch(/7731|2269|cost|profit|margin|revenue/i);
-  });
-});
-
-describe('expiringSoon', () => {
-  it('lists pending quotes of the next seven days, most urgent first', () => {
-    const quotes = [
-      quote({ title: 'week', validUntil: '2026-03-17' }),
-      quote({ title: 'later', validUntil: '2026-03-18' }),
-      quote({ title: 'today', validUntil: TODAY }),
-      quote({ title: 'over', validUntil: '2026-03-09' }),
-      quote({ title: 'approved', validUntil: TODAY, status: 'approved' }),
-      quote({ title: 'draft', validUntil: TODAY, status: 'draft' }),
-    ];
-    expect(expiringSoon(quotes, TODAY).map((entry) => [entry.quote.title, entry.daysLeft])).toEqual(
-      [
-        ['today', 0],
-        ['week', 7],
-      ],
-    );
   });
 });
 

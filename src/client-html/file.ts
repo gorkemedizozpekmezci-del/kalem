@@ -9,6 +9,7 @@ import clientScript from 'virtual:client-script';
 import type { ClientLine, ClientQuote } from '../domain/client-quote';
 import { sum } from '../domain/money';
 import { formatQuoteNumber } from '../domain/numbering';
+import { fingerprintOf } from '../domain/reply-code';
 import { readableAccent } from '../document/color';
 import { formatDue, formatPeriod, isFilled, partyLines } from '../document/text';
 import { createI18n, type I18n } from '../i18n';
@@ -23,7 +24,11 @@ import {
 import { html, safeJson, SafeHtml } from './html';
 import styles from './style.css?raw';
 
-export function toFileData(quote: ClientQuote, { t }: I18n): FileData {
+export function toFileData(
+  quote: ClientQuote,
+  { t }: I18n,
+  fingerprint: string | null = null,
+): FileData {
   const titles = new Map(optionsOf(quote).map(({ line }) => [line.id, line.title]));
   const title = (text: string) => (isFilled(text) ? text : t('doc.untitledItem'));
   return {
@@ -32,6 +37,7 @@ export function toFileData(quote: ClientQuote, { t }: I18n): FileData {
     number: formatQuoteNumber(quote),
     title: isFilled(quote.title) ? quote.title : t('doc.untitled'),
     isDraft: quote.isDraft,
+    fingerprint,
     lines: quote.basis.lines.map((line) => ({
       net: line.net,
       taxRateBps: line.taxRateBps,
@@ -50,7 +56,7 @@ export function toFileData(quote: ClientQuote, { t }: I18n): FileData {
 }
 
 /** Optional lines in document order, whether they are selected or not. */
-function optionsOf(quote: ClientQuote) {
+export function optionsOf(quote: ClientQuote) {
   const lines = new Map([
     ...quote.sections.flatMap((section) =>
       section.lines.map((line) => [line.id, { line, sectionTitle: section.title }] as const),
@@ -71,6 +77,7 @@ export function renderBody(quote: ClientQuote, data: FileData, i18n: I18n): Safe
   const { sender, client, brand, timeline } = quote;
   const senderName = sender.company || sender.name;
   const chosen = initialChoice(data);
+  const canReply = data.fingerprint !== null;
   const outcome = calculate(data, chosen);
   const rows = totalRows(data, outcome);
   const options = optionsOf(quote);
@@ -277,10 +284,33 @@ export function renderBody(quote: ClientQuote, data: FileData, i18n: I18n): Safe
       ${isFilled(quote.notes) && block(t('doc.notes'), html`${text(quote.notes, 'text')}`)}
       ${isFilled(quote.terms) && block(t('doc.terms'), html`${text(quote.terms, 'text')}`)}
       ${
-        options.length > 0 &&
+        (canReply || options.length > 0) &&
         html` <section class="reply">
-          <h2 id="summary-title">${t('file.summary')}</h2>
-          <p class="note" id="summary-note">${t('file.summary.note')}</p>
+          <h2 id="summary-title">${t(canReply ? 'file.reply' : 'file.summary')}</h2>
+          <p class="note" id="summary-note">
+            ${t(canReply ? 'file.reply.note' : 'file.summary.note')}
+          </p>
+          ${
+            canReply &&
+            html`<fieldset data-answer hidden>
+              <legend>${t('file.reply.question')}</legend>
+              ${(['accept', 'change'] as const).map(
+                (decision) =>
+                  html`<label>
+                    <input
+                      type="radio"
+                      name="decision"
+                      value="${decision}"
+                      data-decision
+                      autocomplete="off"
+                      disabled
+                    />
+                    <span>${t(`file.reply.${decision}`)}</span>
+                  </label>`,
+              )}
+              <p class="note">${t('file.reply.change.hint')}</p>
+            </fieldset>`
+          }
           <textarea
             readonly
             rows="12"
@@ -290,9 +320,12 @@ export function renderBody(quote: ClientQuote, data: FileData, i18n: I18n): Safe
           >
 ${summaryText(data, chosen)}</textarea>
           <div class="copy">
-            <button type="button" class="primary" data-copy hidden>${t('file.copy')}</button>
+            <button type="button" class="primary" data-copy hidden>
+              ${t(canReply ? 'file.reply.copy' : 'file.copy')}
+            </button>
             <p role="status" data-copy-status></p>
           </div>
+          ${canReply && html`<p class="note">${t('file.reply.signature')}</p>`}
         </section>`
       }
     </main>
@@ -323,7 +356,7 @@ const embed = (tag: 'script' | 'style', content: string, attributes = '') =>
 
 export async function createClientFile(quote: ClientQuote): Promise<string> {
   const i18n = createI18n(quote.language);
-  const data = toFileData(quote, i18n);
+  const data = toFileData(quote, i18n, quote.isDraft ? null : await fingerprintOf(quote));
   const script = unixLines(clientScript);
   const style = unixLines(`:root{--accent:${readableAccent(quote.brand.accentColor)}}\n${styles}`);
   // Both are ours, so this can only be a mistake in the build; it must not produce a broken file.

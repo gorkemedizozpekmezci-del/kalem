@@ -60,7 +60,7 @@ test('clearing samples keeps own quotes, and edited samples unless they are tick
 
 test('an edited sample can be cleared as well', async ({ page }) => {
   await explore(page);
-  await row(page, 'Mobile ordering app design').getByRole('button').click();
+  await button(page, 'Mobile ordering app design').click();
   await button(page, 'Mark as approved').click();
   await expect(row(page, 'Mobile ordering app design')).toContainText('Approved');
   await button(page, 'Clear sample data').click();

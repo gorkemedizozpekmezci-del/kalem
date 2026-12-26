@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -10,6 +9,7 @@ import type { Quote } from '../src/domain/quote';
 import { createI18n } from '../src/i18n';
 import { chooseOutput, download, importQuote } from './actions';
 import { compactQuote, longQuote, SECRET_COST, SECRET_PATTERN, shortQuote } from './fixtures';
+import { scan } from './scan';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
@@ -147,9 +147,10 @@ test('copies the summary, or selects it when the browser refuses', async ({ page
   const summary = page.locator('[data-summary]');
   const status = page.locator('[data-copy-status]');
 
+  await page.getByRole('radio', { name: 'Bu hâliyle kabul ediyorum' }).check();
   // The real thing, checked by pasting it.
-  await button(page, 'Özeti kopyala').click();
-  await expect(status).toHaveText('Özet kopyalandı.');
+  await button(page, 'Yanıtı kopyala').click();
+  await expect(status).toContainText('Yanıt kopyalandı.');
   await page.evaluate(() => {
     const field = document.createElement('textarea');
     field.id = 'paste';
@@ -171,7 +172,7 @@ test('copies the summary, or selects it when the browser refuses', async ({ page
         },
       });
     }, throws);
-    await button(page, 'Özeti kopyala').click();
+    await button(page, 'Yanıtı kopyala').click();
     await expect(status).toContainText('Kopyalanamadı');
     expect(
       await summary.evaluate((field: HTMLTextAreaElement) => [
@@ -195,6 +196,7 @@ test('can be read, but not changed, without JavaScript', async ({ page, browser 
   await expect(reader.getByText('Bu görünümde seçim yapılamıyor.')).toBeVisible();
   await expect(reader.getByRole('checkbox', { name: /SEO/ })).toBeDisabled();
   await expect(reader.getByRole('button')).toHaveCount(0);
+  await expect(reader.getByRole('radio')).toHaveCount(0);
   await expect(reader.locator('[data-bar]')).toBeHidden();
   await context.close();
 });
@@ -261,6 +263,8 @@ test('says that a draft is a draft, and that the PDF is binding', async ({ page 
   await openOffline(page, await exportFile(page, compactQuote));
   await expect(page.locator('.draft')).toContainText('TASLAK');
   await expect(page).toHaveTitle(/^TASLAK/);
+  // Its content may still change, so there is nothing to accept yet.
+  await expect(page.getByRole('radio')).toHaveCount(0);
 });
 
 for (const [device, viewport] of [
@@ -275,9 +279,7 @@ for (const [device, viewport] of [
       const path = await exportFile(page, quote);
       await page.setViewportSize(viewport);
       await openOffline(page, path);
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
-        .analyze();
+      const { violations } = await scan(page, ['best-practice']).analyze();
       expect(
         violations.map(({ id, nodes }) => [id, nodes[0]?.target, nodes[0]?.failureSummary]),
       ).toEqual([]);
