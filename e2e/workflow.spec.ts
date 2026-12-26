@@ -1,7 +1,8 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { chooseBackup, download, importQuote, openLines } from './actions';
 import { longQuote } from './fixtures';
+import { test } from './test';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 

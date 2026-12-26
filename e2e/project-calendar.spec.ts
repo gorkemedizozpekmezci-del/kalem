@@ -1,8 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { Quote } from '../src/domain/quote';
 import { buildMilestone } from '../src/domain/testing/builders';
 import { importWorkspace } from './actions';
 import { compactQuote } from './fixtures';
+import { test } from './test';
 
 const card = (page: Page) =>
   page.locator('section').filter({ has: page.getByRole('heading', { name: 'Project calendar' }) });

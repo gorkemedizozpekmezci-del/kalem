@@ -59,17 +59,20 @@ npm install
 npm run dev
 ```
 
-| Command                 | Purpose                                       |
-| ----------------------- | --------------------------------------------- |
-| `npm run dev`           | Development server                            |
-| `npm run build`         | Static production build in `dist/`            |
-| `npm test`              | Unit and property-based tests                 |
-| `npm run test:coverage` | Tests with the 95% domain coverage threshold  |
-| `npm run test:e2e`      | Browser tests; need Chrome and Edge installed |
-| `npm run typecheck`     | TypeScript, strict                            |
-| `npm run screenshots`   | Renews the pictures in `docs/`                |
-| `npm run lint`          | ESLint, including the layer boundaries below  |
-| `npm run format`        | Prettier                                      |
+| Command                 | Purpose                                      |
+| ----------------------- | -------------------------------------------- |
+| `npm run dev`           | Development server                           |
+| `npm run build`         | Static production build in `dist/`           |
+| `npm test`              | Unit and property-based tests                |
+| `npm run test:coverage` | Tests with the 95% domain coverage threshold |
+| `npm run test:e2e`      | Browser tests in four browsers, see below    |
+| `npm run typecheck`     | TypeScript, strict                           |
+| `npm run screenshots`   | Renews the pictures in `docs/`               |
+| `npm run lint`          | ESLint, including the layer boundaries below |
+| `npm run format`        | Prettier                                     |
+
+The browser tests use the installed Chrome and Edge, and Playwright's own Firefox and WebKit, the engine
+of Safari: `npx playwright install firefox webkit`. Add `-- --project=chrome` to run them in one browser.
 
 ## How totals are calculated
 
@@ -164,7 +167,7 @@ For the right result, leave paper size (A4), margins and scale in the print dial
 ## HTML file for the client
 
 "Export / Share", then "Download interactive HTML" in the editor downloads the quote as a single file that
-opens in the browser (tested in Chrome and Edge), also without a network. The client ticks optional lines
+opens in the browser (tested in Chrome, Edge, Firefox and WebKit), also without a network. The client ticks optional lines
 and sees the new total, VAT, withholding and payment plan at once.
 
 - **The same calculation.** The file contains the calculation code of the app, not a copy of the rules.
@@ -189,8 +192,14 @@ pages differ from the PDF.
 
 The target is WCAG 2.2 AA. Browser tests scan every screen and dialog with [axe](https://github.com/dequelabs/axe-core)
 on desktop and phone sizes, and take a quote from template to approval with the keyboard alone.
-Automated scans find only part of all problems; tests with screen readers are still missing. The
-exported PDF is made by the browser and has not been checked for accessibility.
+They run in Chrome, Edge, Firefox and WebKit, the engine of Safari.
+
+When Chrome or Edge saves the PDF with tags, it has a title, the language of the quote, headings, a text
+for the logo, and tables whose columns are named again on every page. A test reads this back from the
+finished file.
+
+Automated tests find only part of all problems. Not tested: screen readers, Safari itself, real phones,
+the PDFs that Firefox and Safari make, and conformance with PDF/UA.
 
 ## Clients and catalog
 
@@ -253,7 +262,8 @@ it or open it in your email app. Kalem sends nothing itself.
 **The calendar file** (`.ics`) can hold the follow-up day, the last valid day and the payment days as
 all-day events. Amounts are left out unless you ask for them. Payments whose date is not known yet are
 named and left out. Events keep their identity across revisions, so calendars that support this update them
-on a second import instead of adding them twice. Some calendars ignore the reminder in the file and use
+on a second import instead of adding them twice. The tests read the file back with an independent parser,
+[ical.js](https://github.com/kewisch/ical.js); importing it into real calendar apps is not tested. Some calendars ignore the reminder in the file and use
 their own.
 
 Quotes live in the IndexedDB of one browser profile. Clearing site data deletes them, so keep

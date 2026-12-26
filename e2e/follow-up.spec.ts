@@ -1,8 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import type { Quote } from '../src/domain/quote';
 import { chooseOutput, download, importWorkspace } from './actions';
 import { compactQuote, SECRET_PATTERN } from './fixtures';
+import { paste, test } from './test';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const dialog = (page: Page) => page.getByRole('dialog');
@@ -85,8 +86,7 @@ test('a message is chosen, changed, copied and handed to the email program', asy
 
   await button(page, 'Copy message').click();
   await expect(dialog(page).getByRole('status')).toHaveText('Message copied.');
-  await message.press('Control+A');
-  await message.press('Control+V');
+  await paste(message);
   await expect(message).toHaveValue('Kendi metnim');
 
   await message.fill('x'.repeat(3_000));

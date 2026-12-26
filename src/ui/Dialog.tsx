@@ -20,9 +20,17 @@ export function useModal(onClose: () => void) {
 
   useLayoutEffect(() => {
     const dialog = ref.current;
+    const opener = document.activeElement;
     dialog?.showModal();
     return () => {
       dialog?.close();
+      // Nothing outside of a full screen element can have the focus until it is closed as well.
+      if (document.fullscreenElement && opener instanceof HTMLElement) {
+        const returnFocus = () => {
+          if (document.activeElement === document.body) opener.focus({ preventScroll: true });
+        };
+        document.addEventListener('fullscreenchange', returnFocus, { once: true });
+      }
     };
   }, []);
 

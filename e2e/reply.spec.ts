@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,6 +8,7 @@ import type { Quote } from '../src/domain/quote';
 import { createI18n } from '../src/i18n';
 import { chooseOutput, download, importQuote, importWorkspace } from './actions';
 import { compactQuote, SECRET_PATTERN } from './fixtures';
+import { test } from './test';
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: true });

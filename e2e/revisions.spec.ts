@@ -1,7 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { Quote } from '../src/domain/quote';
 import { importQuote, importWorkspace, openLines } from './actions';
 import { compactQuote, SECRET_PATTERN } from './fixtures';
+import { test } from './test';
 
 const TODAY = '2026-03-10';
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
