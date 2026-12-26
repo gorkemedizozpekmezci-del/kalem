@@ -86,11 +86,24 @@ function Header({ quote, i18n }: { quote: ClientQuote; i18n: I18n }) {
   );
 }
 
+const ITEM_COLUMNS = 5;
+
+/** A row of the items table with a single cell, for what stands between the lines. */
+export function WideCell({ children }: { children: ReactNode }) {
+  return (
+    <div role="row">
+      <div role="cell" aria-colspan={ITEM_COLUMNS}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function LineRow({ line, note, quote, i18n }: LineRowProps) {
   const { t, formatMoney, formatRate, formatQuantity } = i18n;
   return (
-    <div className="doc-row doc-items doc-ruled">
-      <div>
+    <div role="row" className="doc-row doc-items doc-ruled">
+      <div role="cell">
         <p className="doc-strong">{isFilled(line.title) ? line.title : t('doc.untitledItem')}</p>
         {note !== undefined && isFilled(note) && <p className="doc-small">{note}</p>}
         {line.discount > 0 && (
@@ -103,10 +116,10 @@ function LineRow({ line, note, quote, i18n }: LineRowProps) {
           </p>
         )}
       </div>
-      <p>{formatQuantity(line.quantityMilli, line.unit)}</p>
-      <p>{formatMoney(line.unitPrice, quote.currency)}</p>
-      <p>{formatRate(line.taxRateBps)}</p>
-      <p>{formatMoney(line.net, quote.currency)}</p>
+      <p role="cell">{formatQuantity(line.quantityMilli, line.unit)}</p>
+      <p role="cell">{formatMoney(line.unitPrice, quote.currency)}</p>
+      <p role="cell">{formatRate(line.taxRateBps)}</p>
+      <p role="cell">{formatMoney(line.net, quote.currency)}</p>
     </div>
   );
 }
@@ -237,10 +250,16 @@ export function buildDocument(quote: ClientQuote): DocumentContent {
     const hasSubtotals = quote.sections.length > 1;
     for (const section of quote.sections) {
       if (isFilled(section.title)) {
-        add(`section:${section.id}`, <h3 className="doc-section">{section.title}</h3>, {
-          header: 'items',
-          keepWithNext: true,
-        });
+        add(
+          `section:${section.id}`,
+          <WideCell>
+            <h3 className="doc-section">{section.title}</h3>
+          </WideCell>,
+          {
+            header: 'items',
+            keepWithNext: true,
+          },
+        );
       }
       section.lines.forEach((line, index) => {
         addLine(line, 'items', hasSubtotals && index === section.lines.length - 1);
@@ -248,9 +267,11 @@ export function buildDocument(quote: ClientQuote): DocumentContent {
       if (hasSubtotals) {
         add(
           `section:${section.id}:total`,
-          <div className="doc-section-total">
-            <p>{t('doc.sectionTotal')}</p>
-            <p>{money(section.net)}</p>
+          <div role="row" className="doc-section-total">
+            <p role="cell" aria-colspan={ITEM_COLUMNS - 1}>
+              {t('doc.sectionTotal')}
+            </p>
+            <p role="cell">{money(section.net)}</p>
           </div>,
           { header: 'items' },
         );
@@ -351,13 +372,13 @@ export function buildDocument(quote: ClientQuote): DocumentContent {
     quote.paymentStages.forEach((stage, index) => {
       add(
         `stage:${stage.id}`,
-        <div className="doc-row doc-payment doc-ruled">
-          <p className="doc-strong">
+        <div role="row" className="doc-row doc-payment doc-ruled">
+          <p role="cell" className="doc-strong">
             {isFilled(stage.label) ? stage.label : t('doc.stage', { number: index + 1 })}
           </p>
-          <p>{formatDue(stage.due, i18n)}</p>
-          <p>{formatRate(stage.shareBps)}</p>
-          <p>{money(stage.amount)}</p>
+          <p role="cell">{formatDue(stage.due, i18n)}</p>
+          <p role="cell">{formatRate(stage.shareBps)}</p>
+          <p role="cell">{money(stage.amount)}</p>
         </div>,
         { header: 'payment' },
       );
@@ -379,12 +400,12 @@ export function buildDocument(quote: ClientQuote): DocumentContent {
   }
 
   const itemsHeader = (
-    <div className="doc-row doc-items doc-table-header">
-      <p>{t('doc.column.item')}</p>
-      <p>{t('doc.column.quantity')}</p>
-      <p>{t('doc.column.unitPrice')}</p>
-      <p>{t('doc.column.tax')}</p>
-      <p>{t('doc.column.amount')}</p>
+    <div role="row" className="doc-row doc-items doc-table-header">
+      <p role="columnheader">{t('doc.column.item')}</p>
+      <p role="columnheader">{t('doc.column.quantity')}</p>
+      <p role="columnheader">{t('doc.column.unitPrice')}</p>
+      <p role="columnheader">{t('doc.column.tax')}</p>
+      <p role="columnheader">{t('doc.column.amount')}</p>
     </div>
   );
   const { startDate, endDate, totalDays } = timeline;
@@ -394,11 +415,11 @@ export function buildDocument(quote: ClientQuote): DocumentContent {
       items: itemsHeader,
       optional: itemsHeader,
       payment: (
-        <div className="doc-row doc-payment doc-table-header">
-          <p>{t('doc.column.stage')}</p>
-          <p>{t('doc.column.due')}</p>
-          <p>{t('doc.column.share')}</p>
-          <p>{t('doc.column.amountDue')}</p>
+        <div role="row" className="doc-row doc-payment doc-table-header">
+          <p role="columnheader">{t('doc.column.stage')}</p>
+          <p role="columnheader">{t('doc.column.due')}</p>
+          <p role="columnheader">{t('doc.column.share')}</p>
+          <p role="columnheader">{t('doc.column.amountDue')}</p>
         </div>
       ),
       timeline: (

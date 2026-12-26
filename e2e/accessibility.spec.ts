@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import {
   chooseBackup,
   chooseOutput,
@@ -12,6 +12,7 @@ import { scan } from './scan';
 import { toClientQuote } from '../src/domain/client-quote';
 import { encodeReply, fingerprintOf } from '../src/domain/reply-code';
 import type { Quote } from '../src/domain/quote';
+import { test } from './test';
 
 /** Two revisions in which everything differs, once with ordinary and once with extreme content. */
 const revisionsOf = (before: Quote, after: Quote): Quote[] => [

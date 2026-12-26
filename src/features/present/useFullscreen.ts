@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 
 const subscribe = (listener: () => void) => {
   document.addEventListener('fullscreenchange', listener);
@@ -7,19 +7,24 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-/** Only works in response to a click, and not at all in some browsers, such as on iPhones. */
-export function enterFullscreen() {
-  if (document.fullscreenEnabled) {
-    document.documentElement.requestFullscreen().catch(() => undefined);
-  }
-}
-
-export function exitFullscreen() {
+function exitFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
 }
 
-/** Leaves full screen together with the component. */
-export function useFullscreen(): boolean {
-  useEffect(() => exitFullscreen, []);
-  return useSyncExternalStore(subscribe, () => document.fullscreenElement !== null);
+/**
+ * Fills the screen with the element as soon as it is there, and leaves full screen together with it.
+ * That only works in response to a click, and not at all in some browsers, such as on iPhones. It has
+ * to be an element inside of the open dialog: Safari shows the whole page in front of it otherwise.
+ */
+export function useFullscreen<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const isFullscreen = useSyncExternalStore(subscribe, () => document.fullscreenElement !== null);
+  const enter = () => {
+    if (document.fullscreenEnabled) ref.current?.requestFullscreen().catch(() => undefined);
+  };
+  useLayoutEffect(() => {
+    enter();
+    return exitFullscreen;
+  }, []);
+  return { ref, isFullscreen, toggle: isFullscreen ? exitFullscreen : enter };
 }

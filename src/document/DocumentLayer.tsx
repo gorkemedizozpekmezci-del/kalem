@@ -27,26 +27,32 @@ export function DocumentLayer({ quote, layout, onLayout }: DocumentLayerProps) {
     if (measureRef.current) onLayout(layOut(measureRef.current, quote, content));
   }, [quote, content, onLayout]);
 
-  // Browsers suggest the page title as the name of the PDF file.
+  // Browsers suggest the page title as the name of the PDF file, and declare it to be in the language
+  // of the page, which is that of the app.
   const title = pdfTitle(quote);
   useEffect(() => {
-    let previousTitle: string | null = null;
-    const setTitle = () => {
-      previousTitle ??= document.title;
+    const page = document.documentElement;
+    let previous: { title: string; lang: string } | null = null;
+    const describe = () => {
+      previous ??= { title: document.title, lang: page.lang };
       document.title = title;
+      page.lang = quote.language;
     };
-    const restoreTitle = () => {
-      if (previousTitle !== null) document.title = previousTitle;
-      previousTitle = null;
+    const restore = () => {
+      if (previous) {
+        document.title = previous.title;
+        page.lang = previous.lang;
+      }
+      previous = null;
     };
-    window.addEventListener('beforeprint', setTitle);
-    window.addEventListener('afterprint', restoreTitle);
+    window.addEventListener('beforeprint', describe);
+    window.addEventListener('afterprint', restore);
     return () => {
-      window.removeEventListener('beforeprint', setTitle);
-      window.removeEventListener('afterprint', restoreTitle);
-      restoreTitle();
+      window.removeEventListener('beforeprint', describe);
+      window.removeEventListener('afterprint', restore);
+      restore();
     };
-  }, [title]);
+  }, [title, quote.language]);
 
   return createPortal(
     <>

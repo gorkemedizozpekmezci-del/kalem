@@ -3,7 +3,6 @@ import { toClientQuote } from '../../domain/client-quote';
 import type { Quote } from '../../domain/quote';
 import { setMarginHidden, usePrivacy } from '../privacy';
 import { Presentation } from './Presentation';
-import { enterFullscreen } from './useFullscreen';
 
 type Apply = { label: string; run: (chosenIds: string[], close: () => void) => void } | null;
 
@@ -17,7 +16,6 @@ export function usePresentation(quote: Quote, apply: Apply): [open: () => void, 
   const clientQuote = useMemo(() => (isOpen ? toClientQuote(quote) : null), [isOpen, quote]);
   const open = () => {
     setMarginHidden(true);
-    enterFullscreen();
     setIsOpen(true);
   };
   const close = () => {

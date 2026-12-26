@@ -1,8 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { Quote } from '../src/domain/quote';
 import { buildItem, buildSection } from '../src/domain/testing/builders';
 import { importWorkspace } from './actions';
 import { compactQuote } from './fixtures';
+import { test } from './test';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const desk = (page: Page) => page.getByRole('dialog');

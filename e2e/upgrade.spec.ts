@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import v1 from '../src/domain/testing/v1/indexeddb.json' with { type: 'json' };
+import { test } from './test';
 
 /** Fills the database like v1.0.0 did, from a page that does not run the app. */
 async function installV1(page: Page, keepOpen: boolean) {

@@ -90,6 +90,9 @@ npm run dev
   e-posta servisleri `.html` eklerini engeller.
 - Kendi sunucunuzda barındırırsanız HTTPS kullanın. Düz HTTP'de tarayıcı, teklif ve HTML dosyası
   oluşturmak için gereken işlevleri kapatır.
+- Chrome, Edge, Firefox ve WebKit (Safari'nin motoru) ile otomatik olarak test edilir. Safari'nin kendisi,
+  gerçek telefonlar ve ekran okuyucular henüz denenmedi.
+- PDF'yi Chrome veya Edge ile almanız önerilir; Firefox ve Safari'nin PDF'leri test edilmedi.
 - PDF alırken yazdırma penceresindeki kağıt (A4), kenar boşluğu ve ölçek ayarlarını değiştirmeyin.
 - Şablonlardaki miktarlar örnektir, fiyatlar 0 gelir. Örnek şartlar hukuki tavsiye değildir.
 - Kalem vergi danışmanlığı vermez; oranları mali müşavirinize sorun. KDV tevkifatı ve kur çevirme

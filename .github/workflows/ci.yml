@@ -30,8 +30,12 @@ jobs:
       - run: npm run ${{ matrix.task }}
 
   e2e:
-    # The runner image comes with Chrome and Edge.
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, edge, firefox, webkit]
+    name: e2e (${{ matrix.browser }})
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -39,4 +43,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run test:e2e
+      # The runner image comes with Chrome and Edge.
+      - if: matrix.browser == 'firefox' || matrix.browser == 'webkit'
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run test:e2e -- --project=${{ matrix.browser }}

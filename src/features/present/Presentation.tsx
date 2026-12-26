@@ -10,7 +10,7 @@ import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { Dialog, DialogFailure, useModal } from '../../ui/Dialog';
 import { Icon } from '../../ui/Icon';
-import { enterFullscreen, exitFullscreen, useFullscreen } from './useFullscreen';
+import { useFullscreen } from './useFullscreen';
 
 interface PresentationProps {
   quote: ClientQuote;
@@ -25,8 +25,9 @@ export function Presentation({ quote, apply, onClose }: PresentationProps) {
   const i18n = useMemo(() => createI18n(quote.language), [quote.language]);
   const { t, formatDate, formatMoney, formatQuantity, formatRate } = i18n;
   const { sender, client, brand, timeline } = quote;
-  const isFullscreen = useFullscreen();
   const { props, failure } = useModal(onClose);
+  // After the dialog, which has to be open by then.
+  const { ref: screen, isFullscreen, toggle: toggleFullscreen } = useFullscreen<HTMLDivElement>();
   const titleId = useId();
   const optionsNoteId = useId();
 
@@ -99,7 +100,7 @@ export function Presentation({ quote, apply, onClose }: PresentationProps) {
         className="m-0 h-dvh max-h-none w-screen max-w-none bg-white p-0 text-left text-stone-900"
         style={{ '--accent': readableAccent(brand.accentColor) } as CSSProperties}
       >
-        <div className="flex h-full flex-col">
+        <div ref={screen} className="flex h-full flex-col bg-white">
           {/* Reachable by keyboard, because there may be nothing else in it to focus. */}
           <div
             tabIndex={0}
@@ -296,7 +297,7 @@ export function Presentation({ quote, apply, onClose }: PresentationProps) {
               )}
               {applyButton}
               {document.fullscreenEnabled && (
-                <Button onClick={isFullscreen ? exitFullscreen : enterFullscreen}>
+                <Button onClick={toggleFullscreen}>
                   {say(isFullscreen ? 'present.fullscreen.exit' : 'present.fullscreen')}
                 </Button>
               )}

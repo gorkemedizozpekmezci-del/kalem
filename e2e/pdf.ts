@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import type { StructTreeContent, StructTreeNode } from 'pdfjs-dist/types/src/display/api';
 
 /** One visible character; `y` counts from the top of its page. All values are in CSS pixels. */
 export interface PdfChar {
@@ -78,4 +79,53 @@ export async function readPreview(page: Page): Promise<DomChar[][]> {
       return chars;
     }),
   );
+}
+
+/** A part of a tagged PDF, as a screen reader is told about it. */
+export interface PdfTag {
+  role: string;
+  text: string;
+  alt?: string;
+  children: PdfTag[];
+}
+
+const everyTag = (tag: PdfTag): PdfTag[] => [tag, ...tag.children.flatMap(everyTag)];
+
+/** The structure of a PDF that was made with tags. Elements without a meaning are left out. */
+export async function readTags(data: Buffer) {
+  const task = getDocument({ data: new Uint8Array(data), verbosity: 0 });
+  const pdf = await task.promise;
+  const pages: PdfTag[] = [];
+  for (let number = 1; number <= pdf.numPages; number++) {
+    const page = await pdf.getPage(number);
+    const texts = new Map<string, string>();
+    const open: (string | undefined)[] = [];
+    for (const item of (await page.getTextContent({ includeMarkedContent: true })).items) {
+      if ('str' in item) {
+        // Joined letters, such as “fi” in some fonts, are a part of their own without an id.
+        const id = open.findLast(Boolean);
+        if (id) texts.set(id, (texts.get(id) ?? '') + item.str);
+      } else if (item.type === 'endMarkedContent') open.pop();
+      else open.push(item.id);
+    }
+    const convert = (node: StructTreeNode | StructTreeContent): PdfTag[] => {
+      if (!('children' in node)) {
+        return [{ role: '', text: texts.get(node.id) ?? '', children: [] }];
+      }
+      const inner = node.children.flatMap(convert);
+      const text = inner
+        .map((child) => child.text)
+        .join('')
+        .trim();
+      const children = inner.filter(({ role }) => role !== '');
+      const alt = (node as { alt?: string }).alt;
+      if (node.role === 'NonStruct' && alt === undefined) return inner;
+      return [{ role: node.role, text, children, ...(alt !== undefined && { alt }) }];
+    };
+    const tree = await page.getStructTree();
+    pages.push({ role: 'Page', text: '', children: convert(tree).filter(({ role }) => role) });
+  }
+  const info = (await pdf.getMetadata()).info as { Title?: string; Language?: string };
+  await task.destroy();
+  return { title: info.Title, language: info.Language, pages: pages.map(everyTag) };
 }

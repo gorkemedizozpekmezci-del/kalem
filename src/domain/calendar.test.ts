@@ -1,4 +1,5 @@
 import * as fc from 'fast-check';
+import ICAL from 'ical.js';
 import { describe, expect, it } from 'vitest';
 import { createCalendar, eventUid, paymentDates, type CalendarEvent } from './calendar';
 import { sum } from './money';
@@ -122,6 +123,136 @@ describe('the calendar file', () => {
       eventUid('A', '1', 'follow-up'),
     ];
     expect(new Set(uids).size).toBe(uids.length);
+  });
+});
+
+/** The parser of Mozilla Thunderbird, which has its own idea of what the standard says. */
+describe('the calendar file, read by ical.js', () => {
+  const read = (file: string) => {
+    const calendar = new ICAL.Component(ICAL.parse(file) as unknown[]);
+    return {
+      calendar,
+      events: calendar.getAllSubcomponents('vevent').map((component) => {
+        const { uid, sequence, startDate, endDate, summary, description } = new ICAL.Event(
+          component,
+        );
+        return {
+          component,
+          ...{ uid, sequence, summary, description },
+          start: startDate.toString(),
+          end: endDate.toString(),
+          isAllDay: startDate.isDate && endDate.isDate,
+        };
+      }),
+    };
+  };
+  const names = (component: ICAL.Component) => component.getAllProperties().map(({ name }) => name);
+
+  it('has all-day events with their identity, version and reminder', () => {
+    const other = { ...event, uid: eventUid('TEKLİF 7;ş', 'payment', 'a'), date: '2028-02-29' };
+    const { calendar, events } = read(createCalendar([event, other], NOW));
+    expect(calendar.getFirstPropertyValue('version')).toBe('2.0');
+    expect(calendar.getFirstPropertyValue('method')).toBe('PUBLISH');
+    expect(events.map(({ start, end }) => [start, end])).toEqual([
+      ['2026-02-28', '2026-03-01'],
+      ['2028-02-29', '2028-03-01'],
+    ]);
+    expect(events.every(({ isAllDay }) => isAllDay)).toBe(true);
+    expect(events.map(({ uid }) => uid)).toEqual([event.uid, other.uid]);
+    const seconds =
+      (Date.parse('2026-03-10T09:30:15Z') - Date.parse('2026-01-01T00:00:00Z')) / 1000;
+    expect(events.map(({ sequence }) => sequence)).toEqual([seconds, seconds]);
+    for (const { component, summary } of events) {
+      expect(String(component.getFirstPropertyValue('dtstamp'))).toBe('2026-03-10T09:30:15Z');
+      const [alarm, ...more] = component.getAllSubcomponents('valarm');
+      expect(more).toEqual([]);
+      expect(alarm?.getFirstPropertyValue('action')).toBe('DISPLAY');
+      expect(alarm?.getFirstPropertyValue('description')).toBe(summary);
+      // Nine in the morning, because an all-day event starts at midnight.
+      const trigger = alarm?.getFirstPropertyValue('trigger');
+      expect(trigger).toBeInstanceOf(ICAL.Duration);
+      expect((trigger as ICAL.Duration).toSeconds()).toBe(9 * 60 * 60);
+    }
+  });
+
+  it('lasts one day even on the last date there is', () => {
+    const [last] = read(createCalendar([{ ...event, date: '9999-12-31' }], NOW)).events;
+    expect(last?.start).toBe('9999-12-31');
+    expect(last?.isAllDay).toBe(true);
+  });
+
+  it('gives back Turkish, emoji and long text of several lines', () => {
+    const summary = `Ödeme günü: “Kitabevi için internet mağazası” ${'şğüıöçİĞ '.repeat(20)}👩🏽‍💻🇹🇷`;
+    const description = [
+      'Merhaba; 1.250,00 ₺, %20 KDV dahil.',
+      '',
+      '  İçeride boşluk\tve \\ ters bölü\n',
+      '🙂'.repeat(60),
+      'x'.repeat(500),
+    ].join('\n');
+    const [parsed] = read(createCalendar([{ ...event, summary, description }], NOW)).events;
+    expect(parsed?.summary).toBe(summary);
+    expect(parsed?.description).toBe(description);
+  });
+
+  it('gets nothing extra from hostile text, whatever it is', () => {
+    const hostile = fc
+      .array(
+        fc.oneof(
+          fc.constantFrom(
+            ...[
+              '\r\n',
+              '\n',
+              '\r',
+              '\u2028',
+              '\u0085',
+              '\u0000',
+              '\r\n ',
+              '\\',
+              '\\n',
+              ';',
+              ',',
+              '"',
+            ],
+            ...['END:VEVENT', 'BEGIN:VEVENT', 'END:VCALENDAR', 'BEGIN:VALARM', 'ACTION:AUDIO'],
+            ...['ATTACH:https://evil.example', 'URL:x', 'ORGANIZER;CN=x:mailto:y', 'UID:z'],
+          ),
+          fc.string({ unit: 'grapheme', maxLength: 90 }),
+        ),
+        { maxLength: 12 },
+      )
+      .map((parts) => parts.join(''));
+    return fc.assert(
+      fc.property(hostile, hostile, (summary, description) => {
+        const uid = eventUid(summary, 'follow-up');
+        const { calendar, events } = read(
+          createCalendar([{ ...event, uid, summary, description }, event], NOW),
+        );
+        expect(names(calendar)).toEqual(['version', 'prodid', 'calscale', 'method']);
+        expect(calendar.getAllSubcomponents().map(({ name }) => name)).toEqual([
+          'vevent',
+          'vevent',
+        ]);
+        const [first] = events;
+        for (const { component } of events) {
+          expect(names(component)).toEqual([
+            ...['uid', 'dtstamp', 'sequence', 'dtstart', 'dtend'],
+            ...['summary', 'description', 'transp'],
+          ]);
+          expect(component.getAllSubcomponents().map(({ name }) => name)).toEqual(['valarm']);
+        }
+        // Line breaks of every kind become one, and characters without a meaning are dropped.
+        const kept = (text: string) =>
+          text
+            .replace(/\r\n|[\r\u0085\u2028\u2029]/g, '\n')
+            // eslint-disable-next-line no-control-regex
+            .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '');
+        expect(first?.uid).toBe(uid);
+        expect(first?.summary).toBe(kept(summary));
+        expect(first?.description).toBe(kept(description));
+      }),
+      { numRuns: 300 },
+    );
   });
 });
 

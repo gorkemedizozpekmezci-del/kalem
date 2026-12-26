@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,6 +10,7 @@ import { createI18n } from '../src/i18n';
 import { chooseOutput, download, importQuote } from './actions';
 import { compactQuote, longQuote, SECRET_COST, SECRET_PATTERN, shortQuote } from './fixtures';
 import { scan } from './scan';
+import { paste, test } from './test';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
@@ -156,7 +157,7 @@ test('copies the summary, or selects it when the browser refuses', async ({ page
     field.id = 'paste';
     document.body.prepend(field);
   });
-  await page.locator('#paste').press('Control+V');
+  await paste(page.locator('#paste'));
   await expect(page.locator('#paste')).toHaveValue(await summary.inputValue());
 
   // Some previews inside other programs refuse with an error. This comes first, while the status
@@ -223,6 +224,10 @@ test('hostile texts stay texts, and foreign scripts do not run', async ({ page }
 
   // Even if a script got in, the policy would stop it, and nothing could be sent anywhere.
   const blocked = await page.evaluate(async () => {
+    const violations: string[] = [];
+    document.addEventListener('securitypolicyviolation', (event) => {
+      violations.push(event.effectiveDirective);
+    });
     const script = document.createElement('script');
     script.textContent = 'window.hacked=1';
     document.body.append(script);
@@ -234,10 +239,15 @@ test('hostile texts stay texts, and foreign scripts do not run', async ({ page }
       () => true,
       () => false,
     );
-    return { hacked: 'hacked' in window, sent };
+    // The events are delivered a moment later.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    return { hacked: 'hacked' in window, sent, violations: violations.sort() };
   });
-  expect(blocked).toEqual({ hacked: false, sent: false });
-  expect(problems.join('\n')).toMatch(/Content Security Policy[\s\S]*connect/i);
+  expect(blocked).toEqual({
+    hacked: false,
+    sent: false,
+    violations: ['connect-src', 'script-src-attr', 'script-src-elem'],
+  });
 });
 
 test('contains no cost or margin', async ({ page }) => {
