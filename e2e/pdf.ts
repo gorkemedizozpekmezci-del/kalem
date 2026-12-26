@@ -102,8 +102,9 @@ export async function readTags(data: Buffer) {
     const open: (string | undefined)[] = [];
     for (const item of (await page.getTextContent({ includeMarkedContent: true })).items) {
       if ('str' in item) {
-        const id = open.findLast((marked) => marked !== undefined);
-        if (id !== undefined) texts.set(id, (texts.get(id) ?? '') + item.str);
+        // Joined letters, such as “fi” in some fonts, are a part of their own without an id.
+        const id = open.findLast(Boolean);
+        if (id) texts.set(id, (texts.get(id) ?? '') + item.str);
       } else if (item.type === 'endMarkedContent') open.pop();
       else open.push(item.id);
     }

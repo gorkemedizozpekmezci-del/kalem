@@ -109,7 +109,8 @@ async function calendar(page: Page, open: () => Promise<void>) {
     await open();
     await dialog(page).getByRole('button', { name: 'Download' }).click();
   });
-  expect(file.suggestedFilename()).toMatch(/^TKL-2026-10\d - .*\.ics$/);
+  // WebKit on Linux replaces the spaces.
+  expect(file.suggestedFilename()).toMatch(/^TKL-2026-10\d[ _]-[ _].*\.ics$/);
   const content = await readFile(await file.path(), 'utf8');
   expect(content).not.toMatch(SECRET_PATTERN);
   return content.replaceAll('\r\n ', '').split('\r\n');
