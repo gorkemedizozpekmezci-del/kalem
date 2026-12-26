@@ -134,6 +134,21 @@ describe('the file for clients', () => {
     expect(sent).toMatch(/type="checkbox"/);
   });
 
+  it('can be answered with a code once it is sent, with or without optional lines', async () => {
+    const draft = buildQuote({ sections: [buildSection([buildItem({ inclusion: 'optional' })])] });
+    expect(await write(draft)).toContain('"fingerprint":null');
+    expect(await write(draft)).not.toContain('type="radio"');
+    const sent = await write({
+      ...draft,
+      status: 'sent',
+      sections: [buildSection([buildItem()])],
+    });
+    expect(sent).toMatch(/"fingerprint":"[0-9a-f]{10}"/);
+    expect(sent.match(/type="radio"/g)).toHaveLength(2);
+    // The author has to see the decision of the client, never one that was made for them.
+    expect(sent).not.toMatch(/type="radio"[^>]*checked/);
+  });
+
   it('can be written for a quote without any content', async () => {
     const file = await write(buildQuote({ title: '' }));
     expect(file).toContain('<h1>Teklif</h1>');

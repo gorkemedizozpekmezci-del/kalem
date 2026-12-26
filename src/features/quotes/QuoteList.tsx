@@ -1,7 +1,10 @@
+import { followUpOf } from '../../domain/follow-up';
 import { isExpired, type QuoteFamily } from '../../domain/lifecycle';
 import { formatQuoteNumber } from '../../domain/numbering';
 import { computePricing } from '../../domain/pricing';
+import type { Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
+import { useFollowUpText } from '../follow-up/useFollowUpText';
 import { StatusBadge } from './StatusBadge';
 
 interface QuoteListProps {
@@ -9,9 +12,17 @@ interface QuoteListProps {
   selectedNumber: string | null;
   today: string;
   onSelect: (number: string) => void;
+  onFollowUp: (quote: Quote) => void;
 }
 
-export function QuoteList({ families, selectedNumber, today, onSelect }: QuoteListProps) {
+export function QuoteList({
+  families,
+  selectedNumber,
+  today,
+  onSelect,
+  onFollowUp,
+}: QuoteListProps) {
+  const describe = useFollowUpText();
   const { t, formatDate, formatMoney } = useI18n();
   return (
     <table className="w-full border-collapse text-sm">
@@ -32,6 +43,8 @@ export function QuoteList({ families, selectedNumber, today, onSelect }: QuoteLi
       <tbody>
         {families.map(({ number, current }) => {
           const isSelected = number === selectedNumber;
+          const title = current.title || t('quotes.untitled');
+          const followUp = followUpOf(current, today);
           const badge = <StatusBadge status={current.status} expired={isExpired(current, today)} />;
           return (
             <tr
@@ -49,7 +62,7 @@ export function QuoteList({ families, selectedNumber, today, onSelect }: QuoteLi
                   }}
                   className="block text-left font-medium after:absolute after:inset-0"
                 >
-                  {current.title || t('quotes.untitled')}
+                  {title}
                 </button>
                 <span className="mt-0.5 block text-xs text-stone-600">
                   <span className="whitespace-nowrap tabular-nums">
@@ -58,6 +71,22 @@ export function QuoteList({ families, selectedNumber, today, onSelect }: QuoteLi
                   {' · '}
                   {current.client.company || current.client.name || t('quotes.noClient')}
                 </span>
+                {followUp && (
+                  <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-stone-700">
+                    {describe(followUp)}
+                    {/* Above the button that covers the row. */}
+                    <button
+                      type="button"
+                      aria-label={t('followUp.open.for', { title })}
+                      className="relative z-10 min-h-6 font-medium text-brand underline underline-offset-2"
+                      onClick={() => {
+                        onFollowUp(current);
+                      }}
+                    >
+                      {t('followUp.open')}
+                    </button>
+                  </span>
+                )}
                 {/* Narrow screens have no room for a column of its own. */}
                 <span className="mt-1.5 block sm:hidden">{badge}</span>
               </td>

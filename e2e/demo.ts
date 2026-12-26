@@ -38,6 +38,8 @@ interface Demo {
   rate: [price: number, cost: number];
   client: Partial<Party>;
   title: string;
+  /** When the work begins, unless in the middle of April. */
+  start?: string;
   overrides?: Partial<Quote>;
 }
 
@@ -69,7 +71,7 @@ function build(demo: Demo): Quote {
       ...section,
       items: section.items.map((item) => price(item, demo.rate)),
     })),
-    schedule: { ...quote.schedule, startDate: '2026-04-13', skipWeekends: true },
+    schedule: { ...quote.schedule, startDate: demo.start ?? '2026-04-13', skipWeekends: true },
     ...demo.overrides,
   };
 }
@@ -104,7 +106,7 @@ const quotes = [
     rate: [1_400, 750],
     client: { company: 'Çınar Kahve A.Ş.', name: 'Mert Doğan', email: 'mert@cinarkahve.example' },
     title: 'Mobil sipariş uygulaması tasarımı',
-    overrides: { status: 'sent', validUntil: '2026-03-20' },
+    overrides: { status: 'sent', sentAt: '2026-03-10T10:00:00.000Z', validUntil: '2026-03-20' },
   }),
   build({
     id: 'bluefern',
@@ -115,6 +117,7 @@ const quotes = [
     rate: [90, 45],
     client: { company: 'Bluefern Clinics' },
     title: 'Patient portal roadmap',
+    start: '2026-03-30',
     overrides: {
       status: 'approved',
       revision: 2,

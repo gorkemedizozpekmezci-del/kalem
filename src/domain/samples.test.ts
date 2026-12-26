@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { createWorkspaceBackup, resolveImport } from './backup';
 import { isExpired } from './lifecycle';
 import { librarySchemas } from './library';
+import { dueFollowUps } from './follow-up';
 import { computeMargin } from './margin';
 import { nextQuoteNumber } from './numbering';
 import { computePricing } from './pricing';
 import { quoteSchema, type Quote } from './quote';
 import { addSamples, createSamples, hasNoOwnData, removeSamples, reportSamples } from './samples';
 import { checkBeforeSending } from './send-check';
-import { computeOverview, expiringSoon } from './statistics';
+import { computeOverview } from './statistics';
 import { buildCatalogItem, buildQuote } from './testing/builders';
 import { applyChanges, DEFAULT_SETTINGS, EMPTY_WORKSPACE, type Workspace } from './workspace';
 
@@ -48,7 +49,7 @@ describe.each(['tr', 'en'] as const)('samples in %s', (language) => {
     expect(lines.some(({ inclusion }) => inclusion === 'optional')).toBe(true);
     const overview = computeOverview(quotes, { period: null, today: TODAY });
     expect(overview.counts).toEqual({ draft: 1, pending: 1, expired: 0, approved: 1, rejected: 1 });
-    expect(expiringSoon(quotes, TODAY)).toHaveLength(1);
+    expect(dueFollowUps(quotes, TODAY)).toHaveLength(1);
   });
 
   it('are priced, profitable and ready to send', () => {

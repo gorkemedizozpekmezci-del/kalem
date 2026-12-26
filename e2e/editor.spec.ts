@@ -181,6 +181,14 @@ test('everything that leaves a quote is in one panel, each with its purpose', as
   // A dialog returns to the button that led to it.
   await opener.press('Enter');
   await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await button(page, 'Close presentation').click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(opener).toBeFocused();
+
+  await opener.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();

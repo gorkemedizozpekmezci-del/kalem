@@ -164,11 +164,30 @@ section {
 .options .text {
   margin-left: 2.35rem;
 }
-input[type='checkbox'] {
+input {
   flex: none;
   width: 1.35rem;
   height: 1.35rem;
   accent-color: var(--accent);
+}
+fieldset {
+  margin-top: 0.75rem;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0;
+  font-weight: 600;
+}
+fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+.copy + .note {
+  margin-top: 0.75rem;
 }
 .totals {
   margin-top: 0.5rem;

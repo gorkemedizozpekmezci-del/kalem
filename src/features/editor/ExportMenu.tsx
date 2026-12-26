@@ -3,13 +3,14 @@ import type { Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
 import { Icon } from '../../ui/Icon';
 import { Popover, PopoverChoice } from '../../ui/Popover';
+import { CalendarDialog } from '../follow-up/CalendarDialog';
 import { SaveTemplateDialog } from '../library/TemplateDialogs';
 import { ClientFileDialog } from './ClientFileDialog';
 
 /** The one place to get something out of a quote: for the client or for the next quote. */
-export function ExportMenu({ quote }: { quote: Quote }) {
+export function ExportMenu({ quote, onPresent }: { quote: Quote; onPresent: () => void }) {
   const { t } = useI18n();
-  const [dialog, setDialog] = useState<'file' | 'template' | null>(null);
+  const [dialog, setDialog] = useState<'file' | 'calendar' | 'template' | null>(null);
   const closeDialog = () => {
     setDialog(null);
   };
@@ -34,6 +35,12 @@ export function ExportMenu({ quote }: { quote: Quote }) {
             </p>
           )}
           <PopoverChoice
+            icon="present"
+            label={t('present.open')}
+            hint={t('present.open.hint')}
+            onClick={onPresent}
+          />
+          <PopoverChoice
             icon="print"
             label={t('editor.print')}
             hint={t('output.pdf.hint')}
@@ -49,6 +56,16 @@ export function ExportMenu({ quote }: { quote: Quote }) {
               setDialog('file');
             }}
           />
+          {quote.status !== 'draft' && (
+            <PopoverChoice
+              icon="calendar"
+              label={t('calendar.open')}
+              hint={t('calendar.open.hint')}
+              onClick={() => {
+                setDialog('calendar');
+              }}
+            />
+          )}
           <hr className="my-1.5 border-stone-200" />
           <PopoverChoice
             icon="template"
@@ -61,6 +78,7 @@ export function ExportMenu({ quote }: { quote: Quote }) {
         </div>
       </Popover>
       {dialog === 'file' && <ClientFileDialog quote={quote} onClose={closeDialog} />}
+      {dialog === 'calendar' && <CalendarDialog quote={quote} onClose={closeDialog} />}
       {dialog === 'template' && <SaveTemplateDialog quote={quote} onClose={closeDialog} />}
     </>
   );

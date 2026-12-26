@@ -22,7 +22,12 @@ export async function download(page: Page, start: () => Promise<void>): Promise<
 /** Chooses from the panel that has everything that leaves a quote. */
 export async function chooseOutput(
   page: Page,
-  name: 'Save as PDF / Print' | 'Download interactive HTML' | 'Save as template',
+  name:
+    | 'Save as PDF / Print'
+    | 'Download interactive HTML'
+    | 'Download calendar file (.ics)'
+    | 'Presentation'
+    | 'Save as template',
 ) {
   await openOutput(page);
   await page.getByRole('button', { name, exact: true }).click();

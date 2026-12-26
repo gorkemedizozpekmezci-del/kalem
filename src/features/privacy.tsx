@@ -18,8 +18,7 @@ function read(): boolean {
  */
 export const usePrivacy = create<{ isMarginHidden: boolean }>(() => ({ isMarginHidden: read() }));
 
-function toggleMargin() {
-  const isMarginHidden = !usePrivacy.getState().isMarginHidden;
+export function setMarginHidden(isMarginHidden: boolean) {
   usePrivacy.setState({ isMarginHidden });
   try {
     localStorage.setItem(STORAGE_KEY, String(isMarginHidden));
@@ -42,7 +41,9 @@ export function MarginToggle({ isCompact = false }: { isCompact?: boolean }) {
       variant="quiet"
       className={isCompact ? 'max-lg:px-2!' : ''}
       title={isMarginHidden ? label : t('editor.hideMargin.hint')}
-      onClick={toggleMargin}
+      onClick={() => {
+        setMarginHidden(!isMarginHidden);
+      }}
     >
       <span className={isCompact ? 'max-lg:sr-only' : ''}>{label}</span>
     </Button>

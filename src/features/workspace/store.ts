@@ -25,6 +25,7 @@ import {
 } from '../../domain/library';
 import { nextQuoteNumber } from '../../domain/numbering';
 import type { Language, Party, Quote, QuoteStatus } from '../../domain/quote';
+import { applyReply, familyOf, type MatchedReply } from '../../domain/reply';
 import { addSamples, removeSamples } from '../../domain/samples';
 import { applySavedTemplate, type TemplateValues } from '../../domain/saved-template';
 import { applyTemplate, type TemplateId } from '../../domain/templates';
@@ -168,9 +169,27 @@ export function createWorkspace({ repository, now, newId }: WorkspaceDependencie
         return { changes: { put: [quote] }, result: quote };
       }),
 
+    /** Opens a new revision with what was agreed. Fails when there is a newer one by now. */
+    reviseWith: (quoteId: string, change: (draft: Quote) => Quote): Promise<Quote> =>
+      mutate((state) => {
+        const family = familyOf(state.quotes, quoteId);
+        if (family?.current.id !== quoteId) throw new Error('This quote was changed meanwhile');
+        const quote = change(createRevision(family, createStamp()));
+        return { changes: { put: [quote] }, result: quote };
+      }),
+
     setStatus: (number: string, status: QuoteStatus): Promise<Quote> =>
       mutate((state) => {
         const quote = changeStatus(requireFamily(state, number), status, createStamp());
+        return { changes: { put: [quote] }, result: quote };
+      }),
+
+    /** Approves the quote or opens a new revision. Fails when the reply is out of date by now. */
+    applyReply: (reply: MatchedReply): Promise<Quote> =>
+      mutate((state) => {
+        const family = familyOf(state.quotes, reply.quoteId);
+        if (!family) throw new Error('This quote does not exist any more');
+        const quote = applyReply(reply, family, createStamp());
         return { changes: { put: [quote] }, result: quote };
       }),
 

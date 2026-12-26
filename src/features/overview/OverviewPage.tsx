@@ -1,10 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { toLocalIsoDate } from '../../domain/dates';
+import { dueFollowUps } from '../../domain/follow-up';
 import { formatQuoteNumber } from '../../domain/numbering';
 import {
   computeApprovedProfit,
   computeOverview,
-  expiringSoon,
   periodsOf,
   type Outcome,
   type Overview,
@@ -13,14 +13,19 @@ import {
 import type { Quote } from '../../domain/quote';
 import type { MessageKey } from '../../i18n';
 import { useI18n } from '../../i18n/useI18n';
+import { Button } from '../../ui/Button';
 import { SelectField } from '../../ui/fields';
 import { Icon } from '../../ui/Icon';
 import { LIST_HREF, quoteHref } from '../../ui/route';
 import { ShareBar, Swatch } from '../../ui/ShareBar';
 import { usePageTitle } from '../../ui/usePageTitle';
 import { CostBar, CostLabel, ProfitLabel } from '../CostBar';
+import { FollowUpDialog } from '../follow-up/FollowUpDialog';
+import { useFollowUpText } from '../follow-up/useFollowUpText';
 import { usePrivacy } from '../privacy';
 import { useWorkspace } from '../workspace';
+import { Card } from './Card';
+import { ProjectCalendar } from './ProjectCalendar';
 
 const OUTCOMES: Record<Outcome, MessageKey> = {
   draft: 'status.draft',
@@ -77,7 +82,8 @@ export function OverviewPage() {
     <>
       {heading}
       <div className="mt-4 space-y-4">
-        <ExpiringSoon quotes={quotes} today={today} />
+        <FollowUps quotes={quotes} today={today} />
+        <ProjectCalendar quotes={quotes} today={today} />
         <SelectField
           className="max-w-48"
           label={t('overview.period')}
@@ -92,16 +98,6 @@ export function OverviewPage() {
         {!isMarginHidden && <ApprovedProfit quotes={quotes} period={period} />}
       </div>
     </>
-  );
-}
-
-function Card({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  return (
-    <section className="rounded-lg border border-stone-200 bg-white p-4 sm:p-5">
-      <h2 className="text-base font-semibold">{title}</h2>
-      {note !== undefined && <p className="mt-0.5 text-sm text-stone-600">{note}</p>}
-      <div className="mt-3">{children}</div>
-    </section>
   );
 }
 
@@ -152,8 +148,8 @@ function Counts({ overview }: { overview: Overview }) {
   );
 }
 
-const HEAD = 'py-2 pl-4 text-right font-medium first:pl-0 first:text-left';
-const CELL = 'py-2 pl-4 text-right tabular-nums';
+const HEAD = 'py-2 pl-2 text-right font-medium sm:pl-4 first:pl-0 first:text-left';
+const CELL = 'py-2 pl-2 text-right wrap-anywhere tabular-nums sm:pl-4';
 const ROW_HEAD = 'py-2 text-left font-medium';
 
 function Amounts({ overview }: { overview: Overview }) {
@@ -194,42 +190,54 @@ function Amounts({ overview }: { overview: Overview }) {
   );
 }
 
-function ExpiringSoon({ quotes, today }: { quotes: Quote[]; today: string }) {
-  const { t, formatDate } = useI18n();
-  const expiring = useMemo(() => expiringSoon(quotes, today), [quotes, today]);
-  const remaining = (days: number) => {
-    if (days === 0) return t('overview.expiring.today');
-    return days === 1
-      ? t('overview.expiring.tomorrow')
-      : t('overview.expiring.days', { count: days });
-  };
+function FollowUps({ quotes, today }: { quotes: Quote[]; today: string }) {
+  const { t } = useI18n();
+  const describe = useFollowUpText();
+  const due = useMemo(() => dueFollowUps(quotes, today), [quotes, today]);
+  const [asking, setAsking] = useState<Quote | null>(null);
   return (
-    <Card title={t('overview.expiring')} note={t('overview.expiring.note')}>
-      {expiring.length === 0 ? (
-        <p className="text-sm text-stone-700">{t('overview.expiring.empty')}</p>
+    <Card title={t('overview.followUps')} note={t('overview.followUps.note')}>
+      {due.length === 0 ? (
+        <p className="text-sm text-stone-700">{t('overview.followUps.empty')}</p>
       ) : (
         <ul className="divide-y divide-stone-100 text-sm">
-          {expiring.map(({ quote, daysLeft }) => (
-            <li key={quote.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2">
-              <span className="min-w-0 flex-1 basis-60 break-words">
-                <a
-                  href={quoteHref(quote.id)}
-                  className="font-medium text-brand underline underline-offset-2"
-                >
-                  {quote.title || t('quotes.untitled')}
-                </a>
-                <span className="mt-0.5 block text-xs text-stone-600">
-                  {formatQuoteNumber(quote)} ·{' '}
-                  {quote.client.company || quote.client.name || t('quotes.noClient')}
+          {due.map(({ quote, followUp }) => {
+            const title = quote.title || t('quotes.untitled');
+            return (
+              <li key={quote.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
+                <span className="min-w-0 flex-1 basis-60 break-words">
+                  <a
+                    href={quoteHref(quote.id)}
+                    className="font-medium text-brand underline underline-offset-2"
+                  >
+                    {title}
+                  </a>
+                  <span className="mt-0.5 block text-xs text-stone-600">
+                    {formatQuoteNumber(quote)} ·{' '}
+                    {quote.client.company || quote.client.name || t('quotes.noClient')}
+                  </span>
                 </span>
-              </span>
-              <span className="tabular-nums">
-                <strong className="font-semibold">{remaining(daysLeft)}</strong>
-                <span className="text-stone-600"> · {formatDate(quote.validUntil)}</span>
-              </span>
-            </li>
-          ))}
+                <span className="tabular-nums">{describe(followUp)}</span>
+                <Button
+                  aria-label={t('followUp.open.for', { title })}
+                  onClick={() => {
+                    setAsking(quote);
+                  }}
+                >
+                  {t('followUp.open')}
+                </Button>
+              </li>
+            );
+          })}
         </ul>
+      )}
+      {asking && (
+        <FollowUpDialog
+          quote={asking}
+          onClose={() => {
+            setAsking(null);
+          }}
+        />
       )}
     </Card>
   );

@@ -5,6 +5,7 @@
 import type { ClientQuote } from '../domain/client-quote';
 import { sum } from '../domain/money';
 import { computePaymentPlan } from '../domain/payment-plan';
+import { encodeReply, type Decision } from '../domain/reply-code';
 import { computeTotals, type Totals } from '../domain/totals';
 import { createFormat, fillMessage, type MessageParams } from '../i18n/format';
 
@@ -27,6 +28,12 @@ export const LABEL_KEYS = [
   'file.summary.draft',
   'file.copied',
   'file.copyFailed',
+  'file.reply.copied',
+  'file.reply.missing',
+  'file.reply.answer',
+  'file.reply.accept',
+  'file.reply.change',
+  'file.reply.code',
 ] as const;
 type LabelKey = (typeof LABEL_KEYS)[number];
 
@@ -37,6 +44,8 @@ export interface FileData {
   number: string;
   title: string;
   isDraft: boolean;
+  /** Ties the reply code to this revision. `null` in drafts, which cannot be answered with one. */
+  fingerprint: string | null;
   lines: {
     net: number;
     taxRateBps: number;
@@ -121,8 +130,25 @@ export function totalRows(data: FileData, outcome: Outcome): TotalRow[] {
   ];
 }
 
-/** Plain text for the client to send back. */
-export function summaryText(data: FileData, chosen: ReadonlySet<number>): string {
+export function replyCode(
+  data: FileData,
+  chosen: ReadonlySet<number>,
+  decision: Decision | null,
+): string | null {
+  if (data.fingerprint === null || decision === null) return null;
+  return encodeReply({
+    decision,
+    fingerprint: data.fingerprint,
+    chosen: data.lines.flatMap((line, index) => (line.option ? [chosen.has(index)] : [])),
+  });
+}
+
+/** Plain text for the client to send back. With a decision it ends in the reply code. */
+export function summaryText(
+  data: FileData,
+  chosen: ReadonlySet<number>,
+  decision: Decision | null = null,
+): string {
   const { formatMoney } = createFormat(data.language);
   const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
   const list = (isChosen: boolean) => {
@@ -133,17 +159,26 @@ export function summaryText(data: FileData, chosen: ReadonlySet<number>): string
     );
     return entries.length > 0 ? entries : [`- ${data.labels['file.none']}`];
   };
+  const code = replyCode(data, chosen, decision);
   return [
     `${data.labels['file.summary.title']}: ${oneLine(data.title)}`,
     `${data.labels['doc.number']}: ${oneLine(data.number)}`,
     ...(data.isDraft ? [data.labels['file.summary.draft']] : []),
+    ...(code !== null && decision
+      ? [`${data.labels['file.reply.answer']}: ${data.labels[`file.reply.${decision}`]}`]
+      : []),
     '',
-    `${data.labels['file.chosen']}:`,
-    ...list(true),
-    '',
-    `${data.labels['file.notChosen']}:`,
-    ...list(false),
-    '',
+    ...(data.lines.some((line) => line.option)
+      ? [
+          `${data.labels['file.chosen']}:`,
+          ...list(true),
+          '',
+          `${data.labels['file.notChosen']}:`,
+          ...list(false),
+          '',
+        ]
+      : []),
     ...totalRows(data, calculate(data, chosen)).map(({ label, value }) => `${label}: ${value}`),
+    ...(code === null ? [] : ['', `${data.labels['file.reply.code']}: ${code}`]),
   ].join('\n');
 }

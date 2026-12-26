@@ -50,8 +50,33 @@ test('hidden margin, in Turkish', async ({ page }) => {
 test('overview', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 1120 });
   await openDemo(page, 'en', '#/overview');
-  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+  await page.locator('main button[aria-pressed]').first().click();
+  await expect(page.getByText('Overlapping weeks')).toBeVisible();
+  await page.mouse.move(0, 0);
   await save(page, 'overview');
+});
+
+test('negotiation desk', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await openDemo(page, 'en', `#/quote/${ENGLISH_ID}`);
+  await page.getByRole('button', { name: 'Summary & Margin' }).click();
+  await page.getByRole('button', { name: 'Negotiation desk' }).click();
+  await page.getByRole('dialog').getByLabel('Discount (%)').fill('15');
+  await expect(page.getByRole('button', { name: /^Make optional/ }).first()).toBeVisible();
+  await save(page, 'negotiation');
+});
+
+test('presentation', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await openDemo(page, 'en', `#/quote/${ENGLISH_ID}`);
+  await chooseOutput(page, 'Presentation');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('checkbox').first().check();
+  await dialog.getByRole('heading', { name: 'Optional items' }).evaluate((heading) => {
+    heading.scrollIntoView();
+    heading.closest('.overflow-y-auto')?.scrollBy(0, -24);
+  });
+  await save(page, 'presentation');
 });
 
 test('comparison', async ({ page }) => {

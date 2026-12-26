@@ -41,7 +41,11 @@ export default defineConfig([
   },
   {
     // Client-facing output may only see the ClientQuote projection, never internal costs.
-    files: ['src/{document,client-html}/**/*.{ts,tsx}', 'src/features/compare/ComparisonView.tsx'],
+    files: [
+      'src/{document,client-html}/**/*.{ts,tsx}',
+      'src/features/compare/ComparisonView.tsx',
+      'src/features/present/Presentation.tsx',
+    ],
     ignores: ['src/**/*.test.ts'],
     rules: {
       'no-restricted-imports': [
@@ -50,7 +54,7 @@ export default defineConfig([
           patterns: [
             {
               regex:
-                'domain/(quote|pricing|margin|library|workspace|backup|migrate|testing/.*)(\\.ts)?$',
+                'domain/(quote|pricing|margin|negotiation|library|workspace|backup|migrate|testing/.*)(\\.ts)?$',
               message:
                 'Render from ClientQuote (domain/client-quote) so internal costs cannot leak.',
             },

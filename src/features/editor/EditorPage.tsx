@@ -7,6 +7,8 @@ import {
   isExpired,
   type QuoteFamily,
 } from '../../domain/lifecycle';
+import { chooseOptions } from '../../domain/editing';
+import { applyConcession, type Concession } from '../../domain/negotiation';
 import { formatQuoteNumber } from '../../domain/numbering';
 import type { Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
@@ -15,6 +17,9 @@ import { Icon, type IconName } from '../../ui/Icon';
 import { clearNotice, runAction, showNotice, useNotice } from '../../ui/notice';
 import { LIST_HREF, navigate, quoteHref } from '../../ui/route';
 import { usePageTitle } from '../../ui/usePageTitle';
+import { NegotiationDesk } from '../negotiation/NegotiationDesk';
+import { usePresentation } from '../present/usePresentation';
+import { ReplyDialog } from '../quotes/ReplyDialog';
 import { SendDialog } from '../quotes/SendDialog';
 import { STATUS_ICONS, StatusBadge } from '../quotes/StatusBadge';
 import { useWorkspace, workspace } from '../workspace';
@@ -64,11 +69,12 @@ interface TopBarProps {
   quote: Quote;
   /** Next to the number: how the quote is doing. */
   state?: ReactNode;
+  onPresent: () => void;
   /** The next step. */
   children: ReactNode;
 }
 
-function TopBar({ quote, state, children }: TopBarProps) {
+function TopBar({ quote, state, onPresent, children }: TopBarProps) {
   const { t } = useI18n();
   const number = formatQuoteNumber(quote);
   usePageTitle(number);
@@ -95,7 +101,7 @@ function TopBar({ quote, state, children }: TopBarProps) {
       {state}
       <div className="ml-auto flex flex-wrap items-center gap-1">
         <MarginToggle isCompact />
-        <ExportMenu quote={quote} />
+        <ExportMenu quote={quote} onPresent={onPresent} />
         {children}
       </div>
     </div>
@@ -170,6 +176,24 @@ function DraftEditor({ family }: { family: QuoteFamily }) {
     session.edit(recipe, coalesceKey);
   };
 
+  const undo = () => {
+    session.undo();
+    clearNotice();
+  };
+
+  /** One undo step, however much changes with it. */
+  const applyAgreed = (recipe: (draft: Quote) => Quote, notice: string) => {
+    edit(recipe);
+    showNotice('success', notice, { label: t('common.undo'), run: undo });
+  };
+  const [present, presentation] = usePresentation(quote, {
+    label: t('present.apply'),
+    run: (chosenIds, close) => {
+      close();
+      applyAgreed((q) => chooseOptions(q, chosenIds), t('present.applied'));
+    },
+  });
+
   const topBar = (
     <>
       {save.kind === 'failed' && (
@@ -177,6 +201,7 @@ function DraftEditor({ family }: { family: QuoteFamily }) {
       )}
       <TopBar
         quote={quote}
+        onPresent={present}
         state={
           <>
             {save.kind !== 'failed' && (
@@ -219,16 +244,24 @@ function DraftEditor({ family }: { family: QuoteFamily }) {
 
   return (
     <>
-      <EditorWorkspace quote={quote} edit={edit} topBar={topBar} initialView="edit">
-        <EditorForm
-          quote={quote}
-          edit={edit}
-          undo={() => {
-            session.undo();
-            clearNotice();
-          }}
-        />
+      <EditorWorkspace
+        quote={quote}
+        edit={edit}
+        topBar={topBar}
+        desk={
+          <NegotiationDesk
+            quote={quote}
+            onApply={(concession, close) => {
+              close();
+              applyAgreed((q) => applyConcession(q, concession), t('desk.applied'));
+            }}
+          />
+        }
+        initialView="edit"
+      >
+        <EditorForm quote={quote} edit={edit} undo={undo} />
       </EditorWorkspace>
+      {presentation}
       {isSending && (
         <SendDialog
           family={family}
@@ -258,9 +291,29 @@ interface HistoryButtonProps {
 
 function LockedQuote({ quote, family }: { quote: Quote; family: QuoteFamily }) {
   const { t } = useI18n();
+  const [isReading, setIsReading] = useState(false);
   const isCurrent = quote.id === family.current.id;
+  const openRevision = (revision: Quote) => {
+    showNotice('success', t('notice.created', { number: formatQuoteNumber(revision) }));
+    navigate(quoteHref(revision.id));
+  };
+  const [present, presentation] = usePresentation(
+    quote,
+    isCurrent
+      ? {
+          label: t('present.apply.revision'),
+          run: (chosenIds) => {
+            runAction(
+              t,
+              () => workspace.reviseWith(quote.id, (draft) => chooseOptions(draft, chosenIds)),
+              openRevision,
+            );
+          },
+        }
+      : null,
+  );
   const topBar = (
-    <TopBar quote={quote}>
+    <TopBar quote={quote} onPresent={present}>
       {isCurrent &&
         allowedStatuses(quote.status).map(
           (status) =>
@@ -278,26 +331,46 @@ function LockedQuote({ quote, family }: { quote: Quote; family: QuoteFamily }) {
         )}
     </TopBar>
   );
+  // Once it is approved, there is nothing left to negotiate.
+  const desk = isCurrent && quote.status !== 'approved' && (
+    <NegotiationDesk
+      quote={quote}
+      onApply={(concession: Concession) => {
+        runAction(
+          t,
+          () => workspace.reviseWith(quote.id, (draft) => applyConcession(draft, concession)),
+          openRevision,
+        );
+      }}
+    />
+  );
   const banner = (
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-brand-tint px-4 py-3 text-sm text-brand">
       <p className="font-medium">{t(isCurrent ? 'editor.locked' : 'editor.superseded')}</p>
       {isCurrent ? (
-        <Button
-          icon="revision"
-          variant="primary"
-          onClick={() => {
-            runAction(
-              t,
-              () => workspace.revise(quote.number),
-              (revision) => {
-                showNotice('success', t('notice.created', { number: formatQuoteNumber(revision) }));
-                navigate(quoteHref(revision.id));
-              },
-            );
-          }}
-        >
-          {t('editor.locked.revise')}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {quote.status === 'sent' && (
+            <Button
+              icon="reply"
+              title={t('reply.open.hint')}
+              onClick={() => {
+                setIsReading(true);
+              }}
+            >
+              {t('reply.open')}
+            </Button>
+          )}
+          {desk}
+          <Button
+            icon="revision"
+            variant="primary"
+            onClick={() => {
+              runAction(t, () => workspace.revise(quote.number), openRevision);
+            }}
+          >
+            {t('editor.locked.revise')}
+          </Button>
+        </div>
       ) : (
         <Button
           onClick={() => {
@@ -310,15 +383,29 @@ function LockedQuote({ quote, family }: { quote: Quote; family: QuoteFamily }) {
     </div>
   );
   return (
-    <EditorWorkspace
-      key={quote.id}
-      quote={quote}
-      edit={null}
-      topBar={topBar}
-      banner={banner}
-      initialView="preview"
-    >
-      <EditorForm quote={quote} edit={null} />
-    </EditorWorkspace>
+    <>
+      <EditorWorkspace
+        key={quote.id}
+        quote={quote}
+        edit={null}
+        topBar={topBar}
+        banner={banner}
+        initialView="preview"
+      >
+        <EditorForm quote={quote} edit={null} />
+      </EditorWorkspace>
+      {presentation}
+      {isReading && (
+        <ReplyDialog
+          openQuote={quote}
+          onClose={() => {
+            setIsReading(false);
+          }}
+          onApplied={(applied) => {
+            navigate(quoteHref(applied.id));
+          }}
+        />
+      )}
+    </>
   );
 }

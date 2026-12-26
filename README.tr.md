@@ -12,9 +12,13 @@ temizlersiniz.
 
 ![Aynı teklifin ilk sayfası Klasik, Minimal ve Kurumsal tasarımda](docs/designs.png)
 
-| Revizyon karşılaştırma                                                              | Özet                                                                                             |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| ![Bir teklifin iki revizyonu, toplamları ve değişen kalemleri](docs/comparison.png) | ![Teklif sayıları, para birimine göre tutarlar ve onaylanan tekliflerin kârı](docs/overview.png) |
+| Revizyon karşılaştırma                                                              | Özet                                                                              |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| ![Bir teklifin iki revizyonu, toplamları ve değişen kalemleri](docs/comparison.png) | ![Takip zamanı gelen teklif, proje takvimi ve teklif sayıları](docs/overview.png) |
+
+| Pazarlık masası                                                                 | Sunum modu                                                                              |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| ![İndirim, kalan kâr ve opsiyonel yapılabilecek kalemler](docs/negotiation.png) | ![Tam ekran sunumda bir opsiyonel kalem işaretli, toplam güncel](docs/presentation.png) |
 
 | Rehber                                                             | Müşteriye giden HTML dosyası                                                                                           |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
@@ -28,7 +32,7 @@ _Görüntülerdeki kişi ve firmalar uydurmadır. İngilizce görünen ekranlar�
   stopaj, teslimat takvimi, ödeme planı, imza bloğu
 - **Canlı A4 önizleme:** PDF, ekranda gördüğünüz sayfalarla aynıdır.
 - **Müşteriye etkileşimli HTML dosyası:** müşteri tek dosyayı internetsiz açar, opsiyonel kalemleri
-  işaretler, yeni toplamı görür. Seçimi size kopyaladığı özetle ulaşır.
+  işaretler, yeni toplamı görür. Gönderdiği yanıt kodunu Kalem okur, seçimi teklife siz uygularsınız.
 - **Marj yalnızca size görünür:** iç maliyetler müşteri belgesine hiç aktarılmaz. "Maliyetleri gizle",
   ekran paylaşırken maliyet ve marjı ekrandan da kaldırır.
 - **Türkçe ve İngilizce:** arayüzün ve her teklifin dili ayrı seçilir.
@@ -41,7 +45,18 @@ _Görüntülerdeki kişi ve firmalar uydurmadır. İngilizce görünen ekranlar�
   kalemin fiyatında `Enter` ile yeni kalem eklersiniz.
 - **Bölüm haritası:** teklifin bölümlerine götürür ve göndermeden önce neyin eksik olduğunu söyler.
 - **Revizyon karşılaştırma:** iki revizyon arasında neyin değiştiğini maliyet göstermeden listeler.
-- **Özet:** bekleyen ve onaylanan tutarlar, kabul oranı, süresi yakında dolacak teklifler.
+- **Özet:** bekleyen ve onaylanan tutarlar, kabul oranı, takip zamanı gelen teklifler.
+- **Pazarlık masası:** indirimi veya müşterinin istediği tutarı girin; yeni toplamı, kârı ve marjı anında
+  görün. İndirim yerine opsiyonel yapılabilecek kalemler de önerir. Maliyet eksikse sonucu kesinmiş gibi
+  göstermez. Yalnızca size görünür; "Maliyetleri gizle" açıkken yer almaz.
+- **Sunum modu:** teklifi toplantıda tam ekran gösterir, opsiyonları müşteriyle birlikte işaretlersiniz.
+  Açılınca maliyetler gizlenir ve siz açana kadar gizli kalır. Seçim, siz uygulamadan teklife işlenmez.
+- **Proje takvimi:** onaylı ve yanıt bekleyen projeleri zaman üzerinde gösterir. Bekleyen bir teklifi
+  seçince onaylı projelerle çakışan haftaları görürsünüz. Yalnızca tarihleri karşılaştırır.
+- **Takip:** 3 gündür yanıt bekleyen veya geçerliliğine en çok 3 gün kalan teklifler listede belirir. Üç
+  tonda hazır mesajı kopyalar veya e-posta uygulamanızda açarsınız; Kalem kendisi bir şey göndermez.
+- **Takvim dosyası (.ics):** takip, geçerlilik ve ödeme günlerini takviminize taşır. Tutarlar siz
+  istemedikçe yazılmaz, tarihi belli olmayan ödemeler adıyla belirtilir ve eklenmez.
 - **Revizyon, durum ve yedek:** gönderilen teklif kilitlenir, değişiklik için yeni revizyon açılır.
 
 ## Çalıştırma
@@ -58,12 +73,18 @@ npm run dev
 - Teklifler tek bir tarayıcı profilinde saklanır. Site verilerini silerseniz teklifler de silinir;
   düzenli olarak yedek alın.
 - **1.x sürümünden geçiş:** eski teklifleriniz ve yedekleriniz değişmeden açılır. Geri dönüş yoktur:
-  sürüm 1, sürüm 2'nin verilerini ve yedeklerini açamaz. Geçmeden önce yedek alın.
+  sürüm 1, sonraki sürümlerin verilerini ve yedeklerini açamaz. Geçmeden önce yedek alın.
+- **2.x sürümünden geçiş:** bir şey yapmanız gerekmez. Veri biçimi aynıdır; 2.1 sürümü de sürüm 3'ün
+  verilerini ve yedeklerini açabilir.
 - Örnek verileri temizlemek kendi kayıtlarınıza dokunmaz. Üzerinde çalıştığınız örnekler de siz
   işaretlemedikçe silinmez.
 - Kalem e-posta göndermez. Teklifi önce "Gönderildi olarak işaretle" ile kilitleyin, böylece
   sayfalardaki "TASLAK" yazısı kalkar. Sonra "Çıktı al / Paylaş" ile PDF veya HTML dosyasını alıp
   müşterinize kendiniz iletin.
+- Müşteriniz HTML dosyasında kabul eder veya değişiklik ister, çıkan yanıt kodlu metni size gönderir.
+  Mesajı "Yanıtı işle" ile yapıştırın: teklif gönderdiğiniz hâliyle kabul edildiyse onaylanır, değilse
+  seçimlerle yeni bir revizyon taslağı açılır. Kod kimin yanıtladığını kanıtlamaz, imza yerine geçmez.
+  Taslakken veya sürüm 3'ten önce indirilen dosyalarda kod yoktur.
 - JSON yedekleri iç maliyetleri içerir, müşteriye göndermeyin.
 - HTML dosyası bağlayıcı belge değildir, herkes değiştirebilir; yanında PDF'yi de gönderin. Bazı
   e-posta servisleri `.html` eklerini engeller.
