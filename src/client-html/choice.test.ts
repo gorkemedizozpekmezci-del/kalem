@@ -5,11 +5,17 @@ import { sum } from '../domain/money';
 import { computePaymentPlan } from '../domain/payment-plan';
 import { computePricing } from '../domain/pricing';
 import type { Quote } from '../domain/quote';
-import { balancedSharesArbitrary, quoteArbitrary } from '../domain/testing/arbitraries';
+import { applyChoice } from '../domain/editing';
+import {
+  balancedSharesArbitrary,
+  packagedQuoteArbitrary,
+  quoteArbitrary,
+} from '../domain/testing/arbitraries';
 import { buildItem, buildQuote, buildSection } from '../domain/testing/builders';
 import { createI18n } from '../i18n';
 import { calculate, initialChoice, summaryText, totalRows } from './choice';
 import { toFileData } from './file';
+import { isOfferedIn, offeredLines } from './offer';
 
 const dataOf = (quote: Quote) => toFileData(toClientQuote(quote), createI18n(quote.language));
 
@@ -155,5 +161,74 @@ describe('the choice of a client', () => {
     const all = summaryText(dataOf({ ...quote, status: 'sent' }), new Set([1, 2]));
     expect(all).toContain('Optional items not chosen:\n- None');
     expect(all).not.toContain('DRAFT');
+  });
+});
+
+describe('the choice of a package', () => {
+  it('gives exactly the amounts of the app, for any package and any options', async () => {
+    await fc.assert(
+      fc.property(
+        packagedQuoteArbitrary,
+        sharesArbitrary,
+        picksArbitrary,
+        (blank, shares, picks) => {
+          const quote = { ...blank, paymentStages: stagesOf(shares) };
+          const client = toClientQuote(quote);
+          const data = toFileData(client, createI18n(quote.language));
+          const lines = offeredLines(client);
+          const options = lines.filter(({ isOptional, index }) => isOptional && picks[index]);
+          const chosen = new Set(options.map(({ index }) => index));
+          client.packages?.tiers.forEach(({ id: packageId }, tier) => {
+            const optionIds = options
+              .filter((entry) => isOfferedIn(entry, tier))
+              .map(({ line }) => line.id);
+            const applied = toClientQuote(applyChoice(quote, { packageId, optionIds }));
+            const outcome = calculate(data, chosen, tier);
+            expect(outcome).toMatchObject({
+              subtotal: applied.totals.subtotal,
+              quoteDiscount: applied.totals.discount,
+              netTotal: applied.totals.netTotal,
+              taxes: applied.totals.taxes,
+              grandTotal: applied.totals.grandTotal,
+              payable: applied.totals.payable,
+              payments: applied.paymentStages.map(({ amount }) => amount),
+            });
+            expect(outcome.scopeNet + outcome.optionsNet).toBe(outcome.subtotal);
+            // As the PDF compares them, before the client has changed anything.
+            expect(calculate(data, initialChoice(data), tier).payable).toBe(
+              client.packages?.tiers[tier]?.totals.payable,
+            );
+          });
+        },
+      ),
+      { numRuns: 300 },
+    );
+  });
+
+  it('is named in the summary, with the options of that package only', () => {
+    const quote = buildQuote({
+      language: 'en',
+      packages: {
+        tiers: [
+          { id: 's', name: 'Small\nplan', description: '' },
+          { id: 'l', name: '', description: '' },
+        ],
+        recommendedId: null,
+        defaultId: 's',
+      },
+      sections: [
+        buildSection([
+          buildItem({ title: 'Design', unitPrice: 100_00 }),
+          buildItem({ title: 'SEO', inclusion: 'optional-selected', packageIds: ['l'] }),
+        ]),
+      ],
+    });
+    const data = dataOf(quote);
+    const small = summaryText(data, initialChoice(data));
+    expect(small).toContain('\nChosen package: Small plan\n');
+    expect(small).not.toContain('SEO');
+    const large = summaryText(data, initialChoice(data), null, 1);
+    expect(large).toContain('\nChosen package: Package 2\n');
+    expect(large).toContain('Optional items chosen:\n- SEO');
   });
 });

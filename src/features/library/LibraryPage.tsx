@@ -2,9 +2,11 @@ import { useState, type ReactNode } from 'react';
 import {
   clientName,
   type CatalogItem,
+  type LibraryKind,
   type SavedClient,
   type SavedTemplate,
 } from '../../domain/library';
+import { packageName } from '../../document/text';
 import { templateAmount } from '../../domain/saved-template';
 import { foldForSearch } from '../../domain/search';
 import { LANGUAGE_NAMES } from '../../i18n';
@@ -17,6 +19,7 @@ import { libraryHref, LIBRARY_TABS, type LibraryTab } from '../../ui/route';
 import { usePageTitle } from '../../ui/usePageTitle';
 import { usePrivacy } from '../privacy';
 import { useWorkspace } from '../workspace';
+import { RateCalculator } from '../rate/RateCalculator';
 import { CatalogDialog, ClientDialog } from './EntryDialogs';
 import { sortCatalog, sortClients, sortTemplates } from './sort';
 import { TemplateDialog } from './TemplateDialogs';
@@ -25,18 +28,23 @@ const ICONS = {
   clients: 'people',
   catalog: 'list',
   templates: 'template',
+  rate: 'calculator',
 } as const satisfies Record<LibraryTab, IconName>;
 
 export function LibraryPage({ tab }: { tab: LibraryTab }) {
   const { t } = useI18n();
+  const isMarginHidden = usePrivacy((state) => state.isMarginHidden);
   usePageTitle(t(`library.${tab}`));
   return (
     <>
       <h1 tabIndex={-1} className="text-2xl font-semibold">
         {t('library.title')}
       </h1>
-      <nav aria-label={t('library.title')} className="mt-3 flex gap-1 border-b border-stone-200">
-        {LIBRARY_TABS.map((option) => (
+      <nav
+        aria-label={t('library.title')}
+        className="mt-3 flex flex-wrap gap-x-1 border-b border-stone-200"
+      >
+        {LIBRARY_TABS.filter((option) => option !== 'rate' || !isMarginHidden).map((option) => (
           <NavLink
             key={option}
             href={libraryHref(option)}
@@ -50,12 +58,18 @@ export function LibraryPage({ tab }: { tab: LibraryTab }) {
       {tab === 'clients' && <Clients />}
       {tab === 'catalog' && <Catalog />}
       {tab === 'templates' && <Templates />}
+      {tab === 'rate' &&
+        (isMarginHidden ? (
+          <p className="mt-4 text-stone-700">{t('rate.hidden')}</p>
+        ) : (
+          <RateCalculator />
+        ))}
     </>
   );
 }
 
 interface EntryListProps<T> {
-  tab: LibraryTab;
+  tab: LibraryKind;
   entries: T[];
   /** What the search looks at. */
   textOf: (entry: T) => string;
@@ -276,7 +290,8 @@ function Catalog() {
 }
 
 function Templates() {
-  const { t, language, formatMoney } = useI18n();
+  const i18n = useI18n();
+  const { t, language, formatMoney } = i18n;
   const templates = useWorkspace((state) => state.templates);
   const [open, setOpen] = useState<SavedTemplate | null>(null);
   return (
@@ -316,6 +331,16 @@ function Templates() {
                       {template.title.trim() !== '' && template.title.trim() !== template.name && (
                         <span className="mt-0.5 block text-xs wrap-anywhere text-stone-600">
                           {template.title}
+                        </span>
+                      )}
+                      {template.packages && (
+                        <span className="mt-0.5 block text-xs wrap-anywhere text-stone-600">
+                          {t('packages.title')}:{' '}
+                          {template.packages.tiers
+                            .map(({ name }, index) =>
+                              packageName({ position: index + 1, name }, i18n),
+                            )
+                            .join(', ')}
                         </span>
                       )}
                     </td>

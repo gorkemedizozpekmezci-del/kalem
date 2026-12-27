@@ -1,10 +1,15 @@
 import { create } from 'zustand';
 import type { I18n } from '../i18n';
 
+export interface NoticeAction {
+  label: string;
+  run: () => void;
+}
+
 interface Notice {
   kind: 'success' | 'error';
   text: string;
-  action?: { label: string; run: () => void };
+  action?: NoticeAction;
 }
 
 const SUCCESS_VISIBLE_MS = 8_000;

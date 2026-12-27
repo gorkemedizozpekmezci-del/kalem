@@ -48,13 +48,23 @@ export function allowedStatuses(status: QuoteStatus): QuoteStatus[] {
   return status === 'draft' ? ['sent'] : LOCKED_STATUSES.filter((other) => other !== status);
 }
 
+/** The revision that was agreed on last. Newer ones that are not approved change nothing yet. */
+export const agreedRevision = ({ current, previous }: QuoteFamily): Quote | null =>
+  [current, ...previous].find(({ status }) => status === 'approved') ?? null;
+
+/** `acceptedPackageId` says which package was approved. A quote with packages cannot do without. */
 export function changeStatus(
   { current }: QuoteFamily,
   status: QuoteStatus,
   { now, today }: Pick<Stamp, 'now' | 'today'>,
+  acceptedPackageId: string | null = null,
 ): Quote {
   if (!allowedStatuses(current.status).includes(status)) {
     throw new Error(`Cannot change status from ${current.status} to ${status}`);
+  }
+  const tierIds: (string | null)[] = current.packages?.tiers.map(({ id }) => id) ?? [null];
+  if (status === 'approved' && !tierIds.includes(acceptedPackageId)) {
+    throw new Error('This package does not exist');
   }
   if (current.status === 'draft') {
     const { blockers } = checkBeforeSending(current, today);
@@ -66,6 +76,7 @@ export function changeStatus(
     sentAt: current.status === 'draft' ? now : current.sentAt,
     // Going back to "sent" corrects a misclick, so there was no decision after all.
     decidedAt: status === 'sent' ? null : now,
+    acceptedPackageId: status === 'approved' ? acceptedPackageId : null,
     updatedAt: now,
   };
 }
@@ -78,10 +89,11 @@ export function updateDraft({ current }: QuoteFamily, edited: Quote, now: string
   if (current.id !== edited.id || current.status !== 'draft') {
     throw new Error('This quote is no longer an editable draft');
   }
-  const { id, number, revision, status, sentAt, decidedAt, createdAt } = current;
+  const { id, number, revision, status, sentAt, decidedAt, acceptedPackageId, createdAt } = current;
   const result = quoteSchema.safeParse({
     ...edited,
-    ...{ id, number, revision, status, sentAt, decidedAt, createdAt, updatedAt: now },
+    ...{ id, number, revision, status, sentAt, decidedAt, acceptedPackageId, createdAt },
+    updatedAt: now,
   });
   if (result.success) return result.data;
   const fields = result.error.issues.map((issue) => issue.path.map(String).join('.'));
@@ -108,6 +120,7 @@ function redraft(source: Quote, stamp: Stamp): Quote {
     validUntil: addCalendarDays(stamp.today, validityDays),
     sentAt: null,
     decidedAt: null,
+    acceptedPackageId: null,
     createdAt: stamp.now,
     updatedAt: stamp.now,
   };
@@ -115,7 +128,13 @@ function redraft(source: Quote, stamp: Stamp): Quote {
 
 export function createRevision(family: QuoteFamily, stamp: Stamp): Quote {
   if (!canRevise(family)) throw new Error('A draft is edited directly instead of being revised');
-  return { ...redraft(family.current, stamp), revision: family.current.revision + 1 };
+  const { current } = family;
+  const draft = { ...redraft(current, stamp), revision: current.revision + 1 };
+  const { packages, acceptedPackageId } = current;
+  // What was agreed is where the next revision starts from.
+  return packages && acceptedPackageId !== null
+    ? { ...draft, packages: { ...packages, defaultId: acceptedPackageId } }
+    : draft;
 }
 
 export function duplicateQuote(source: Quote, number: string, stamp: Stamp): Quote {
@@ -143,6 +162,7 @@ export function createQuote(
     client: EMPTY_PARTY,
     brand: profile.brand,
     sections: [],
+    packages: null,
     discount: null,
     withholding: { enabled: false, rateBps: 2_000 },
     paymentStages: [],
@@ -150,8 +170,10 @@ export function createQuote(
     notes: '',
     terms: profile.terms,
     showSignatureBlock: true,
+    bank: null,
     sentAt: null,
     decidedAt: null,
+    acceptedPackageId: null,
     createdAt: stamp.now,
     updatedAt: stamp.now,
   };

@@ -5,7 +5,13 @@ import { compareQuotes, type Comparison, type EntryChange } from './comparison';
 import type { LineItem, Quote } from './quote';
 import { createRevision, groupFamilies } from './lifecycle';
 import { quoteArbitrary } from './testing/arbitraries';
-import { buildItem, buildMilestone, buildQuote, buildSection } from './testing/builders';
+import {
+  buildAccount,
+  buildItem,
+  buildMilestone,
+  buildQuote,
+  buildSection,
+} from './testing/builders';
 
 const compare = (before: Quote, after: Quote) =>
   compareQuotes(toClientQuote(before), toClientQuote(after));
@@ -252,4 +258,15 @@ describe('compareQuotes', () => {
       'payable',
     ]);
   });
+});
+
+it('says that the bank account is another one, but not that it is written differently', () => {
+  const account = buildAccount();
+  const details = (after: Quote) => compare({ ...base, bank: account }, after).details;
+  expect(details({ ...base, bank: null })).toMatchObject([{ field: 'bank', after: null }]);
+  expect(details({ ...base, bank: buildAccount({ bankName: 'Other' }) })).toMatchObject([
+    { field: 'bank', after: { kind: 'text', text: expect.stringContaining('Other') as string } },
+  ]);
+  const compact = { ...account, iban: account.iban.replaceAll(' ', '') };
+  expect(details({ ...base, bank: compact })).toEqual([]);
 });

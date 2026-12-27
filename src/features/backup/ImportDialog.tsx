@@ -161,7 +161,7 @@ function ImportReview({
 }: ImportReviewProps) {
   const { t } = useI18n();
   const existing = useWorkspace((state) => state);
-  const plan = planImport(existing.quotes, backup.quotes);
+  const plan = planImport(existing, backup);
   const library = backup.kind === 'workspace' ? planLibraryImport(existing, backup) : null;
   const newEntries = library ? countEntries(library.added) : 0;
   const differentEntries = library ? countEntries(library.different) : 0;

@@ -94,7 +94,7 @@ export function QuotesPage({ onImport }: { onImport: () => void }) {
   }
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <section className={selected ? 'hidden lg:block' : ''}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 tabIndex={-1} className="text-2xl font-semibold">

@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { compareHref, LIST_HREF, OVERVIEW_HREF, parseRoute, quoteHref } from './route';
+import {
+  compareHref,
+  jobHref,
+  LIST_HREF,
+  OVERVIEW_HREF,
+  parseRoute,
+  paymentsHref,
+  quoteHref,
+} from './route';
 
 describe('parseRoute', () => {
   it('reads back quote links, whatever the id contains', () => {
     expect(parseRoute(quoteHref('a/b ş?'))).toEqual({ page: 'quote', id: 'a/b ş?' });
+    expect(parseRoute(paymentsHref('A/1'))).toEqual({ page: 'payments', number: 'A/1' });
+    expect(parseRoute(jobHref('A/1'))).toEqual({ page: 'job', number: 'A/1' });
   });
 
   it('reads back the links of the other pages', () => {

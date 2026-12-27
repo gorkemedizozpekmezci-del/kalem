@@ -2,8 +2,14 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { toClientQuote } from '../domain/client-quote';
 import type { Quote } from '../domain/quote';
-import { quoteArbitrary } from '../domain/testing/arbitraries';
-import { buildItem, buildMilestone, buildQuote, buildSection } from '../domain/testing/builders';
+import { packagedQuoteArbitrary, quoteArbitrary } from '../domain/testing/arbitraries';
+import {
+  buildAccount,
+  buildItem,
+  buildMilestone,
+  buildQuote,
+  buildSection,
+} from '../domain/testing/builders';
 import { createClientFile } from './file';
 import { html, safeJson } from './html';
 
@@ -21,7 +27,7 @@ const mapItems = (
 describe('the file for clients', () => {
   it('is the same file whether or not costs were entered', async () => {
     await fc.assert(
-      fc.property(quoteArbitrary, async (quote) => {
+      fc.property(fc.oneof(quoteArbitrary, packagedQuoteArbitrary), async (quote) => {
         const expected = await write(mapItems(quote, (item) => ({ ...item, unitCost: null })));
         expect(await write(quote)).toBe(expected);
       }),
@@ -164,5 +170,55 @@ describe('html', () => {
       html`<b title="${'"x"'}">${[1, '<', html`<i>&</i>`, false, null, undefined]}</b>`.value,
     ).toBe('<b title="&quot;x&quot;">1&lt;<i>&</i></b>');
     expect(safeJson({ a: '</script>' }).value).toBe('{"a":"\\u003c/script>"}');
+  });
+});
+
+it('the file shows the bank account, escaped, only if the quote has one', async () => {
+  const quote = buildQuote({ language: 'en', sections: [buildSection([buildItem()])] });
+  expect(await write(quote)).not.toContain('Bank details');
+  const file = await write({ ...quote, bank: buildAccount({ holder: '<b>Ayşe</b>' }) });
+  expect(file).toContain('Bank details');
+  expect(file).toContain('TR33 0006 1005 1978 6457 8413 26');
+  expect(file).toContain('&lt;b&gt;Ayşe&lt;/b&gt;');
+});
+
+describe('the file of a quote with packages', () => {
+  const attack = `"' data-in="9"><img src=x onerror=alert(1)></label><!--`;
+  const quote = buildQuote({
+    language: 'en',
+    status: 'sent',
+    packages: {
+      tiers: [
+        { id: 's', name: 'Small', description: '' },
+        { id: 'l', name: attack, description: attack },
+      ],
+      recommendedId: 'l',
+      defaultId: 's',
+    },
+    sections: [
+      buildSection([
+        buildItem({ title: 'Design', unitCost: 98_765_43 }),
+        buildItem({ title: 'Campaign', packageIds: ['l'] }),
+        buildItem({ title: 'Support', packageIds: ['l'], inclusion: 'optional' }),
+      ]),
+    ],
+  });
+
+  it('is complete without the script: only the suggested package shows, the rest is hidden', async () => {
+    const file = await write(quote);
+    expect(file).toMatch(/<li>\s*<p class="row">\s*<span>Design/);
+    expect(file.match(/type="radio"[^>]*data-tier="\d"[^>]*>/g)).toHaveLength(2);
+    expect(file.match(/data-tier="\d"[^>]*checked/g)).toEqual([
+      expect.stringContaining('data-tier="0"'),
+    ]);
+    expect(file).toMatch(/<li data-in="1" hidden>\s*<p class="row">\s*<span>Campaign/);
+    expect(file).toMatch(/<li data-in="0">\s*<p class="row">\s*<span>Campaign/);
+    expect(file).not.toMatch(/9876543|98[.,]765|<img|<!--/);
+  });
+
+  it('has no trace of packages in an ordinary quote', async () => {
+    const file = await write({ ...quote, packages: null, sections: [buildSection([buildItem()])] });
+    const body = file.replace(/<(script|style)[\s\S]*?<\/\1>/g, '');
+    expect(body).not.toMatch(/data-in|data-tier|Package/);
   });
 });

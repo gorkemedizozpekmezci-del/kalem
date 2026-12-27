@@ -7,6 +7,8 @@ const PATHS = {
   arrowUp: 'M12 19V5M6 11l6-6 6 6',
   back: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
   backup: 'M12 4v11m-5-5 5 5 5-5M4 20h16',
+  bulb: 'M9 17h6m-5 3.5h4M12 3.5a5.5 5.5 0 0 0-3 10.1V17h6v-3.4a5.5 5.5 0 0 0-3-10.1z',
+  calculator: 'M6 3h12v18H6zM9 7h6M9 11.5h.01M12 11.5h.01M15 11.5h.01M9 15h.01M12 15h.01M15 15h.01',
   calendar: 'M4 6h16v14H4zM4 10.5h16M8 3.5V8m8-4.5V8',
   chart: 'M4 4v16h16M8.5 16v-4m4 4V8m4 8v-6',
   check: 'm5 12.5 4.5 4.5L19 7.5',
@@ -42,6 +44,7 @@ const PATHS = {
     'M4 7h9m4 0h3M4 17h3m4 0h9M15 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   template: 'M7 4h10v16l-5-4-5 4z',
   trash: 'M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5m4-5v5',
+  wallet: 'M4 8h16v11H4zM4 8l12-4v4M16 13.5h.01',
   cross: 'm6 6 12 12M18 6 6 18',
 } as const;
 

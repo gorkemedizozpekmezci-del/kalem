@@ -40,6 +40,13 @@ export function toTemplate(quote: Quote, { name, keepPrices }: TemplateOptions):
         discount: keepDiscount(item.discount),
       })),
     })),
+    packages: quote.packages && {
+      tiers: quote.packages.tiers.map(({ id, name: tier, description }) => {
+        return { id, name: tier, description };
+      }),
+      recommendedId: quote.packages.recommendedId,
+      defaultId: quote.packages.defaultId,
+    },
     discount: keepDiscount(quote.discount),
     withholding: quote.withholding,
     paymentStages: quote.paymentStages.map(({ due, ...stage }) => ({
@@ -68,6 +75,7 @@ export function applySavedTemplate(quote: Quote, template: SavedTemplate): Quote
     currency: template.currency,
     brand: { ...quote.brand, design: template.design },
     sections: template.sections,
+    packages: template.packages,
     discount: template.discount,
     withholding: template.withholding,
     paymentStages: template.paymentStages.map(({ due, ...stage }) => ({
@@ -88,7 +96,9 @@ export function applySavedTemplate(quote: Quote, template: SavedTemplate): Quote
 /** The net total, or `null` if the template has no prices at all. Optional lines may have some. */
 export function templateAmount(template: SavedTemplate): number | null {
   const items = template.sections.flatMap((section) => section.items);
-  return items.some((item) => item.unitPrice > 0) ? computePricing(template).netTotal : null;
+  return items.some((item) => item.unitPrice > 0)
+    ? computePricing({ ...template, acceptedPackageId: null }).netTotal
+    : null;
 }
 
 export function findTemplateByName(

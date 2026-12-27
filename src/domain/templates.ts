@@ -337,6 +337,7 @@ export function applyTemplate(quote: Quote, templateId: TemplateId, taxRateBps: 
         discount: null,
         inclusion: item.optional ? 'optional' : 'included',
         unitCost: null,
+        packageIds: null,
       })),
     })),
     schedule: {

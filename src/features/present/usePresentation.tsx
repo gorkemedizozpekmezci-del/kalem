@@ -1,10 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { toClientQuote } from '../../domain/client-quote';
+import type { ClientChoice } from '../../domain/editing';
 import type { Quote } from '../../domain/quote';
 import { setMarginHidden, usePrivacy } from '../privacy';
 import { Presentation } from './Presentation';
 
-type Apply = { label: string; run: (chosenIds: string[], close: () => void) => void } | null;
+type Apply = { label: string; run: (choice: ClientChoice, close: () => void) => void } | null;
 
 /**
  * Shows a quote to the client. Costs are hidden along with it and stay so afterwards: the screen may
@@ -27,8 +28,8 @@ export function usePresentation(quote: Quote, apply: Apply): [open: () => void, 
       apply={
         apply && {
           label: apply.label,
-          run: (chosenIds) => {
-            apply.run(chosenIds, close);
+          run: (choice) => {
+            apply.run(choice, close);
           },
         }
       }

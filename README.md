@@ -5,7 +5,7 @@ server: quotes stay in your browser.
 
 **[Try the live demo](https://gorkemedizozpekmezci-del.github.io/kalem/)** · [Türkçe](README.tr.md)
 
-New here? **Explore with sample data** fills the demo with four invented quotes, and one click clears
+New here? **Explore with sample data** fills the demo with five invented quotes, and one click clears
 them again.
 
 _Kalem_ is Turkish for both "pen" and "line item".
@@ -26,6 +26,12 @@ _Kalem_ is Turkish for both "pen" and "line item".
 - **Follow-ups:** ready-made messages in three tones, and a calendar file with the dates that matter.
 - **A presentation** for meetings: full screen, free of costs, with options you tick together.
 - **A project calendar** that shows which weeks a pending quote would share with approved projects.
+- **Packages:** offer two or three scopes of the same work in one quote, and let the client choose.
+- **Payments:** note what was paid, see what is left, and send a payment summary with your bank details.
+- **A project scorecard** that compares your estimate with the time and money the work really took.
+- **An hourly rate calculator,** from the income you need to a price in your catalog.
+- **A quote coach:** short tips from fixed rules, such as "everything is paid at the end". It never stops you
+  from sending.
 - **Statuses and backups,** all without an account.
 
 ![The first page of the same quote in the Classic, Minimal and Corporate design](docs/designs.png)
@@ -47,6 +53,14 @@ _One quote, three designs: Classic, Minimal and Corporate._
 | What a discount or a smaller scope leaves you                                                             | Presenting a quote: options are ticked together, costs stay hidden                              |
 | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | ![The negotiation desk with a discount, the profit left and lines to make optional](docs/negotiation.png) | ![The full-screen presentation with one option ticked and the new total](docs/presentation.png) |
+
+| Packages, chosen together in the presentation                                         | Did the estimate hold? Only you can see it                                                 |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| ![Three packages with their totals; the recommended one is chosen](docs/packages.png) | ![The project scorecard with estimated and real time, cost and profit](docs/scorecard.png) |
+
+| From the income you need to an hourly rate                                                    | Tips before you send, each one can be turned off               |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| ![The hourly rate calculator with the base cost and the suggested rate](docs/hourly-rate.png) | ![The editor with two tips of the quote coach](docs/coach.png) |
 
 The people and companies in the pictures are invented.
 
@@ -105,8 +119,13 @@ lint rule stops both from importing the internal model.
 "Hide costs" also removes all cost and margin fields from the screen, for working next
 to a client or sharing your screen.
 
-JSON backups are different: they are meant for the author and include costs. The app says so before
-every download.
+The time and money a project really took, your hourly rate and the tips of the coach are as internal as costs,
+and the same lint rule keeps them out of everything a client gets. Payments reach a client only in the payment
+summary, which you make yourself; they stay on the screen while costs are hidden, unlike the scorecard, the
+calculator and all tips about costs.
+
+JSON backups are different: they are meant for the author and include costs, payments and your bank
+details. The app warns about costs before every download.
 
 ## Templates
 
@@ -188,6 +207,54 @@ and sees the new total, VAT, withholding and payment plan at once.
 The file has one look for all three designs, with your logo and accent color. It can be printed, but the
 pages differ from the PDF.
 
+## Packages
+
+"Split into packages" in the line items turns one quote into two or three. Each line belongs to all packages
+or to those you tick, and a package costs what its lines cost; optional lines can be added on top.
+
+- **One package counts at a time.** All totals, lists and the payment plan follow the package you choose for
+  this, until the client has chosen.
+- **The document** compares the packages and their totals in a table, and then describes the one that counts.
+- **The client chooses** in the HTML file or during the presentation. The reply code carries the choice, and
+  marking the quote as approved asks for the package if the code did not say.
+- **Changing your mind is safe.** Removing the packages keeps all lines.
+
+## After approval
+
+**Payments** open from an approved quote. Mark the stages that were paid, with their dates, and see what
+is left. Payments belong to the quote number, not to a revision: when a new revision changes the amount, what was
+paid still counts, and an overpayment is shown as such. The overview adds up payable, received and remaining
+amounts per currency.
+
+**The payment summary** is a page for the client, printed like the quote, with paid and open amounts and your
+bank account. It does not replace an invoice. Accounts are kept in the settings, one per currency. An IBAN is checked for
+typing errors only, not for whether the account exists. A quote shows bank details only if you tick the box in
+its payment plan.
+
+**The project scorecard** compares the time, cost, profit and margin you estimated with what the work really
+took, unplanned work included, and shows what an hour brought in. Once five completed jobs have a
+time for every hourly and daily line, Kalem tells you by how much your estimates are usually off: the median of
+the last ten. It never changes a quote by itself, and samples do not count once you have a completed job of your own.
+
+## Hourly rate and quote coach
+
+**The calculator** in the library works out what an hour has to cost:
+
+```
+base cost per hour = 12 × (net income ÷ (1 − tax) + fixed costs) ÷ billable hours a year
+suggested rate     = base cost ÷ (1 − margin)
+billable hours     = (52 × working days a week − days off) × hours a day × billable share
+```
+
+The tax rate is an average that you enter yourself; this is not tax advice. One click puts the result
+into a catalog item, with the base cost as its internal cost.
+
+**The coach** looks for twelve things and says why each one matters: no payment plan, everything paid at the
+end, a payment date in the past, no word about revisions, no descriptions, no schedule, a start date in the
+past, a quote valid for less than 7 or more than 60 days, lines without a cost, a margin below your red line, and
+prices below your base cost per hour. There is no AI behind it: it does not understand your text, it only looks for
+words such as "revision". Turn tips off one by one, or all of them in the settings.
+
 ## Accessibility
 
 The target is WCAG 2.2 AA. Browser tests scan every screen and dialog with [axe](https://github.com/dequelabs/axe-core)
@@ -214,8 +281,8 @@ Catalog costs are as private as those in quotes and disappear with **Hide costs*
 (`SAMPLE-2026-001`), so yours still start at 001, and your settings stay as they are. Lists and
 overview include them, and a strip at the top says so.
 
-"Clear sample data" deletes samples that are as they were added. Those you have edited, revised or given
-another status are listed and stay unless you tick them. Your own records are never touched.
+"Clear sample data" deletes samples that are as they were added. Those you have edited, revised, given
+another status or noted a payment for are listed and stay unless you tick them. Your own records are never touched.
 
 ## Quotes, revisions and backups
 
@@ -272,8 +339,11 @@ backups.
 **Upgrading from 1.x:** quotes and backups of version 1 open without changes. There is no way back:
 version 1 cannot open data or backups of later versions, so take a backup before you upgrade.
 
-**Upgrading from 2.x:** there is nothing to do. Version 3 stores data the same way, so version 2.1 can still
-open its data and backups.
+**Upgrading from 2.x:** quotes and backups open without changes, and the next paragraph applies, too.
+
+**Upgrading from 3.x:** quotes, backups and the reply codes of files you have already sent keep working, and
+quotes without packages or bank details give the same PDF as before. There is no way back: version 3 cannot
+open data or backups of version 4, so take a backup before you upgrade.
 
 **Hosting your own copy:** serve it over HTTPS (or `localhost`). On plain HTTP, browsers withhold functions
 that Kalem needs to create quotes and HTML files.
@@ -282,12 +352,14 @@ that Kalem needs to create quotes and HTML files.
 
 ```
 src/
-  domain/    Pure TypeScript: data model, pricing, margin, schedule, revisions, templates, backups
+  domain/    Pure TypeScript: data model, pricing, margin, schedule, revisions, templates, backups,
+             packages, payments, scorecard, coach
   storage/   IndexedDB repository; every change is one transaction
   document/  The A4 document: content, page breaks, preview and print
   client-html/  The HTML file for clients and the script inside it
   features/  Workspace state and the screens: quotes, editor, library, profile, backup, settings,
-             comparison, overview, follow-up, negotiation, presentation
+             comparison, overview, follow-up, negotiation, presentation, payments, scorecard,
+             hourly rate, coach
   ui/        Shared components
   i18n/      Turkish and English messages; a missing key is a type error
   app/       Application shell
@@ -308,6 +380,7 @@ e2e/         Browser tests against the production build
 - [x] Version 2.1: new look, sample data, compact lines, map of the quote, style bar, clearer guidance
 - [x] Version 3: reply codes, follow-ups with a calendar file, negotiation desk, presentation, project
       calendar
+- [x] Version 4: packages, payments and payment summary, project scorecard, hourly rate, quote coach
 
 Ideas for later: electronic signatures.
 

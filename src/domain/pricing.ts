@@ -13,6 +13,7 @@
  * gets its fair share of it. Tax is rounded once per rate, not per line.
  */
 import { mulDivRound, sum, zip } from './money';
+import { activeSections, withPackage, type Packaged } from './packages';
 import { QUANTITY_SCALE, type Discount, type LineItem, type Quote } from './quote';
 import { computeTotals, discountAmount, type Totals } from './totals';
 
@@ -48,16 +49,19 @@ export function isCounted(item: LineItem): boolean {
   return item.inclusion !== 'optional';
 }
 
-function priceLine(item: LineItem): PricedLine {
+/** Whatever package it is in. */
+export function priceLine(item: LineItem): PricedLine {
   const gross = mulDivRound(item.unitPrice, item.quantityMilli, QUANTITY_SCALE);
   const discount = discountAmount(gross, item.discount);
   return { itemId: item.id, gross, discount, net: gross - discount };
 }
 
+/** Of the active package, if the quote has any. */
 export function computePricing(
-  quote: Pick<Quote, 'sections' | 'discount' | 'withholding'>,
+  quote: Pick<Quote, 'sections' | 'discount' | 'withholding'> & Packaged,
 ): Pricing {
-  const items = quote.sections.flatMap((section) => section.items);
+  const sections = activeSections(quote);
+  const items = sections.flatMap((section) => section.items);
   const counted = items.filter(isCounted).map((item) => ({ item, priced: priceLine(item) }));
 
   const { discountedNets, ...totals } = computeTotals({
@@ -73,9 +77,16 @@ export function computePricing(
       revenue,
     })),
     optionalLines: items.filter((item) => !isCounted(item)).map(priceLine),
-    sectionTotals: quote.sections.map((section) => ({
+    sectionTotals: sections.map((section) => ({
       sectionId: section.id,
       net: sum(section.items.filter(isCounted).map((item) => priceLine(item).net)),
     })),
   };
+}
+
+/** Whether a fixed quote discount exceeds what it is taken from, in any of the packages. */
+export function isQuoteDiscountCapped(quote: Quote): boolean {
+  const tiers = quote.packages?.tiers;
+  const offers = tiers ? tiers.map(({ id }) => withPackage(quote, id)) : [quote];
+  return offers.some((offer) => isDiscountCapped(computePricing(offer).subtotal, offer.discount));
 }

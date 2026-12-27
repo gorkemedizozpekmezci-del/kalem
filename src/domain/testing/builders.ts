@@ -1,3 +1,5 @@
+import type { Job } from '../job';
+import type { BankAccount } from '../quote';
 import { SCHEMA_VERSION } from '../quote';
 import type { LineItem, Milestone, Party, Quote, Section } from '../quote';
 import type { CatalogItem, SavedClient, SavedTemplate } from '../library';
@@ -29,6 +31,7 @@ export function buildItem(overrides: Partial<LineItem> = {}): LineItem {
     discount: null,
     inclusion: 'included',
     unitCost: null,
+    packageIds: null,
     ...overrides,
   };
 }
@@ -65,6 +68,7 @@ export function buildQuote(overrides: Partial<Quote> = {}): Quote {
     client: emptyParty,
     brand: { accentColor: '#1f3a5f', logoDataUrl: null, design: 'classic' },
     sections: [],
+    packages: null,
     discount: null,
     withholding: { enabled: false, rateBps: 2_000 },
     paymentStages: [],
@@ -72,8 +76,10 @@ export function buildQuote(overrides: Partial<Quote> = {}): Quote {
     notes: '',
     terms: '',
     showSignatureBlock: true,
+    bank: null,
     sentAt: null,
     decidedAt: null,
+    acceptedPackageId: null,
     createdAt: '2026-01-05T09:00:00.000Z',
     updatedAt: '2026-01-05T09:00:00.000Z',
     ...overrides,
@@ -117,6 +123,7 @@ export function buildTemplate(overrides: Partial<SavedTemplate> = {}): SavedTemp
     currency: 'TRY',
     design: 'classic',
     sections: [buildSection([buildItem()])],
+    packages: null,
     discount: null,
     withholding: { enabled: false, rateBps: 2_000 },
     paymentStages: [],
@@ -125,6 +132,30 @@ export function buildTemplate(overrides: Partial<SavedTemplate> = {}): SavedTemp
     terms: '',
     showSignatureBlock: true,
     updatedAt: '2026-01-05T09:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/** Nothing noted yet, for the number `buildQuote` gives. */
+export function buildJob(overrides: Partial<Job> = {}): Job {
+  return {
+    id: 'TKL-2026-001',
+    payments: [],
+    actuals: [],
+    unplanned: [],
+    completedOn: null,
+    updatedAt: '2026-01-05T09:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/** With the IBAN that is in the Turkish standard as an example. */
+export function buildAccount(overrides: Partial<BankAccount> = {}): BankAccount {
+  return {
+    holder: 'Stüdyo Kalem',
+    bankName: 'Örnek Bank',
+    iban: 'TR33 0006 1005 1978 6457 8413 26',
+    swift: 'ORNKTRIS',
     ...overrides,
   };
 }

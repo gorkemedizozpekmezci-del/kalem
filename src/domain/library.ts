@@ -16,6 +16,7 @@ import {
   LIMITS,
   LINE_LIMIT_ISSUE,
   longTextSchema,
+  packagesSchema,
   partySchema,
   paymentStageSchema,
   quantityMilliSchema,
@@ -71,6 +72,8 @@ export const templateSchema = z
     currency: currencySchema,
     design: designSchema,
     sections,
+    // Added in v4: templates saved by earlier versions have none.
+    packages: packagesSchema.nullable().default(null),
     discount: discountSchema.nullable(),
     withholding,
     paymentStages: z

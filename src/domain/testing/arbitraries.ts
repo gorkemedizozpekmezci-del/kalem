@@ -1,5 +1,5 @@
 import * as fc from 'fast-check';
-import type { Discount, LineItem, Quote } from '../quote';
+import type { Discount, LineItem, Packages, Quote } from '../quote';
 import { buildItem, buildQuote, buildSection } from './builders';
 
 const rateBps = fc.integer({ min: 0, max: 10_000 });
@@ -31,6 +31,33 @@ export const quoteArbitrary: fc.Arbitrary<Quote> = fc
     withholding: fc.record({ enabled: fc.boolean(), rateBps }),
   })
   .map((overrides) => buildQuote(overrides));
+
+/** Quotes with two or three packages, and lines in any combination of them. */
+export const packagedQuoteArbitrary: fc.Arbitrary<Quote> = fc
+  .record({
+    quote: quoteArbitrary,
+    tierIds: fc.constantFrom<string[][]>(['a', 'b'], ['a', 'b', 'c']),
+    memberships: fc.array(fc.option(fc.subarray(['a', 'b', 'c'])), {
+      minLength: 24,
+      maxLength: 24,
+    }),
+  })
+  .chain(({ quote, tierIds, memberships }) =>
+    fc.constantFrom(...tierIds).map((defaultId): Quote => {
+      const packages: Packages = {
+        tiers: tierIds.map((id) => ({ id, name: `Package ${id}`, description: '' })),
+        recommendedId: null,
+        defaultId,
+      };
+      let index = 0;
+      const packageIds = () => memberships[index++]?.filter((id) => tierIds.includes(id)) ?? null;
+      const sections = quote.sections.map((section) => ({
+        ...section,
+        items: section.items.map((line) => ({ ...line, packageIds: packageIds() })),
+      }));
+      return { ...quote, packages, sections };
+    }),
+  );
 
 /** Between 1 and 12 positive shares that add up to exactly 100%. */
 export const balancedSharesArbitrary: fc.Arbitrary<number[]> = fc

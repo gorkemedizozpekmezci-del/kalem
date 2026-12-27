@@ -3,6 +3,7 @@
  * is a single import path. Backups include INTERNAL costs: they are for the author only.
  */
 import { z } from 'zod';
+import { jobSchema, type Job } from './job';
 import {
   countEntries,
   LIBRARY_KINDS,
@@ -15,11 +16,11 @@ import { migrateBackup, storedQuoteSchema } from './migrate';
 import { countersSchema, formatQuoteNumber, mergeCounters, nextQuoteNumber } from './numbering';
 import type { Quote } from './quote';
 import { hasNoOwnData } from './samples';
-import { settingsSchema, type Workspace, type WorkspaceChanges } from './workspace';
+import { settingsSchema, withoutOrphans, type Workspace, type WorkspaceChanges } from './workspace';
 
 export const BACKUP_FORMAT = 'kalem-backup';
 /** Bump together with the quote `SCHEMA_VERSION`, so older apps can name the real problem. */
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
 
 const envelopeSchema = z.object({ format: z.literal(BACKUP_FORMAT), version: z.int().min(1) });
 
@@ -30,6 +31,8 @@ const commonFields = {
   /** For people who open the file: it must not be sent to clients. */
   containsInternalCosts: z.literal(true),
   quotes: z.array(storedQuoteSchema),
+  /** Of these quotes. */
+  jobs: z.array(jobSchema),
 };
 
 const backupSchema = z
@@ -58,6 +61,9 @@ const backupSchema = z
       ids.add(quote.id);
       numbers.add(revisionKey);
     });
+    if (new Set(backup.jobs.map((job) => job.id)).size !== backup.jobs.length) {
+      ctx.addIssue({ code: 'custom', message: 'Duplicate id', path: ['jobs'] });
+    }
     if (backup.kind !== 'workspace') return;
     for (const kind of LIBRARY_KINDS) {
       const entries: LibraryEntry[] = backup[kind];
@@ -79,13 +85,18 @@ export function createWorkspaceBackup(workspace: Workspace, exportedAt: string):
     settings: workspace.settings,
     counters: workspace.counters,
     quotes: workspace.quotes,
+    jobs: workspace.jobs,
     clients: workspace.clients,
     catalog: workspace.catalog,
     templates: workspace.templates,
   };
 }
 
-export function createQuoteBackup(family: QuoteFamily, exportedAt: string): Backup {
+export function createQuoteBackup(
+  family: QuoteFamily,
+  jobs: readonly Job[],
+  exportedAt: string,
+): Backup {
   return {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
@@ -93,6 +104,7 @@ export function createQuoteBackup(family: QuoteFamily, exportedAt: string): Back
     exportedAt,
     containsInternalCosts: true,
     quotes: [family.current, ...family.previous],
+    jobs: jobs.filter((job) => job.id === family.number),
   };
 }
 
@@ -166,26 +178,41 @@ export interface ImportPlan {
   conflicts: ImportConflict[];
 }
 
+type Records = Pick<Workspace, 'quotes' | 'jobs'>;
+
+const isSameQuote = (local: readonly QuoteFamily[], incoming: readonly Quote[]) => {
+  const ids = new Set(incoming.map(({ id }) => id));
+  return local.some(({ current, previous }) =>
+    [current, ...previous].some(({ id }) => ids.has(id)),
+  );
+};
+
 /**
  * Compares by family rather than by single quote: two devices may both have created an unrelated
- * `TKL-2026-001`, and their revisions must not end up mixed in one history.
+ * `TKL-2026-001`, and their revisions must not end up mixed in one history. The job of a quote
+ * belongs to it. Files without one, such as all that earlier versions wrote, do not question it.
  */
-export function planImport(existing: readonly Quote[], incoming: readonly Quote[]): ImportPlan {
-  const localFamilies = groupFamilies(existing);
-  const localById = new Map(existing.map((quote) => [quote.id, quote]));
+export function planImport(existing: Records, incoming: Records): ImportPlan {
+  const localFamilies = groupFamilies(existing.quotes);
+  const localById = new Map(existing.quotes.map((quote) => [quote.id, quote]));
+  const localJobs = new Map(existing.jobs.map((job) => [job.id, job]));
+  const incomingJobs = new Map(incoming.jobs.map((job) => [job.id, job]));
   const plan: ImportPlan = { added: [], unchanged: [], conflicts: [] };
 
-  for (const family of groupFamilies(incoming)) {
+  for (const family of groupFamilies(incoming.quotes)) {
     const revisions = [family.current, ...family.previous];
     const ids = new Set(revisions.map((quote) => quote.id));
     const local = localFamilies.filter(
       ({ number, current, previous }) =>
         number === family.number || [current, ...previous].some((quote) => ids.has(quote.id)),
     );
+    const job = incomingJobs.get(family.number);
     // Both sides went through the schema, which fixes the key order, so strings are comparable.
-    const isUnchanged = revisions.every(
-      (quote) => JSON.stringify(localById.get(quote.id)) === JSON.stringify(quote),
-    );
+    const isUnchanged =
+      revisions.every(
+        (quote) => JSON.stringify(localById.get(quote.id)) === JSON.stringify(quote),
+      ) &&
+      (!job || JSON.stringify(localJobs.get(job.id)) === JSON.stringify(job));
 
     if (local.length === 0) plan.added.push(family);
     else if (isUnchanged) plan.unchanged.push(family);
@@ -216,7 +243,7 @@ export function resolveImport(
   decisions: ReadonlyMap<string, ConflictDecision>,
   context: { newId: () => string; year: number; replaceLibrary?: boolean },
 ): { changes: WorkspaceChanges; summary: ImportSummary } {
-  const plan = planImport(workspace.quotes, backup.quotes);
+  const plan = planImport(workspace, backup);
   const restoresSettings = backup.kind === 'workspace' && hasNoOwnData(workspace);
   const settings = restoresSettings ? backup.settings : workspace.settings;
 
@@ -227,6 +254,14 @@ export function resolveImport(
   const numbersInUse = new Set([...workspace.quotes, ...backup.quotes].map(({ number }) => number));
 
   const put = plan.added.flatMap(({ current, previous }) => [current, ...previous]);
+  const incomingJobs = new Map(backup.jobs.map((job) => [job.id, job]));
+  /** `number` is that of the file, `id` the one the quote gets here. */
+  const takeJob = (number: string, id = number) => {
+    const job = incomingJobs.get(number);
+    return job ? [{ ...job, id }] : [];
+  };
+  const jobs = plan.added.flatMap(({ number }) => takeJob(number));
+  const deleteJobIds: string[] = [];
   const deleteIds = new Set<string>();
   const summary: ImportSummary = {
     added: plan.added.length,
@@ -248,6 +283,10 @@ export function resolveImport(
           for (const quote of [current, ...previous]) deleteIds.add(quote.id);
         }
         put.push(...revisions);
+        // Without a job in the file, payments that were noted here stay, unless they were for
+        // another quote that only had the same number.
+        if (!isSameQuote(local, revisions)) deleteJobIds.push(incoming.number);
+        jobs.push(...takeJob(incoming.number));
         summary.replaced += 1;
         break;
       case 'copy': {
@@ -262,13 +301,20 @@ export function resolveImport(
         put.push(
           ...revisions.map((quote) => ({ ...quote, id: context.newId(), number: next.number })),
         );
+        jobs.push(...takeJob(incoming.number, next.number));
         summary.copied += 1;
         break;
       }
     }
   }
 
-  const changes: WorkspaceChanges = { deleteIds: [...deleteIds], put, settings, counters };
+  const changes: WorkspaceChanges = {
+    deleteIds: [...deleteIds],
+    put,
+    jobs: { deleteIds: deleteJobIds, put: jobs },
+    settings,
+    counters,
+  };
   if (backup.kind === 'workspace') {
     const { added, different } = planLibraryImport(workspace, backup);
     const replaces = context.replaceLibrary ?? false;
@@ -281,5 +327,5 @@ export function resolveImport(
     changes.catalog = { put: [...added.catalog, ...(replaces ? different.catalog : [])] };
     changes.templates = { put: [...added.templates, ...(replaces ? different.templates : [])] };
   }
-  return { changes, summary };
+  return { changes: withoutOrphans(workspace, changes), summary };
 }

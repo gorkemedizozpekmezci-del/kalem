@@ -1,11 +1,14 @@
 import type { KeyboardEvent } from 'react';
-import { moveItem, removeItem, updateItem } from '../../domain/editing';
+import { moveItem, putInPackage, removeItem, updateItem } from '../../domain/editing';
+import { packageName } from '../../document/text';
+import { isInPackage } from '../../domain/packages';
 import { isDiscountCapped, type PricedLine } from '../../domain/pricing';
 import {
   maxQuantityMilli,
   maxUnitAmount,
   type Discount,
   type LineItem,
+  type Packages,
   type Quote,
 } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
@@ -24,7 +27,7 @@ const LABEL = '@md:sr-only';
 interface ItemRowProps {
   item: LineItem;
   quote: Quote;
-  line: PricedLine | undefined;
+  line: PricedLine;
   /** What a line is taxed with unless the author says otherwise. */
   usualTaxRateBps: number;
   showCost: boolean;
@@ -134,10 +137,14 @@ export function ItemRow({
           </div>
           <p className="min-h-9 self-end pt-2 text-right text-sm font-semibold whitespace-nowrap text-stone-900 tabular-nums">
             <span className="sr-only">{t('editor.item.net')}: </span>
-            {formatMoney(line?.net ?? 0, currency)}
+            {formatMoney(line.net, currency)}
           </p>
         </div>
       </Editable>
+
+      {quote.packages && (
+        <Memberships item={item} name={name} tiers={quote.packages.tiers} edit={edit} />
+      )}
 
       <div className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-1 text-xs">
         {showCost && item.unitCost === null && (
@@ -238,7 +245,7 @@ export function ItemRow({
                 label={t('editor.discount')}
                 value={item.discount}
                 currency={currency}
-                isCapped={isDiscountCapped(line?.gross ?? 0, item.discount)}
+                isCapped={isDiscountCapped(line.gross, item.discount)}
                 onChange={(discount, isTyping) => {
                   update({ discount }, isTyping ? 'discount' : undefined);
                 }}
@@ -274,5 +281,50 @@ export function ItemRow({
         </div>
       )}
     </li>
+  );
+}
+
+interface MembershipsProps {
+  item: LineItem;
+  name: string;
+  tiers: Packages['tiers'];
+  edit: Edit;
+}
+
+/** Right below the line, because deciding on it is what packages are about. */
+function Memberships({ item, name, tiers, edit }: MembershipsProps) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  return (
+    <Editable>
+      <div
+        role="group"
+        aria-label={t('packages.of', { name })}
+        className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs"
+      >
+        {tiers.map((tier, index) => (
+          <label
+            key={tier.id}
+            className="flex min-h-7 items-center gap-1.5 rounded-full border border-stone-300 px-2.5 text-stone-700 has-checked:border-brand has-checked:font-medium has-checked:text-stone-900"
+          >
+            <input
+              type="checkbox"
+              checked={isInPackage(item, tier.id)}
+              className="accent-brand"
+              onChange={(event) => {
+                const isIn = event.target.checked;
+                edit((q) => putInPackage(q, item.id, tier.id, isIn));
+              }}
+            />
+            <span className="wrap-anywhere">
+              {packageName({ position: index + 1, name: tier.name }, i18n)}
+            </span>
+          </label>
+        ))}
+        {item.packageIds?.length === 0 && (
+          <span className="font-medium text-red-800">{t('packages.nowhere')}</span>
+        )}
+      </div>
+    </Editable>
   );
 }

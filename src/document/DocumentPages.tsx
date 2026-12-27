@@ -1,12 +1,11 @@
 import { Fragment, memo, type CSSProperties, type ReactNode } from 'react';
-import type { ClientQuote } from '../domain/client-quote';
 import { formatQuoteNumber } from '../domain/numbering';
 import { createI18n } from '../i18n';
 import { WideCell, type DocumentBlock, type TableHeader } from './blocks';
 import { readableAccent } from './color';
-import type { DocumentLayout } from './layout';
+import type { DocumentInfo, DocumentLayout } from './layout';
 
-export function documentStyle({ brand }: ClientQuote): CSSProperties {
+export function documentStyle({ brand }: Pick<DocumentInfo, 'brand'>): CSSProperties {
   return {
     '--doc-brand': brand.accentColor,
     '--doc-accent': readableAccent(brand.accentColor),
@@ -74,20 +73,20 @@ export const DocumentPages = memo(function DocumentPages({
   layout: DocumentLayout;
   wrap?: (page: ReactNode, index: number) => ReactNode;
 }) {
-  const { quote, content, pages, lines } = layout;
-  const { t } = createI18n(quote.language);
+  const { info, content, pages, lines } = layout;
+  const { t } = createI18n(info.language);
   const blocks = new Map(content.blocks.map((block) => [block.key, block]));
 
   return pages.map((fragments, index) =>
     wrap(
       <div
         key={index}
-        lang={quote.language}
+        lang={info.language}
         className="doc-page"
-        data-design={quote.brand.design}
-        style={documentStyle(quote)}
+        data-design={info.brand.design}
+        style={documentStyle(info)}
       >
-        {quote.isDraft && (
+        {info.isDraft && (
           <p className="doc-draft doc-root" style={{ width: 'auto' }}>
             {t('doc.draft')}
           </p>
@@ -121,7 +120,8 @@ export const DocumentPages = memo(function DocumentPages({
           )}
         </div>
         <div className="doc-page-footer doc-root" style={{ width: 'auto' }}>
-          <p>{formatQuoteNumber(quote)}</p>
+          <p>{formatQuoteNumber(info)}</p>
+          {info.footnote !== undefined && <p>{info.footnote}</p>}
           <p>{t('doc.page', { page: index + 1, pages: pages.length })}</p>
         </div>
       </div>,

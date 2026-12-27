@@ -2,7 +2,15 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Language } from '../src/domain/quote';
 import { pathToFileURL } from 'node:url';
 import { chooseBackup, chooseOutput, download } from './actions';
-import { demoBackup, ENGLISH_ID, REVISED_IDS, TODAY, TURKISH_ID } from './demo';
+import {
+  demoBackup,
+  ENGLISH_ID,
+  FINISHED_NUMBER,
+  PACKAGED_ID,
+  REVISED_IDS,
+  TODAY,
+  TURKISH_ID,
+} from './demo';
 
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 });
 
@@ -16,14 +24,14 @@ async function openDemo(page: Page, language: Language, hash: string) {
     buffer: Buffer.from(demoBackup(language)),
   });
   await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();
-  await expect(page.getByRole('row')).toHaveCount(6);
+  await expect(page.getByRole('row')).toHaveCount(8);
   await page.goto(`/${hash}`);
   await page.reload(); // Without the notice about the import.
 }
 const save = (page: Page, name: string) => page.screenshot({ path: `docs/${name}.png` });
 
 test('list', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 620 });
+  await page.setViewportSize({ width: 1440, height: 780 });
   await openDemo(page, 'en', '#/');
   await page.getByRole('button', { name: 'Patient portal roadmap' }).click();
   await page.mouse.move(0, 0);
@@ -77,6 +85,38 @@ test('presentation', async ({ page }) => {
     heading.closest('.overflow-y-auto')?.scrollBy(0, -24);
   });
   await save(page, 'presentation');
+});
+
+test('packages', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await openDemo(page, 'en', `#/quote/${PACKAGED_ID}`);
+  await chooseOutput(page, 'Presentation');
+  await expect(page.getByRole('dialog')).toContainText('Recommended');
+  await page.mouse.move(0, 0);
+  await save(page, 'packages');
+});
+
+test('scorecard', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await openDemo(page, 'en', `#/job/${FINISHED_NUMBER}`);
+  await expect(page.getByRole('heading', { name: 'Project scorecard' })).toBeVisible();
+  await save(page, 'scorecard');
+});
+
+test('hourly rate', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 720 });
+  await openDemo(page, 'en', '#/library/rate');
+  await expect(page.getByText('Suggested rate (excl. VAT)')).toBeVisible();
+  await save(page, 'hourly-rate');
+});
+
+test('coach', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 780 });
+  await openDemo(page, 'en', `#/quote/${PACKAGED_ID}`);
+  await expect(page.locator('section .doc-page').first()).toBeVisible();
+  await page.getByRole('button', { name: /^\d tips?$/ }).click();
+  await page.mouse.move(0, 0);
+  await save(page, 'coach');
 });
 
 test('comparison', async ({ page }) => {

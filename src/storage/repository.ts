@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { ZodType } from 'zod';
+import { jobSchema } from '../domain/job';
 import { LIBRARY_KINDS, librarySchemas } from '../domain/library';
 import { storedQuoteSchema } from '../domain/migrate';
 import { countersSchema } from '../domain/numbering';
@@ -18,6 +19,7 @@ interface KalemDb extends DBSchema {
   clients: { key: string; value: unknown };
   catalog: { key: string; value: unknown };
   templates: { key: string; value: unknown };
+  jobs: { key: string; value: unknown };
 }
 
 export interface LoadedWorkspace extends Workspace {
@@ -43,9 +45,9 @@ export interface WorkspaceRepository {
   close(): Promise<void>;
 }
 
-/** v1: quotes and meta. v2: the library. An upgrade never touches existing records. */
-const DB_VERSION = 2;
-const RECORD_STORES = ['quotes', ...LIBRARY_KINDS] as const;
+/** v1: quotes and meta. v2: the library. v3: jobs. An upgrade never touches existing records. */
+const DB_VERSION = 3;
+const RECORD_STORES = ['quotes', ...LIBRARY_KINDS, 'jobs'] as const;
 const ALL_STORES = [...RECORD_STORES, 'meta'] as const;
 
 /** Longer than the editor waits before it saves, so that nothing typed gets lost. */
@@ -73,6 +75,7 @@ export function createIndexedDbRepository(name = 'kalem'): WorkspaceRepository {
         if (oldVersion < 2) {
           for (const kind of LIBRARY_KINDS) db.createObjectStore(kind);
         }
+        if (oldVersion < 3) db.createObjectStore('jobs');
       },
       blocked() {
         onBlocked?.();
@@ -96,11 +99,12 @@ export function createIndexedDbRepository(name = 'kalem'): WorkspaceRepository {
     async load(onBlocked) {
       const db = await connect(onBlocked);
       const tx = db.transaction(ALL_STORES);
-      const [records, clients, catalog, templates, settings, counters] = await Promise.all([
+      const [records, clients, catalog, templates, jobs, settings, counters] = await Promise.all([
         tx.objectStore('quotes').getAll(),
         tx.objectStore('clients').getAll(),
         tx.objectStore('catalog').getAll(),
         tx.objectStore('templates').getAll(),
+        tx.objectStore('jobs').getAll(),
         tx.objectStore('meta').get('settings'),
         tx.objectStore('meta').get('counters'),
       ]);
@@ -110,8 +114,9 @@ export function createIndexedDbRepository(name = 'kalem'): WorkspaceRepository {
         clients: readAll(clients, librarySchemas.clients),
         catalog: readAll(catalog, librarySchemas.catalog),
         templates: readAll(templates, librarySchemas.templates),
+        jobs: readAll(jobs, jobSchema),
       };
-      const stored = { quotes: records, clients, catalog, templates };
+      const stored = { quotes: records, clients, catalog, templates, jobs };
       return {
         ...loaded,
         settings: settingsSchema.safeParse(settings).data ?? DEFAULT_SETTINGS,

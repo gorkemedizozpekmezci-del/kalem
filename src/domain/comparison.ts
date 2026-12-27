@@ -5,7 +5,14 @@
  * stages and milestones are matched by id, which revisions keep: a renamed line is a changed line,
  * not a removed and an added one.
  */
-import type { ClientPaymentDue, ClientQuote } from './client-quote';
+import { formatIban } from './bank';
+import type {
+  ClientBankAccount,
+  ClientLine,
+  ClientPackage,
+  ClientPaymentDue,
+  ClientQuote,
+} from './client-quote';
 import type { Currency, Language, LineItem } from './quote';
 
 type Milestone = ClientQuote['timeline']['milestones'][number];
@@ -19,6 +26,13 @@ export type Value =
   | { kind: 'quantity'; quantityMilli: number; unit: LineItem['unit'] }
   | { kind: 'inclusion'; inclusion: LineItem['inclusion'] }
   | { kind: 'section'; id: string; title: string }
+  | { kind: 'package'; id: string; position: number; name: string }
+  /** `isAll`: whatever packages there are. */
+  | {
+      kind: 'packages';
+      isAll: boolean;
+      packages: Pick<ClientPackage, 'id' | 'position' | 'name'>[];
+    }
   | { kind: 'due'; due: ClientPaymentDue }
   | { kind: 'period'; period: Pick<Milestone, 'startDay' | 'endDay' | 'startDate' | 'endDate'> }
   | { kind: 'language'; language: Language }
@@ -36,6 +50,12 @@ export type Field =
   | 'discount'
   | 'withholding'
   | 'signature'
+  | 'bank'
+  | 'package'
+  | 'packages'
+  | 'recommended'
+  | 'netTotal'
+  | 'payable'
   | 'description'
   | 'section'
   | 'inclusion'
@@ -82,6 +102,7 @@ export interface Comparison {
   sender: FieldChange[];
   /** Renamed sections. That lines were moved is part of `items`. */
   sections: { id: string; before: string; after: string }[];
+  packages: EntryChange[];
   items: EntryChange[];
   schedule: FieldChange[];
   milestones: EntryChange[];
@@ -107,9 +128,20 @@ const discountValue = (
   return amount === 0 ? null : { kind: 'money', amount, currency };
 };
 
+/** Without packages, a line is simply part of the quote. */
+const isInAll = (value: Value | null) =>
+  value === null || (value.kind === 'packages' && value.isAll);
+
+const packageIdsOf = (value: Value | null) =>
+  value?.kind === 'packages' ? value.packages.map(({ id }) => id).sort() : [];
+
 function isSame(a: Value | null, b: Value | null): boolean {
-  // The new name of a section is reported once, not again for each of its lines.
+  // The new name of a section or package is reported once, not again for each of its lines.
   if (a?.kind === 'section' && b?.kind === 'section') return a.id === b.id;
+  if (a?.kind === 'package' && b?.kind === 'package') return a.id === b.id;
+  if (a?.kind === 'packages' || b?.kind === 'packages') {
+    return (isInAll(a) && isInAll(b)) || packageIdsOf(a).join() === packageIdsOf(b).join();
+  }
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
@@ -148,44 +180,65 @@ function compareEntries(before: readonly Entry[], after: readonly Entry[]): Entr
   ].filter(({ kind, fields }) => kind !== 'changed' || fields.length > 0);
 }
 
-function itemEntries(quote: ClientQuote): Entry[] {
-  const { currency } = quote;
+const nameOf = ({ id, position, name }: ClientPackage) => ({ id, position, name });
+
+interface OfferedLine {
+  line: ClientLine;
+  section: { id: string; title: string };
+  inclusion: LineItem['inclusion'];
+  packages: Value | null;
+}
+
+/** All lines in document order, those of other packages included. */
+function offeredLines(quote: ClientQuote): OfferedLine[] {
+  const { packages } = quote;
+  if (packages) {
+    return packages.lines.map((line) => ({
+      line,
+      section: { id: line.sectionId, title: line.sectionTitle },
+      inclusion: line.inclusion,
+      packages: {
+        kind: 'packages',
+        isAll: line.packageIds.length === packages.tiers.length,
+        packages: packages.tiers.filter(({ id }) => line.packageIds.includes(id)).map(nameOf),
+      },
+    }));
+  }
   const lines = new Map(
     [
       ...quote.sections.flatMap((section) =>
-        section.lines.map((line) => ({ line, id: section.id, title: section.title })),
+        section.lines.map((line) => ({ line, section: { id: section.id, title: section.title } })),
       ),
       ...quote.optionalLines.map((line) => ({
         line,
-        id: line.sectionId,
-        title: line.sectionTitle,
+        section: { id: line.sectionId, title: line.sectionTitle },
       })),
     ].map((entry) => [entry.line.id, entry]),
   );
   return quote.basis.lines.flatMap(({ id, isOptional, isSelected }) => {
     const entry = lines.get(id);
-    if (!entry) return [];
-    const { line } = entry;
     const chosen = isSelected ? 'optional-selected' : 'optional';
-    return [
-      {
-        id,
-        title: line.title,
-        fields: {
-          title: text(line.title),
-          description: text(line.description),
-          section: { kind: 'section', id: entry.id, title: entry.title },
-          inclusion: { kind: 'inclusion', inclusion: isOptional ? chosen : 'included' },
-          quantity: { kind: 'quantity', quantityMilli: line.quantityMilli, unit: line.unit },
-          unitPrice: { kind: 'money', amount: line.unitPrice, currency },
-          discount: discountValue(line.discountRateBps, line.discount, currency),
-          tax: { kind: 'rate', rateBps: line.taxRateBps },
-          net: { kind: 'money', amount: line.net, currency },
-        },
-      },
-    ];
+    return entry ? [{ ...entry, inclusion: isOptional ? chosen : 'included', packages: null }] : [];
   });
 }
+
+const itemEntries = (quote: ClientQuote): Entry[] =>
+  offeredLines(quote).map(({ line, section, inclusion, packages }) => ({
+    id: line.id,
+    title: line.title,
+    fields: {
+      title: text(line.title),
+      description: text(line.description),
+      section: { kind: 'section', ...section },
+      packages,
+      inclusion: { kind: 'inclusion', inclusion },
+      quantity: { kind: 'quantity', quantityMilli: line.quantityMilli, unit: line.unit },
+      unitPrice: { kind: 'money', amount: line.unitPrice, currency: quote.currency },
+      discount: discountValue(line.discountRateBps, line.discount, quote.currency),
+      tax: { kind: 'rate', rateBps: line.taxRateBps },
+      net: { kind: 'money', amount: line.net, currency: quote.currency },
+    },
+  }));
 
 const stageEntries = (quote: ClientQuote): Entry[] =>
   quote.paymentStages.map((stage) => ({
@@ -215,6 +268,22 @@ const milestoneEntries = (quote: ClientQuote): Entry[] =>
     };
   });
 
+const bankText = ({ holder, bankName, iban, swift }: ClientBankAccount) =>
+  [holder, bankName, formatIban(iban), swift].filter((line) => line.trim() !== '').join('\n');
+
+const packageEntries = ({ packages, currency }: ClientQuote): Entry[] =>
+  (packages?.tiers ?? []).map((tier) => ({
+    id: tier.id,
+    title: tier.name,
+    fields: {
+      title: text(tier.name),
+      description: text(tier.description),
+      recommended: { kind: 'switch', isOn: tier.isRecommended },
+      netTotal: { kind: 'money', amount: tier.totals.netTotal, currency },
+      payable: { kind: 'money', amount: tier.totals.payable, currency },
+    },
+  }));
+
 const detailFields = (quote: ClientQuote): Fields => ({
   title: text(quote.title),
   issueDate: { kind: 'date', date: quote.issueDate },
@@ -227,6 +296,8 @@ const detailFields = (quote: ClientQuote): Fields => ({
   },
   language: { kind: 'language', language: quote.language },
   signature: { kind: 'switch', isOn: quote.showSignatureBlock },
+  bank: quote.bank && text(bankText(quote.bank)),
+  package: quote.packages && { kind: 'package', ...nameOf(quote.packages.active) },
 });
 
 const partyFields = (party: ClientQuote['client']): Fields => ({
@@ -249,6 +320,7 @@ const scheduleFields = ({ timeline }: ClientQuote): Fields => ({
 function compareSections(before: ClientQuote, after: ClientQuote): Comparison['sections'] {
   const titles = (quote: ClientQuote) =>
     new Map([
+      ...(quote.packages?.lines ?? []).map((line) => [line.sectionId, line.sectionTitle] as const),
       ...quote.optionalLines.map((line) => [line.sectionId, line.sectionTitle] as const),
       ...quote.sections.map((section) => [section.id, section.title] as const),
     ]);
@@ -295,6 +367,7 @@ export function compareQuotes(before: ClientQuote, after: ClientQuote): Comparis
     client: compareFields(partyFields(before.client), partyFields(after.client)),
     sender: compareFields(partyFields(before.sender), partyFields(after.sender)),
     sections: compareSections(before, after),
+    packages: compareEntries(packageEntries(before), packageEntries(after)),
     items: compareEntries(itemEntries(before), itemEntries(after)),
     schedule: compareFields(scheduleFields(before), scheduleFields(after)),
     milestones: compareEntries(milestoneEntries(before), milestoneEntries(after)),

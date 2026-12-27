@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { toClientQuote } from './client-quote';
 import { computePricing } from './pricing';
 import { quoteArbitrary } from './testing/arbitraries';
-import { buildItem, buildMilestone, buildQuote, buildSection } from './testing/builders';
+import {
+  buildAccount,
+  buildItem,
+  buildMilestone,
+  buildQuote,
+  buildSection,
+} from './testing/builders';
 
 /** Every object key that occurs anywhere in `value`. */
 function collectKeys(value: unknown, keys = new Set<string>()): Set<string> {
@@ -163,4 +169,14 @@ describe('toClientQuote content', () => {
       milestoneTitle: '',
     });
   });
+});
+
+it('shows a bank account only if the author wants it there', () => {
+  const sections = [buildSection([buildItem()])];
+  expect(toClientQuote(buildQuote({ sections })).bank).toBeNull();
+  const bank = { ...buildAccount(), note: 'secret' };
+  expect(toClientQuote(buildQuote({ sections, bank })).bank).toEqual(buildAccount());
+  expect(
+    toClientQuote(buildQuote({ sections, bank: buildAccount({ iban: ' ' }) })).bank,
+  ).toBeNull();
 });

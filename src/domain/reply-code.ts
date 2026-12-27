@@ -5,8 +5,11 @@
  * There is no text and no amount in it: the app looks both up in its own copy of the quote. Anyone
  * who has the file can make such a code, so it proves nothing about who answered.
  *
- * Layout in bytes: version and decision (1), fingerprint of the quote (5), one bit per optional line
- * in document order, checksum (3).
+ * Layout in bytes: version, package and decision (1), fingerprint of the quote (5), one bit per
+ * optional line in document order, checksum (3).
+ *
+ * Version 2 names the package that the client chose. A quote without packages keeps using version 1,
+ * where the bits for it are zero.
  *
  * Runs in the app and inside the file. Keep it free of heavy imports.
  */
@@ -14,6 +17,9 @@ import type { ClientQuote } from './client-quote';
 
 export const REPLY_PREFIX = 'KLM';
 const VERSION = 1;
+const PACKAGES_VERSION = 2;
+/** Three bits. */
+const MAX_PACKAGE_INDEX = 7;
 const FINGERPRINT_BYTES = 5;
 const CHECKSUM_BYTES = 3;
 
@@ -24,6 +30,8 @@ export type Decision = 'accept' | 'change';
 
 export interface Reply {
   decision: Decision;
+  /** Which of the packages it is about. `null` in a quote without packages. */
+  packageIndex: number | null;
   /** Hexadecimal. */
   fingerprint: string;
   /** The optional lines in document order. May be followed by up to seven that do not exist. */
@@ -52,9 +60,12 @@ function regroup(values: readonly number[], from: number, to: number): number[] 
   return groups;
 }
 
-export function encodeReply({ decision, fingerprint, chosen }: Reply): string {
+export function encodeReply({ decision, packageIndex, fingerprint, chosen }: Reply): string {
+  if (packageIndex !== null && packageIndex > MAX_PACKAGE_INDEX)
+    throw new Error('Too many packages');
+  const version = packageIndex === null ? VERSION : PACKAGES_VERSION;
   const body = [
-    VERSION * 16 + (decision === 'accept' ? 1 : 0),
+    version * 16 + (packageIndex ?? 0) * 2 + (decision === 'accept' ? 1 : 0),
     ...(fingerprint.match(/../g) ?? []).map((pair) => parseInt(pair, 16)),
     ...regroup(chosen.map(Number), 1, 8),
   ];
@@ -87,12 +98,14 @@ export function decodeReply(symbols: string): DecodedReply {
   if (expected.length !== values.length || expected.some((value, index) => value !== values[index]))
     return 'damaged';
   const version = head >> 4;
-  if (version > VERSION) return 'unsupported';
-  // There never was a version 0, and the three bits before the decision are not in use.
-  if (version !== VERSION || (head & 0b1110) !== 0) return 'damaged';
+  if (version > PACKAGES_VERSION) return 'unsupported';
+  const packageIndex = (head >> 1) & MAX_PACKAGE_INDEX;
+  // There never was a version 0, and version 1 does not use the bits of the package.
+  if (version === 0 || (version === VERSION && packageIndex !== 0)) return 'damaged';
 
   return {
     decision: head & 1 ? 'accept' : 'change',
+    packageIndex: version === VERSION ? null : packageIndex,
     fingerprint: rest
       .slice(0, FINGERPRINT_BYTES)
       .map((byte) => byte.toString(16).padStart(2, '0'))
@@ -112,16 +125,23 @@ export async function fingerprintOf(quote: ClientQuote): Promise<string> {
     ),
   );
   const { discount } = quote.basis;
+  const { packages } = quote;
   const content = JSON.stringify([
     [quote.number, quote.revision, quote.title, quote.language, quote.currency],
     [quote.issueDate, quote.validUntil],
-    quote.basis.lines.map((basis) => {
-      const line = lines.get(basis.id);
-      return [
-        [line?.title, line?.description, line?.unit, line?.quantityMilli, line?.unitPrice],
-        [basis.net, basis.taxRateBps, basis.isOptional, basis.isSelected],
-      ];
-    }),
+    packages
+      ? packages.lines.map((line) => [
+          [line.title, line.description, line.unit, line.quantityMilli, line.unitPrice],
+          [line.net, line.taxRateBps, line.inclusion],
+          packages.tiers.map(({ id }) => line.packageIds.includes(id)),
+        ])
+      : quote.basis.lines.map((basis) => {
+          const line = lines.get(basis.id);
+          return [
+            [line?.title, line?.description, line?.unit, line?.quantityMilli, line?.unitPrice],
+            [basis.net, basis.taxRateBps, basis.isOptional, basis.isSelected],
+          ];
+        }),
     discount && [discount.kind, discount.kind === 'percent' ? discount.rateBps : discount.amount],
     quote.totals.withholding?.rateBps,
     quote.paymentStages.map(({ label, shareBps, due }) => [
@@ -135,6 +155,10 @@ export async function fingerprintOf(quote: ClientQuote): Promise<string> {
       [milestone.startDay, milestone.endDay, milestone.startDate, milestone.endDate],
     ]),
     [quote.notes, quote.terms],
+    // Not which of them counts for now: that changes with the approval, the offer does not.
+    ...(packages
+      ? [packages.tiers.map((tier) => [tier.name, tier.description, tier.isRecommended])]
+      : []),
   ]);
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(content));
   return Array.from(new Uint8Array(digest).slice(0, FINGERPRINT_BYTES), (byte) =>

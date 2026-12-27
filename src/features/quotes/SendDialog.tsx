@@ -7,6 +7,7 @@ import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { clearNotice, runAction, showNotice } from '../../ui/notice';
 import { navigate, quoteHref } from '../../ui/route';
+import { useCoach, useTipText } from '../coach/useCoach';
 import { workspace } from '../workspace';
 import { useIssueText } from './useIssueText';
 
@@ -20,9 +21,12 @@ interface SendDialogProps {
 export function SendDialog({ family, isQuoteOpen = false, onClose }: SendDialogProps) {
   const { t } = useI18n();
   const number = formatQuoteNumber(family.current);
-  const { blockers, warnings } = checkBeforeSending(family.current, toLocalIsoDate(new Date()));
+  const today = toLocalIsoDate(new Date());
+  const { blockers, warnings } = checkBeforeSending(family.current, today);
 
   const describe = useIssueText();
+  const tips = useCoach(family.current, today);
+  const describeTip = useTipText();
 
   if (blockers.length > 0) {
     return (
@@ -90,6 +94,16 @@ export function SendDialog({ family, isQuoteOpen = false, onClose }: SendDialogP
           <ul className="mt-1 list-disc space-y-1 pl-5">
             {warnings.map((warning, index) => (
               <li key={index}>{describe(warning)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {tips.length > 0 && (
+        <div className="mt-4 rounded-md bg-stone-100 px-3 py-2.5 text-stone-800">
+          <p className="font-medium">{t('coach.hint')}</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5 wrap-anywhere">
+            {tips.map((tip) => (
+              <li key={tip.rule}>{describeTip(tip, family.current)}</li>
             ))}
           </ul>
         </div>

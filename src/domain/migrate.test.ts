@@ -13,13 +13,20 @@ const open = (file: unknown) => {
   return parsed.backup;
 };
 
-/** What v1.0.0 would show again: everything except the fields that v2 added. */
-function withoutV2Fields(quote: Quote) {
-  const { sentAt, decidedAt, brand, ...rest } = quote;
+/** What v1.0.0 would show again: everything except the fields that later versions added. */
+function withoutLaterFields(quote: Quote) {
+  const { sentAt, decidedAt, packages, bank, acceptedPackageId, brand, ...rest } = quote;
   const { design, ...v1Brand } = brand;
+  const sections = quote.sections.map((section) => ({
+    ...section,
+    items: section.items.map(({ packageIds, ...item }) => {
+      expect(packageIds).toBeNull();
+      return item;
+    }),
+  }));
   return {
-    added: { sentAt, decidedAt, design },
-    v1: { ...rest, schemaVersion: 1, brand: v1Brand },
+    added: { sentAt, decidedAt, design, packages, bank, acceptedPackageId },
+    v1: { ...rest, schemaVersion: 1, brand: v1Brand, sections },
   };
 }
 
@@ -30,13 +37,16 @@ describe('files written by v1.0.0', () => {
   ])('import completely: %s', (_, file) => {
     const backup = open(file);
     expect(file.version).toBe(1);
-    expect(backup.version).toBe(2);
+    expect(backup.version).toBe(3);
     expect(backup.quotes).toHaveLength(file.quotes.length);
     backup.quotes.forEach((quote, index) => {
-      const { added, v1 } = withoutV2Fields(quote);
+      const { added, v1 } = withoutLaterFields(quote);
       expect(v1).toEqual(file.quotes[index]);
       // Unknown, so not guessed from `updatedAt`.
-      expect(added).toEqual({ sentAt: null, decidedAt: null, design: 'classic' });
+      expect(added).toEqual({
+        ...{ sentAt: null, decidedAt: null, design: 'classic' },
+        ...{ packages: null, bank: null, acceptedPackageId: null },
+      });
     });
   });
 
@@ -48,9 +58,9 @@ describe('files written by v1.0.0', () => {
     expect(restored.settings.profile.sender.company).toBe('Atölye Kuzey');
     expect(restored.counters).toEqual({ 'TKL-2026': 14 });
 
-    const again = planImport(restored.quotes, open(workspaceFile).quotes);
+    const again = planImport(restored, open(workspaceFile));
     expect(again).toMatchObject({ added: [], conflicts: [] });
-    expect(planImport(restored.quotes, open(quoteFile).quotes).unchanged).toHaveLength(1);
+    expect(planImport(restored, open(quoteFile)).unchanged).toHaveLength(1);
   });
 
   it('keep the totals v1.0.0 calculated', () => {

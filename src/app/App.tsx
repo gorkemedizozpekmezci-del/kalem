@@ -3,8 +3,10 @@ import { ExportDialog } from '../features/backup/ExportDialog';
 import { ImportDialog } from '../features/backup/ImportDialog';
 import { ComparePage } from '../features/compare/ComparePage';
 import { EditorPage } from '../features/editor/EditorPage';
+import { JobPage } from '../features/job/JobPage';
 import { LibraryPage } from '../features/library/LibraryPage';
 import { OverviewPage } from '../features/overview/OverviewPage';
+import { PaymentsPage } from '../features/payments/PaymentsPage';
 import { MarginToggle } from '../features/privacy';
 import { QuotesPage } from '../features/quotes/QuotesPage';
 import { SampleBar } from '../features/samples/SampleBar';
@@ -209,6 +211,8 @@ function Shell() {
               </p>
             )}
             {route.page === 'quote' && <EditorPage id={route.id} />}
+            {route.page === 'payments' && <PaymentsPage number={route.number} />}
+            {route.page === 'job' && <JobPage number={route.number} />}
             {route.page === 'library' && <LibraryPage key={route.tab} tab={route.tab} />}
             {route.page === 'compare' && (
               <ComparePage beforeId={route.beforeId} afterId={route.afterId} />

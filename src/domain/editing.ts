@@ -2,9 +2,17 @@
  * Structural edits of a draft. All functions are pure; an edit that is not possible returns the
  * very same quote, which callers can use to disable the control.
  */
-import { FULL_RATE_BPS, LIMITS, type LineItem, type PaymentStage, type Quote } from './quote';
+import {
+  FULL_RATE_BPS,
+  LIMITS,
+  type LineItem,
+  type Packages,
+  type PaymentStage,
+  type Quote,
+} from './quote';
 import type { CatalogItem } from './library';
 import type { Milestone, Section } from './quote';
+import { isInPackage } from './packages';
 import { filledParts, type SenderProfile } from './profile';
 
 export type Direction = -1 | 1;
@@ -69,6 +77,7 @@ export function addItem(
     discount: null,
     inclusion: 'included',
     unitCost: null,
+    packageIds: null,
   };
   return updateSection(quote, sectionId, { items: [...section.items, item] });
 }
@@ -97,6 +106,7 @@ export function addCatalogItem(
     discount: null,
     inclusion: 'included',
     unitCost: isSameCurrency ? entry.unitCost : null,
+    packageIds: null,
   };
   return updateSection(quote, sectionId, { items: [...section.items, item] });
 }
@@ -113,14 +123,22 @@ export function updateItem(quote: Quote, id: string, patch: Partial<LineItem>): 
 }
 
 /** Counts exactly these optional lines, as the client chose them. Included lines stay as they are. */
-export function chooseOptions(quote: Quote, chosenIds: readonly string[]): Quote {
-  const chosen = new Set(chosenIds);
+export interface ClientChoice {
+  /** `null` in a quote without packages. */
+  packageId: string | null;
+  /** The optional lines of that package that the client wants. */
+  optionIds: readonly string[];
+}
+
+/** What the client chose becomes what counts. Options of other packages stay as they are. */
+export function applyChoice(quote: Quote, { packageId, optionIds }: ClientChoice): Quote {
+  const chosen = new Set(optionIds);
   return {
-    ...quote,
+    ...(packageId === null ? quote : updatePackages(quote, { defaultId: packageId })),
     sections: quote.sections.map((section) => ({
       ...section,
       items: section.items.map((item) =>
-        item.inclusion === 'included'
+        item.inclusion === 'included' || !isInPackage(item, packageId)
           ? item
           : { ...item, inclusion: chosen.has(item.id) ? 'optional-selected' : 'optional' },
       ),
@@ -153,6 +171,115 @@ export function moveItem(quote: Quote, id: string, direction: Direction): Quote 
   return updateSection(removeItem(quote, id), target.id, {
     items: direction === 1 ? [item, ...target.items] : [...target.items, item],
   });
+}
+
+// Packages
+
+type Tier = Packages['tiers'][number];
+
+/** Changes which packages the lines are in. Being in all of them is noted as `null`. */
+function mapPackages(
+  quote: Quote,
+  tiers: readonly Tier[],
+  change: (packageIds: string[], item: LineItem) => string[],
+): Quote['sections'] {
+  const before = quote.packages?.tiers ?? [];
+  return quote.sections.map((section) => ({
+    ...section,
+    items: section.items.map((item) => {
+      const current = item.packageIds ?? before.map(({ id }) => id);
+      const wanted = new Set(change(current, item));
+      const packageIds = tiers.map(({ id }) => id).filter((id) => wanted.has(id));
+      return { ...item, packageIds: packageIds.length === tiers.length ? null : packageIds };
+    }),
+  }));
+}
+
+/** Splits a quote into packages, which all contain every line at first. */
+export function addPackages(quote: Quote, tiers: readonly Pick<Tier, 'id' | 'name'>[]): Quote {
+  const middle = tiers[Math.floor(tiers.length / 2)];
+  if (quote.packages || !middle) return quote;
+  return {
+    ...quote,
+    packages: {
+      tiers: tiers.map((tier) => ({ ...tier, description: '' })),
+      recommendedId: middle.id,
+      defaultId: middle.id,
+    },
+  };
+}
+
+/** Back to a single scope. No line is lost, so all of them are part of it. */
+export const removePackages = (quote: Quote): Quote => ({
+  ...quote,
+  packages: null,
+  sections: quote.sections.map((section) => ({
+    ...section,
+    items: section.items.map((item) => ({ ...item, packageIds: null })),
+  })),
+});
+
+/** The last package is usually the largest, so another one starts with the same lines. */
+export function addPackage(quote: Quote, { id, name }: Pick<Tier, 'id' | 'name'>): Quote {
+  const { packages } = quote;
+  if (!packages || packages.tiers.length >= LIMITS.packages) return quote;
+  const last = packages.tiers.at(-1);
+  const tiers = [...packages.tiers, { id, name, description: '' }];
+  return {
+    ...quote,
+    packages: { ...packages, tiers },
+    sections: mapPackages(quote, tiers, (ids) =>
+      last && ids.includes(last.id) ? [...ids, id] : ids,
+    ),
+  };
+}
+
+/** Lines that were only in this package stay in the quote, and the send check points them out. */
+export function removePackage(quote: Quote, id: string): Quote {
+  const { packages } = quote;
+  if (!packages) return quote;
+  const tiers = removeById(packages.tiers, id);
+  const [first, second] = tiers;
+  if (!first || !second || tiers.length === packages.tiers.length) return quote;
+  return {
+    ...quote,
+    packages: {
+      tiers,
+      recommendedId: packages.recommendedId === id ? null : packages.recommendedId,
+      defaultId: packages.defaultId === id ? first.id : packages.defaultId,
+    },
+    sections: mapPackages(quote, tiers, (ids) => ids),
+  };
+}
+
+export function updatePackages(quote: Quote, patch: Partial<Packages>): Quote {
+  return quote.packages ? { ...quote, packages: { ...quote.packages, ...patch } } : quote;
+}
+
+export const updatePackage = (quote: Quote, id: string, patch: Partial<Tier>): Quote =>
+  updatePackages(quote, { tiers: patchById(quote.packages?.tiers ?? [], id, patch) });
+
+export function movePackage(quote: Quote, id: string, direction: Direction): Quote {
+  if (!quote.packages) return quote;
+  const tiers = moveWithin(quote.packages.tiers, id, direction);
+  if (tiers === quote.packages.tiers) return quote;
+  return { ...updatePackages(quote, { tiers }), sections: mapPackages(quote, tiers, (ids) => ids) };
+}
+
+export function putInPackage(
+  quote: Quote,
+  itemId: string,
+  packageId: string,
+  isIn: boolean,
+): Quote {
+  if (!quote.packages) return quote;
+  return {
+    ...quote,
+    sections: mapPackages(quote, quote.packages.tiers, (ids, item) => {
+      if (item.id !== itemId) return ids;
+      return isIn ? [...ids, packageId] : ids.filter((id) => id !== packageId);
+    }),
+  };
 }
 
 // Schedule

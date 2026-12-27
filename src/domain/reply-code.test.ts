@@ -3,10 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { toClientQuote } from './client-quote';
 import type { Quote } from './quote';
 import { decodeReply, encodeReply, fingerprintOf, REPLY_PREFIX, type Reply } from './reply-code';
-import { buildItem, buildMilestone, buildQuote, buildSection } from './testing/builders';
+import {
+  buildAccount,
+  buildItem,
+  buildMilestone,
+  buildQuote,
+  buildSection,
+} from './testing/builders';
 
 const replyArbitrary: fc.Arbitrary<Reply> = fc.record({
   decision: fc.constantFrom('accept', 'change'),
+  packageIndex: fc.option(fc.integer({ min: 0, max: 7 })),
   fingerprint: fc
     .array(fc.integer({ min: 0, max: 255 }), { minLength: 5, maxLength: 5 })
     .map((bytes) => bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('')),
@@ -19,6 +26,7 @@ const replyArbitrary: fc.Arbitrary<Reply> = fc.record({
 const symbolsOf = (reply: Reply) => encodeReply(reply).slice(REPLY_PREFIX.length);
 const sample: Reply = {
   decision: 'accept',
+  packageIndex: null,
   fingerprint: '0123456789',
   chosen: [true, false, true],
 };
@@ -41,6 +49,16 @@ describe('the reply code', () => {
     // Changing this breaks every reply to a quote that has been sent.
     expect(encodeReply(sample)).toBe('KLM-240J-6HB7-H6G6-3QXX');
     expect(encodeReply({ ...sample, chosen: [] })).toMatch(/^KLM(-[0-9A-Z]{4}){3}-[0-9A-Z]{3}$/);
+  });
+
+  it('names the package in version 2, which is only used where there are packages', () => {
+    // Version 3.0.1 of the app calls these "from a newer version", which was tried with its code.
+    expect([0, 1, 2].map((packageIndex) => encodeReply({ ...sample, packageIndex }))).toEqual([
+      'KLM-440J-6HB7-H6G1-W8PG',
+      'KLM-4C0J-6HB7-H6GF-V761',
+      'KLM-4M0J-6HB7-H6GC-N7NN',
+    ]);
+    expect(() => encodeReply({ ...sample, packageIndex: 8 })).toThrow('Too many packages');
   });
 
   it('can be typed: case, separators and letters that look like digits do not matter', () => {
@@ -74,8 +92,8 @@ describe('the reply code', () => {
   });
 
   it('tells a newer format from a damaged code', () => {
-    // Version 2 with a correct checksum, as a later version of the app might write it.
-    expect(decodeReply('-440J-6HB7-H6G1-W8PG')).toBe('unsupported');
+    // Version 3 with a correct checksum, as a later version of the app might write it.
+    expect(decodeReply('-640J-6HB7-H6GC-NKWS')).toBe('unsupported');
     // No version ever wrote these, although their checksums are right as well.
     for (const symbols of [
       '-040J-6HB7-H6G1-5RYR',
@@ -126,6 +144,7 @@ describe('the fingerprint', () => {
       { updatedAt: '2026-01-09T09:00:00.000Z' },
       { brand: { ...quote.brand, accentColor: '#ff0000', design: 'minimal' } },
       items({ unitCost: 99_00 }),
+      { bank: buildAccount() },
     ];
     for (const change of same) expect(await fingerprint(change)).toBe(await fingerprint());
   });
@@ -150,6 +169,62 @@ describe('the fingerprint', () => {
       items({ taxRateBps: 2_000 }),
       items({ inclusion: 'optional-selected' }),
       items({ inclusion: 'included' }),
+    ];
+    const all = await Promise.all([{}, ...different].map((change) => fingerprint(change)));
+    expect(new Set(all).size).toBe(different.length + 1);
+  });
+});
+
+describe('the fingerprint of a quote with packages', () => {
+  const quote = buildQuote({
+    status: 'sent',
+    packages: {
+      tiers: [
+        { id: 's', name: 'Small', description: '' },
+        { id: 'l', name: 'Large', description: 'Everything' },
+      ],
+      recommendedId: 'l',
+      defaultId: 's',
+    },
+    sections: [
+      buildSection([
+        buildItem({ id: 'a', title: 'Design', unitCost: 40_00 }),
+        buildItem({ id: 'b', title: 'SEO', packageIds: ['l'] }),
+      ]),
+    ],
+  });
+  const fingerprint = (changed: Partial<Quote> = {}) =>
+    fingerprintOf(toClientQuote({ ...quote, ...changed }));
+  const { packages } = quote;
+  if (!packages) throw new Error('No packages');
+  const [small, large] = packages.tiers;
+  const [section] = quote.sections;
+  const [first, second] = section?.items ?? [];
+  if (!small || !large || !first || !second) throw new Error('No lines');
+
+  it('does not depend on which package was accepted or counts for now', async () => {
+    const same: Partial<Quote>[] = [
+      { status: 'approved', acceptedPackageId: 's' },
+      { status: 'approved', acceptedPackageId: 'l' },
+      { packages: { ...packages, defaultId: 'l' } },
+      { bank: buildAccount() },
+      { sections: [buildSection([{ ...first, unitCost: 1 }, second])] },
+    ];
+    for (const change of same) expect(await fingerprint(change)).toBe(await fingerprint());
+    expect(await fingerprint()).toBe('d6c56ac029');
+  });
+
+  it('differs as soon as any package offers something else', async () => {
+    const different: Partial<Quote>[] = [
+      { packages: null },
+      { packages: { ...packages, recommendedId: 's' } },
+      { packages: { ...packages, tiers: [large, small] } },
+      { packages: { ...packages, tiers: [{ ...small, name: 'Mini' }, large] } },
+      { packages: { ...packages, tiers: [{ ...small, description: 'New' }, large] } },
+      { sections: [buildSection([first, { ...second, unitPrice: 1 }])] },
+      { sections: [buildSection([first, { ...second, packageIds: null }])] },
+      { sections: [buildSection([first, { ...second, inclusion: 'optional' }])] },
+      { sections: [buildSection([first, { ...second, inclusion: 'optional-selected' }])] },
     ];
     const all = await Promise.all([{}, ...different].map((change) => fingerprint(change)));
     expect(new Set(all).size).toBe(different.length + 1);

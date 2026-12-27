@@ -7,7 +7,7 @@ import {
   isExpired,
   type QuoteFamily,
 } from '../../domain/lifecycle';
-import { chooseOptions } from '../../domain/editing';
+import { applyChoice } from '../../domain/editing';
 import { applyConcession, type Concession } from '../../domain/negotiation';
 import { formatQuoteNumber } from '../../domain/numbering';
 import type { Quote } from '../../domain/quote';
@@ -22,6 +22,7 @@ import { usePresentation } from '../present/usePresentation';
 import { ReplyDialog } from '../quotes/ReplyDialog';
 import { SendDialog } from '../quotes/SendDialog';
 import { STATUS_ICONS, StatusBadge } from '../quotes/StatusBadge';
+import { useStatusChange } from '../quotes/useStatusChange';
 import { useWorkspace, workspace } from '../workspace';
 import { EditorForm } from './EditorForm';
 import { EditorWorkspace } from './EditorWorkspace';
@@ -188,9 +189,9 @@ function DraftEditor({ family }: { family: QuoteFamily }) {
   };
   const [present, presentation] = usePresentation(quote, {
     label: t('present.apply'),
-    run: (chosenIds, close) => {
+    run: (choice, close) => {
       close();
-      applyAgreed((q) => chooseOptions(q, chosenIds), t('present.applied'));
+      applyAgreed((q) => applyChoice(q, choice), t('present.applied'));
     },
   });
 
@@ -293,6 +294,7 @@ function LockedQuote({ quote, family }: { quote: Quote; family: QuoteFamily }) {
   const { t } = useI18n();
   const [isReading, setIsReading] = useState(false);
   const isCurrent = quote.id === family.current.id;
+  const [setStatus, approval] = useStatusChange(quote);
   const openRevision = (revision: Quote) => {
     showNotice('success', t('notice.created', { number: formatQuoteNumber(revision) }));
     navigate(quoteHref(revision.id));
@@ -302,10 +304,10 @@ function LockedQuote({ quote, family }: { quote: Quote; family: QuoteFamily }) {
     isCurrent
       ? {
           label: t('present.apply.revision'),
-          run: (chosenIds) => {
+          run: (choice) => {
             runAction(
               t,
-              () => workspace.reviseWith(quote.id, (draft) => chooseOptions(draft, chosenIds)),
+              () => workspace.reviseWith(quote.id, (draft) => applyChoice(draft, choice)),
               openRevision,
             );
           },
@@ -322,7 +324,7 @@ function LockedQuote({ quote, family }: { quote: Quote; family: QuoteFamily }) {
                 key={status}
                 icon={STATUS_ICONS[status]}
                 onClick={() => {
-                  runAction(t, () => workspace.setStatus(quote.number, status));
+                  setStatus(status);
                 }}
               >
                 {t(`detail.markAs.${status}`)}
@@ -395,6 +397,7 @@ function LockedQuote({ quote, family }: { quote: Quote; family: QuoteFamily }) {
         <EditorForm quote={quote} edit={null} />
       </EditorWorkspace>
       {presentation}
+      {approval}
       {isReading && (
         <ReplyDialog
           openQuote={quote}

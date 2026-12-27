@@ -3,7 +3,7 @@
  * the draft stage: a new draft does not undo what was sent or approved. Amounts exclude VAT and are
  * never added up across currencies.
  */
-import { groupFamilies, isExpired, type QuoteFamily } from './lifecycle';
+import { agreedRevision, groupFamilies, isExpired, type QuoteFamily } from './lifecycle';
 import { computeMargin, toProfit, type Profit } from './margin';
 import { sum } from './money';
 import { computePricing } from './pricing';
@@ -40,7 +40,7 @@ export function countedRevision({ current, previous }: QuoteFamily): Quote {
   return [current, ...previous].find((quote) => quote.status !== 'draft') ?? current;
 }
 
-const yearOf = (quote: Quote) => quote.issueDate.slice(0, 4);
+export const yearOf = (quote: Quote) => quote.issueDate.slice(0, 4);
 
 /** `null` stands for all years. */
 export type Period = string | null;
@@ -51,9 +51,14 @@ function countedQuotes(quotes: readonly Quote[], period: Period) {
     .filter(({ quote }) => period === null || yearOf(quote) === period);
 }
 
-/** The years there is something to show for, latest first. */
+/**
+ * The years there is something to show for, latest first. What the client pays is counted by the
+ * revision that was agreed on, which can be from an earlier year than the one sent last.
+ */
 export function periodsOf(quotes: readonly Quote[]): string[] {
-  const years = countedQuotes(quotes, null).map(({ quote }) => yearOf(quote));
+  const years = groupFamilies(quotes)
+    .flatMap((family) => [countedRevision(family), agreedRevision(family) ?? []].flat())
+    .map(yearOf);
   return [...new Set(years)].sort().reverse();
 }
 

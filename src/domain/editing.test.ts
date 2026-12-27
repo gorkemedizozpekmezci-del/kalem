@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  chooseOptions,
+  applyChoice,
   addCatalogItem,
   addItem,
   addMilestone,
@@ -233,7 +233,7 @@ describe('applyProfile', () => {
   });
 });
 
-describe('chooseOptions', () => {
+describe('applyChoice', () => {
   it('counts exactly the chosen options and never touches included lines', () => {
     const quote = buildQuote({
       sections: [
@@ -244,9 +244,10 @@ describe('chooseOptions', () => {
         ]),
       ],
     });
-    const inclusions = chooseOptions(quote, ['a', 'b', 'gone']).sections[0]?.items.map(
-      ({ inclusion }) => inclusion,
-    );
+    const inclusions = applyChoice(quote, {
+      packageId: null,
+      optionIds: ['a', 'b', 'gone'],
+    }).sections[0]?.items.map(({ inclusion }) => inclusion);
     expect(inclusions).toEqual(['included', 'optional-selected', 'optional']);
   });
 });

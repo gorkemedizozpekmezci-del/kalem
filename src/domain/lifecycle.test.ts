@@ -184,3 +184,16 @@ describe('toLocalIsoDate', () => {
     expect(toLocalIsoDate(new Date(2026, 10, 25, 23, 30))).toBe('2026-11-25');
   });
 });
+
+it('writes the fields of a new quote in the order of the schema', () => {
+  // An import compares quotes as text.
+  const quote = createQuote('TKL-2026-001', 'tr', DEFAULT_PROFILE, stamp);
+  const sent = changeStatus(
+    familyOf({ ...quote, sections: [buildSection([buildItem()])] }),
+    'sent',
+    stamp,
+  );
+  for (const written of [quote, sent]) {
+    expect(JSON.stringify(quoteSchema.parse(written))).toBe(JSON.stringify(written));
+  }
+});

@@ -12,7 +12,7 @@ const EMPTY: Partial<Quote> = {
   terms: ' \n',
   showSignatureBlock: true,
 };
-const NONE = { discountTax: false, schedule: false, payment: false, texts: false };
+const NONE = { packages: false, discountTax: false, schedule: false, payment: false, texts: false };
 
 describe('filledOptionalParts', () => {
   it('finds nothing in a quote with the bare necessities', () => {
@@ -45,6 +45,16 @@ describe('filledOptionalParts', () => {
     [
       'payment',
       { paymentStages: [{ id: 's', label: '', shareBps: 0, due: { kind: 'acceptance' } }] },
+    ],
+    [
+      'packages',
+      {
+        packages: {
+          tiers: ['a', 'b'].map((id) => ({ id, name: '', description: '' })),
+          recommendedId: null,
+          defaultId: 'a',
+        },
+      },
     ],
     ['texts', { notes: 'Hello' }],
     ['texts', { terms: 'Net 14' }],

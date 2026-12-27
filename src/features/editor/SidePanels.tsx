@@ -5,6 +5,7 @@ import type { Pricing } from '../../domain/pricing';
 import type { Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
 import { Icon } from '../../ui/Icon';
+import { useActivePackageName } from '../useActivePackageName';
 import { CostBar, CostLabel, ProfitLabel } from '../CostBar';
 
 interface RowProps {
@@ -26,10 +27,14 @@ function Row({ label, value, strong = false }: RowProps) {
 
 export function TotalsPanel({ quote, pricing }: { quote: Quote; pricing: Pricing }) {
   const { t, formatMoney, formatRate } = useI18n();
+  const packageName = useActivePackageName(quote);
   const money = (amount: number) => formatMoney(amount, quote.currency);
   return (
     <section className="rounded-lg border border-stone-200 bg-white p-4 text-sm">
-      <h2 className="mb-2 text-base font-semibold">{t('totals.title')}</h2>
+      <h2 className="mb-2 text-base font-semibold wrap-anywhere">
+        {t('totals.title')}
+        {packageName !== null && `: ${packageName}`}
+      </h2>
       <dl>
         <Row label={t('totals.subtotal')} value={money(pricing.subtotal)} />
         {pricing.quoteDiscount > 0 && (
@@ -74,14 +79,16 @@ interface MarginPanelProps {
 export function MarginPanel({ quote, margin, children }: MarginPanelProps) {
   const { t, formatMoney, formatRate } = useI18n();
   const money = (amount: number) => formatMoney(amount, quote.currency);
+  const packageName = useActivePackageName(quote);
   const titles = new Map(
     quote.sections.flatMap(({ items }) => items.map((item) => [item.id, item.title])),
   );
   return (
     <section className="rounded-lg border-2 border-dashed border-amber-500 bg-amber-50 p-4 text-sm text-amber-950">
-      <h2 className="flex items-center gap-2 text-base font-semibold">
+      <h2 className="flex items-center gap-2 text-base font-semibold wrap-anywhere">
         <Icon name="lock" />
         {t('margin.title')}
+        {packageName !== null && `: ${packageName}`}
       </h2>
       <p className="mt-0.5 mb-2 font-medium">{t('margin.private')}</p>
       <dl>

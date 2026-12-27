@@ -8,7 +8,7 @@ import {
   openOutput,
 } from './actions';
 import { compactQuote, extremeQuote, longQuote, shortQuote } from './fixtures';
-import { scan } from './scan';
+import { expectAccessible, scan } from './scan';
 import { toClientQuote } from '../src/domain/client-quote';
 import { encodeReply, fingerprintOf } from '../src/domain/reply-code';
 import type { Quote } from '../src/domain/quote';
@@ -21,23 +21,6 @@ const revisionsOf = (before: Quote, after: Quote): Quote[] => [
 ];
 
 const OPEN_PANEL = 'div:has(> [aria-expanded="true"])';
-
-/** `within` limits the scan, for a panel that covers a part of the page. */
-async function expectAccessible(page: Page, state: string, within = 'html') {
-  const { violations } = await scan(page)
-    .include(within)
-    // Faint by design. The status is also shown as text in the top bar.
-    .exclude('.doc-draft')
-    // Invisible copies of the preview, hidden from assistive technology.
-    .exclude('.doc-measure')
-    .exclude('.doc-print')
-    .analyze();
-  const found = violations.map(({ id, nodes }) => ({
-    id,
-    nodes: nodes.slice(0, 3).map(({ target, failureSummary }) => ({ target, failureSummary })),
-  }));
-  expect.soft(found, state).toEqual([]);
-}
 
 test('the scan does find faults', async ({ page }) => {
   await page.setContent('<main><h1>Page</h1><p style="color:#ccc">Faint</p><input /></main>');
@@ -199,9 +182,16 @@ for (const [device, viewport] of [
       await expect(button(page, 'New quote')).toBeVisible();
       await check('welcome');
       await button(page, 'Explore with sample data').click();
-      await expect(page.getByRole('row')).toHaveCount(5);
+      await expect(page.getByRole('row')).toHaveCount(6);
       await check('list');
-      for (const hash of ['overview', 'library/catalog', 'quote/sample-quote-4-r1']) {
+      for (const hash of [
+        'overview',
+        'library/catalog',
+        'library/rate',
+        `job/SAMPLE-${new Date().getFullYear()}-002`,
+        'quote/sample-quote-3-r1',
+        'quote/sample-quote-4-r1',
+      ]) {
         await page.goto(`/#/${hash}`);
         await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
         await check(hash);
@@ -397,6 +387,7 @@ for (const [device, viewport] of [
         .filter((item) => item.inclusion !== 'included');
       const code = encodeReply({
         decision: 'accept',
+        packageIndex: null,
         fingerprint: await fingerprintOf(toClientQuote(quote)),
         chosen: optional.map((item) => item.inclusion === 'optional'),
       });
