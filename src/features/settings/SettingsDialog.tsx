@@ -1,22 +1,45 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { withoutEmptyAccounts } from '../../domain/bank';
 import { numberPrefixSchema } from '../../domain/numbering';
 import type { SenderProfile } from '../../domain/profile';
-import { currencySchema, type Language } from '../../domain/quote';
+import { currencySchema, type Currency, type Language } from '../../domain/quote';
 import { LANGUAGE_NAMES } from '../../i18n';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { NumberField, SelectField, TextAreaField, TextField } from '../../ui/fields';
 import { runAction } from '../../ui/notice';
+import { CoachFields } from '../coach/CoachFields';
+import { BankFields } from '../profile/BankFields';
 import { BrandFields } from '../profile/BrandFields';
 import { PartyFields } from '../profile/PartyFields';
 import { useWorkspace, workspace } from '../workspace';
 
-export function SettingsDialog({ onClose }: { onClose: () => void }) {
+interface SettingsDialogProps {
+  /** Goes straight to the bank account for this currency. */
+  initialCurrency?: Currency;
+  onClose: () => void;
+}
+
+export function SettingsDialog({ initialCurrency, onClose }: SettingsDialogProps) {
+  const bankRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (initialCurrency === undefined) return;
+    // The dialog moves the focus to its first field when it opens.
+    const frame = requestAnimationFrame(() => {
+      bankRef.current?.scrollIntoView();
+      bankRef.current?.querySelector('input')?.focus({ preventScroll: true });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [initialCurrency]);
   const { t } = useI18n();
   const settings = useWorkspace((state) => state.settings);
   const [uiLanguage, setUiLanguage] = useState(settings.uiLanguage);
   const [numberPrefix, setNumberPrefix] = useState(settings.numberPrefix);
+  const [workdayMilli, setWorkdayMilli] = useState(settings.workdayMilli);
+  const [coach, setCoach] = useState(settings.coach);
   const [profile, setProfile] = useState(settings.profile);
   const formId = useId();
   const isPrefixValid = numberPrefixSchema.safeParse(numberPrefix).success;
@@ -48,7 +71,14 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           if (!isPrefixValid) return;
           runAction(
             t,
-            () => workspace.updateSettings({ uiLanguage, numberPrefix, profile }),
+            () =>
+              workspace.updateSettings({
+                uiLanguage,
+                numberPrefix,
+                workdayMilli,
+                coach,
+                profile: { ...profile, bankAccounts: withoutEmptyAccounts(profile.bankAccounts) },
+              }),
             onClose,
           );
         }}
@@ -82,6 +112,15 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
               onChange={(value) => {
                 setNumberPrefix(value.trim());
               }}
+            />
+            <NumberField
+              label={t('settings.workday')}
+              hint={t('settings.workday.hint')}
+              value={workdayMilli}
+              digits={3}
+              min={1_000}
+              max={24_000}
+              onChange={setWorkdayMilli}
             />
           </div>
         </section>
@@ -134,6 +173,24 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
               }}
             />
           </div>
+        </section>
+
+        <section>
+          <h3 className="font-semibold text-stone-900">{t('coach.title')}</h3>
+          <p>{t('coach.settings.hint')}</p>
+          <CoachFields value={coach} onChange={setCoach} />
+        </section>
+
+        <section ref={bankRef}>
+          <h3 className="font-semibold text-stone-900">{t('settings.bank')}</h3>
+          <p className="mb-3">{t('settings.bank.hint')}</p>
+          <BankFields
+            value={profile.bankAccounts}
+            initialCurrency={initialCurrency ?? profile.currency}
+            onChange={(bankAccounts) => {
+              patchProfile({ bankAccounts });
+            }}
+          />
         </section>
       </form>
     </Dialog>

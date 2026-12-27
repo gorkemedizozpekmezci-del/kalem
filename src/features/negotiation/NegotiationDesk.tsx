@@ -12,7 +12,9 @@ import {
   type Standing,
   type TargetBasis,
 } from '../../domain/negotiation';
+import { packageName } from '../../document/text';
 import { formatQuoteNumber } from '../../domain/numbering';
+import { activePackageId, isInPackage, withPackage } from '../../domain/packages';
 import { FULL_RATE_BPS, type Discount, type Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
@@ -58,9 +60,24 @@ type Mode = 'discount' | 'target';
 const MODES = ['discount', 'target'] as const;
 const HALF_BPS = FULL_RATE_BPS / 2;
 
-function Desk({ quote, onApply, onClose }: NegotiationDeskProps & { onClose: () => void }) {
-  const { t, formatMoney } = useI18n();
-  const money = (amount: number) => formatMoney(amount, quote.currency);
+function Desk({
+  quote: offered,
+  onApply,
+  onClose,
+}: NegotiationDeskProps & { onClose: () => void }) {
+  const i18n = useI18n();
+  const { t, formatMoney } = i18n;
+  const money = (amount: number) => formatMoney(amount, offered.currency);
+  const [packageId, setPackageId] = useState(() => activePackageId(offered));
+  // Everything on the desk is about one package; the others are only compared.
+  const quote = useMemo(
+    () => (packageId === null ? offered : withPackage(offered, packageId)),
+    [offered, packageId],
+  );
+  const packages =
+    offered.packages?.tiers.map(
+      ({ id, name }, index) => [id, packageName({ position: index + 1, name }, i18n)] as const,
+    ) ?? [];
   const [redLineBps, setRedLine] = useRedLine();
   const [mode, setMode] = useState<Mode>('discount');
   const [discount, setDiscount] = useState<Discount | null>(quote.discount);
@@ -74,13 +91,32 @@ function Desk({ quote, onApply, onClose }: NegotiationDeskProps & { onClose: () 
   );
   const rateBps = effectiveRate(after.pricing);
   // Most discounts are small, so the slider only covers all of them when that is needed.
-  const [sliderMax, setSliderMax] = useState(rateBps > HALF_BPS ? FULL_RATE_BPS : HALF_BPS);
-  const isChanged = after.pricing.quoteDiscount !== before.pricing.quoteDiscount;
+  const [isSliderFull, setIsSliderFull] = useState(false);
+  // The same amount can be a small part of one package and most of another.
+  const sliderMax = isSliderFull || rateBps > HALF_BPS ? FULL_RATE_BPS : HALF_BPS;
+  const others = useMemo(
+    () =>
+      (offered.packages?.tiers ?? [])
+        .filter(({ id }) => id !== packageId)
+        .map(({ id }) => {
+          const offer = withPackage(offered, id);
+          return {
+            id,
+            before: evaluate(offer, redLineBps),
+            after: evaluate(applyConcession(offer, { kind: 'discount', discount }), redLineBps),
+          };
+        }),
+    [offered, packageId, discount, redLineBps],
+  );
+  // The discount is shared, so it may matter in another package only.
+  const isChanged = [{ before, after }, ...others].some(
+    (offer) => offer.after.pricing.quoteDiscount !== offer.before.pricing.quoteDiscount,
+  );
 
   const setRate = (rate: number) => {
     setTarget(null);
     setDiscount(rate === 0 ? null : { kind: 'percent', rateBps: rate });
-    if (rate > HALF_BPS) setSliderMax(FULL_RATE_BPS);
+    if (rate > HALF_BPS) setIsSliderFull(true);
   };
   const totalOf = ({ pricing }: Outcome) =>
     basis === 'payable' ? pricing.payable : pricing.netTotal;
@@ -111,6 +147,19 @@ function Desk({ quote, onApply, onClose }: NegotiationDeskProps & { onClose: () 
         <Icon name="lock" />
         {t(quote.status === 'draft' ? 'desk.private' : 'desk.private.revision')}
       </p>
+      {packageId !== null && (
+        <SelectField
+          className="mt-3 sm:w-1/2"
+          label={t('desk.package')}
+          value={packageId}
+          options={packages}
+          onChange={(id) => {
+            setPackageId(id);
+            // The target was named for the other package; the discount stays.
+            setTarget(null);
+          }}
+        />
+      )}
       <div className="mt-3 grid items-start gap-5 md:grid-cols-2">
         {/* On phones, the result comes right after what changes it. */}
         <div className="min-w-0 max-md:contents md:grid md:gap-4">
@@ -193,8 +242,10 @@ function Desk({ quote, onApply, onClose }: NegotiationDeskProps & { onClose: () 
         </div>
         <Result before={before} after={after} money={money} />
       </div>
+      {others.length > 0 && <Others offers={others} names={new Map(packages)} money={money} />}
       <Scopes
         quote={quote}
+        otherPackages={packages.filter(([id]) => id !== packageId)}
         targetPayable={after.pricing.payable}
         redLineBps={redLineBps}
         money={money}
@@ -345,14 +396,56 @@ function StandingLabel({ standing, isUncertain }: { standing: Standing; isUncert
   );
 }
 
+interface OthersProps extends MoneyProps {
+  offers: { id: string; before: Outcome; after: Outcome }[];
+  names: ReadonlyMap<string, string>;
+}
+
+/** What the discount on the desk does to the packages that are not on it. */
+function Others({ offers, names, money }: OthersProps) {
+  const { t, formatRate } = useI18n();
+  return (
+    <section className="mt-5 border-t border-stone-200 pt-4">
+      <h3 className="text-base font-semibold text-stone-900">{t('desk.others')}</h3>
+      <ul className="mt-2 grid gap-3 sm:grid-cols-2">
+        {offers.map(({ id, before, after }) => {
+          const { pricing, profit, missingCosts, standing } = after;
+          const isUncertain = missingCosts > 0;
+          const profitText = t('desk.scope.profit', {
+            amount: money(profit.profit),
+            rate:
+              profit.marginRatio === null ? '–' : formatRate(profit.marginRatio * FULL_RATE_BPS),
+          });
+          return (
+            <li key={id} className="min-w-0 rounded-lg border border-stone-200 p-3">
+              <p className="font-medium wrap-anywhere text-stone-900">{names.get(id)}</p>
+              <p className="mt-0.5 tabular-nums">
+                {t('desk.scope.payable', { amount: money(pricing.payable) })}
+                {pricing.payable !== before.pricing.payable &&
+                  ` (${t('desk.before', { value: money(before.pricing.payable) })})`}
+              </p>
+              <p className="mt-0.5 mb-1 font-medium tabular-nums">
+                {isUncertain ? t('desk.atMost', { value: profitText }) : profitText}
+              </p>
+              <StandingLabel standing={standing} isUncertain={isUncertain} />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 interface ScopesProps extends MoneyProps {
   quote: Quote;
   targetPayable: number;
   redLineBps: number;
+  /** A line cannot be optional in one package only. */
+  otherPackages: (readonly [id: string, name: string])[];
   onApply: (itemIds: string[]) => void;
 }
 
-function Scopes({ quote, targetPayable, redLineBps, money, onApply }: ScopesProps) {
+function Scopes({ quote, targetPayable, redLineBps, otherPackages, money, onApply }: ScopesProps) {
   const { t, formatRate } = useI18n();
   // Moving the slider stays fluent: with many lines, there are many combinations.
   const goal = useDeferredValue(targetPayable);
@@ -360,8 +453,8 @@ function Scopes({ quote, targetPayable, redLineBps, money, onApply }: ScopesProp
     () => suggestScopes(quote, goal, redLineBps),
     [quote, goal, redLineBps],
   );
-  const titles = new Map(
-    quote.sections.flatMap(({ items }) => items.map(({ id, title }) => [id, title])),
+  const items = new Map(
+    quote.sections.flatMap((section) => section.items.map((item) => [item.id, item])),
   );
   const isLower = goal < evaluate(quote, redLineBps).pricing.payable;
   return (
@@ -373,7 +466,15 @@ function Scopes({ quote, targetPayable, redLineBps, money, onApply }: ScopesProp
       ) : (
         <ul className="mt-2 divide-y divide-stone-200">
           {suggestions.map(({ itemIds, outcome: { pricing, profit, missingCosts, standing } }) => {
-            const names = itemIds.map((id) => titles.get(id) || t('margin.untitledItem'));
+            const names = itemIds.map((id) => items.get(id)?.title || t('margin.untitledItem'));
+            const alsoIn = otherPackages
+              .filter(([packageId]) =>
+                itemIds.some((id) => {
+                  const item = items.get(id);
+                  return item && isInPackage(item, packageId);
+                }),
+              )
+              .map(([, name]) => name);
             const difference = pricing.payable - goal;
             const profitText = t('desk.scope.profit', {
               amount: money(profit.profit),
@@ -398,6 +499,11 @@ function Scopes({ quote, targetPayable, redLineBps, money, onApply }: ScopesProp
                     {missingCosts > 0 ? t('desk.atMost', { value: profitText }) : profitText}
                   </p>
                   <StandingLabel standing={standing} isUncertain={missingCosts > 0} />
+                  {alsoIn.length > 0 && (
+                    <p className="mt-1 break-words">
+                      {t('desk.scope.shared', { names: alsoIn.join(', ') })}
+                    </p>
+                  )}
                 </div>
                 <Button
                   aria-label={t('desk.scope.apply.for', { lines: names.join(', ') })}

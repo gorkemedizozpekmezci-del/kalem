@@ -20,16 +20,27 @@ function fromV1(quote: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
+/** v3 (app version 4) added packages and the bank account. */
+function fromV2(quote: Record<string, unknown>): Record<string, unknown> {
+  return { ...quote, schemaVersion: 3, packages: null, bank: null, acceptedPackageId: null };
+}
+
 export function migrateQuote(raw: unknown): unknown {
-  return isRecord(raw) && raw.schemaVersion === 1 ? fromV1(raw) : raw;
+  if (!isRecord(raw)) return raw;
+  const quote = raw.schemaVersion === 1 ? fromV1(raw) : raw;
+  return quote.schemaVersion === 2 ? fromV2(quote) : quote;
 }
 
 /** Reads a quote of any known version. New and edited quotes go through `quoteSchema` instead. */
 export const storedQuoteSchema = z.preprocess(migrateQuote, quoteSchema);
 
-/** v2 added the library. Quotes are upgraded one by one, by `storedQuoteSchema`. */
+/**
+ * v2 added the library, v3 the jobs. Quotes are upgraded one by one, by `storedQuoteSchema`, and what
+ * was added to settings and templates has a default there.
+ */
 export function migrateBackup(raw: unknown): unknown {
-  if (!isRecord(raw) || raw.version !== 1) return raw;
+  if (!isRecord(raw)) return raw;
   const library = raw.kind === 'workspace' ? { clients: [], catalog: [], templates: [] } : {};
-  return { ...raw, version: 2, ...library };
+  const backup = raw.version === 1 ? { ...raw, version: 2, ...library } : raw;
+  return backup.version === 2 ? { ...backup, version: 3, jobs: [] } : backup;
 }

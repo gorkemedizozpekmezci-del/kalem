@@ -1,19 +1,30 @@
 import { useState } from 'react';
-import { allowedStatuses, canRevise, isExpired, type QuoteFamily } from '../../domain/lifecycle';
+import {
+  agreedRevision,
+  allowedStatuses,
+  canRevise,
+  isExpired,
+  type QuoteFamily,
+} from '../../domain/lifecycle';
 import { formatQuoteNumber } from '../../domain/numbering';
+import { computeBalance } from '../../domain/payments';
 import { computePricing } from '../../domain/pricing';
-import type { Quote, QuoteStatus } from '../../domain/quote';
+import type { Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { runAction, showNotice } from '../../ui/notice';
-import { compareHref, navigate, quoteHref } from '../../ui/route';
+import { compareHref, jobHref, navigate, paymentsHref, quoteHref } from '../../ui/route';
 import { ExportDialog } from '../backup/ExportDialog';
 import { FollowUpDialog } from '../follow-up/FollowUpDialog';
 import { SaveTemplateDialog } from '../library/TemplateDialogs';
-import { workspace } from '../workspace';
+import { BalanceList } from '../payments/BalanceList';
+import { usePrivacy } from '../privacy';
+import { useActivePackageName } from '../useActivePackageName';
+import { useWorkspace, workspace } from '../workspace';
 import { SendDialog } from './SendDialog';
 import { STATUS_ICONS, StatusBadge } from './StatusBadge';
+import { useStatusChange } from './useStatusChange';
 
 interface QuoteDetailProps {
   family: QuoteFamily;
@@ -28,15 +39,26 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
   >(null);
   const { number, current, previous } = family;
   const displayNumber = formatQuoteNumber(current);
+  const packageName = useActivePackageName(current);
+  const job = useWorkspace((state) => state.jobs.find(({ id }) => id === number));
+  const isMarginHidden = usePrivacy((state) => state.isMarginHidden);
+  const agreed = agreedRevision(family);
+  const isAnythingPaid = job !== undefined && job.payments.length > 0;
+  const isAnythingSpent =
+    job !== undefined &&
+    (job.actuals.length + job.unplanned.length > 0 || job.completedOn !== null);
+  // While costs are hidden, the warning must not say that there are any.
+  let jobWarning: 'delete.job' | 'delete.payments' | 'delete.notes' | null = null;
+  if (isAnythingSpent) jobWarning = isMarginHidden ? 'delete.notes' : 'delete.job';
+  else if (isAnythingPaid) jobWarning = 'delete.payments';
+  const hasPayments = agreed !== null || isAnythingPaid;
   const pricing = computePricing(current);
   const money = (amount: number) => formatMoney(amount, current.currency);
   const closeDialog = () => {
     setDialog(null);
   };
 
-  const setStatus = (status: QuoteStatus) => {
-    runAction(t, () => workspace.setStatus(number, status));
-  };
+  const [setStatus, approval] = useStatusChange(current);
   const openCreated = (created: Quote) => {
     showNotice('success', t('notice.created', { number: formatQuoteNumber(created) }));
     onSelect(created.number);
@@ -72,6 +94,12 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
         <dd>{formatDate(current.issueDate)}</dd>
         <dt>{t('detail.validUntil')}</dt>
         <dd>{formatDate(current.validUntil)}</dd>
+        {packageName !== null && (
+          <>
+            <dt>{t(current.status === 'approved' ? 'packages.accepted' : 'packages.default')}</dt>
+            <dd className="min-w-0 wrap-anywhere">{packageName}</dd>
+          </>
+        )}
         <dt>{t('detail.netTotal')}</dt>
         <dd>{money(pricing.netTotal)}</dd>
         <dt>{t('detail.tax')}</dt>
@@ -89,6 +117,45 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
           {money(pricing.payable)}
         </dd>
       </dl>
+
+      {hasPayments && (
+        <section className="mt-4 border-t border-stone-200 pt-4 text-sm">
+          <h3 className="mb-2 font-semibold">
+            {t('payments.title')}
+            {agreed && agreed !== current && (
+              <span className="font-normal text-stone-600"> ({formatQuoteNumber(agreed)})</span>
+            )}
+          </h3>
+          {agreed ? (
+            <>
+              <BalanceList balance={computeBalance(agreed, job)} />
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  icon="wallet"
+                  onClick={() => {
+                    navigate(paymentsHref(number));
+                  }}
+                >
+                  {t('payments.open')}
+                </Button>
+                {!isMarginHidden && (
+                  <Button
+                    icon="chart"
+                    title={t('job.open.hint')}
+                    onClick={() => {
+                      navigate(jobHref(number));
+                    }}
+                  >
+                    {t('job.title')}
+                  </Button>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="text-stone-700">{t('payments.waiting')}</p>
+          )}
+        </section>
+      )}
 
       {current.status !== 'draft' && (
         <p className="mt-4 text-sm text-stone-700">{t('detail.locked')}</p>
@@ -225,6 +292,7 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
         </section>
       )}
 
+      {approval}
       {dialog === 'export' && <ExportDialog family={family} onClose={closeDialog} />}
       {dialog === 'template' && <SaveTemplateDialog quote={current} onClose={closeDialog} />}
       {dialog === 'follow-up' && <FollowUpDialog quote={current} onClose={closeDialog} />}
@@ -285,6 +353,7 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
           }
         >
           <p>{t('delete.body')}</p>
+          {jobWarning && <p className="mt-2">{t(jobWarning)}</p>}
           <p className="mt-2 font-medium">
             {t('delete.revisions', { count: previous.length + 1 })}
           </p>

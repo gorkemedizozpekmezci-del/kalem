@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { changeCurrency } from '../../domain/bank';
 import { countLinkedStages, removeMilestone } from '../../domain/editing';
 import { clientName } from '../../domain/library';
 import { computeMargin } from '../../domain/margin';
 import { filledOptionalParts } from '../../domain/optional-parts';
-import { computePricing, isDiscountCapped } from '../../domain/pricing';
+import { computePricing, isQuoteDiscountCapped } from '../../domain/pricing';
 import { currencySchema, languageSchema, type Party, type Quote } from '../../domain/quote';
 import { LANGUAGE_NAMES } from '../../i18n';
 import { useI18n } from '../../i18n/useI18n';
@@ -20,7 +21,9 @@ import { showNotice } from '../../ui/notice';
 import { ClientPicker } from '../library/pickers';
 import { SaveClientButton } from '../library/SaveToLibrary';
 import { PartyFields } from '../profile/PartyFields';
+import { useWorkspace } from '../workspace';
 import { ItemsPanel } from './ItemsPanel';
+import { PackagesPanel } from './PackagesPanel';
 import { DiscountFields, Editable, OptionalPanel, Panel, ReadOnlyContext } from './parts';
 import { PaymentPanel } from './PaymentPanel';
 import { usePrivacy } from '../privacy';
@@ -37,6 +40,7 @@ interface EditorFormProps {
 
 export function EditorForm({ quote, edit: editDraft, undo }: EditorFormProps) {
   const { t } = useI18n();
+  const profile = useWorkspace((state) => state.settings.profile);
   const isMarginHidden = usePrivacy((state) => state.isMarginHidden);
   const [isPicking, setIsPicking] = useState(false);
   const pricing = computePricing(quote);
@@ -86,7 +90,7 @@ export function EditorForm({ quote, edit: editDraft, undo }: EditorFormProps) {
                 value={quote.currency}
                 options={currencySchema.options.map((currency) => [currency, currency])}
                 onChange={(currency) => {
-                  set({ currency });
+                  edit((q) => changeCurrency(q, currency, profile));
                 }}
               />
               <SelectField
@@ -128,6 +132,13 @@ export function EditorForm({ quote, edit: editDraft, undo }: EditorFormProps) {
 
         <ItemsPanel quote={quote} pricing={pricing} margin={margin} edit={edit} />
 
+        <PackagesPanel
+          quote={quote}
+          showCost={margin !== null}
+          undoAction={undoAction}
+          edit={edit}
+        />
+
         <OptionalPanel
           part="discountTax"
           title={t('editor.discountTax')}
@@ -140,7 +151,7 @@ export function EditorForm({ quote, edit: editDraft, undo }: EditorFormProps) {
                 label={t('editor.quoteDiscount')}
                 value={quote.discount}
                 currency={quote.currency}
-                isCapped={isDiscountCapped(pricing.subtotal, quote.discount)}
+                isCapped={isQuoteDiscountCapped(quote)}
                 onChange={(discount, isTyping) => {
                   set({ discount }, isTyping ? 'discount' : undefined);
                 }}

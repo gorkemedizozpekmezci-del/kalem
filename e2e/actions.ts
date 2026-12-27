@@ -27,6 +27,7 @@ export async function chooseOutput(
     | 'Download interactive HTML'
     | 'Download calendar file (.ics)'
     | 'Presentation'
+    | 'Payment summary'
     | 'Save as template',
 ) {
   await openOutput(page);
@@ -56,7 +57,7 @@ export const importWorkspace = (page: Page, quotes: Quote[]) =>
     ),
   );
 
-async function importFile(page: Page, content: string) {
+export async function importFile(page: Page, content: string) {
   await page.goto('/');
   await chooseBackup(page, 'Import');
   await page.locator('input[type=file]').setInputFiles({

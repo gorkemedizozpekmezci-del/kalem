@@ -69,7 +69,7 @@ export function Popover({ label, title, className = '', children }: PopoverProps
       {isOpen && (
         <div
           id={panelId}
-          className="absolute top-full z-20 mt-1 rounded-lg border border-stone-200 bg-white p-1.5 text-sm text-stone-900 shadow-lg max-sm:inset-x-4 sm:right-0 sm:w-max sm:max-w-88"
+          className="absolute top-full z-20 mt-1 max-h-[calc(100dvh-4rem)] overflow-y-auto rounded-lg border border-stone-200 bg-white p-1.5 text-sm text-stone-900 shadow-lg max-sm:inset-x-4 sm:right-0 sm:w-max sm:max-w-88"
           // Before the choice runs, and without closing yet: that would take the button away.
           onClickCapture={(event) => {
             if (isInButton(event.target)) focusOpener();

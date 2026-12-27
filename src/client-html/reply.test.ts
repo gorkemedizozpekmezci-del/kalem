@@ -16,7 +16,8 @@ import {
   readReply,
 } from '../domain/reply';
 import { encodeReply, fingerprintOf, type Decision } from '../domain/reply-code';
-import { quoteArbitrary } from '../domain/testing/arbitraries';
+import { isInPackage } from '../domain/packages';
+import { packagedQuoteArbitrary, quoteArbitrary } from '../domain/testing/arbitraries';
 import { buildItem, buildQuote, buildSection } from '../domain/testing/builders';
 
 const stamp = { id: 'new', now: '2026-03-10T09:00:00.000Z', today: '2026-03-10' };
@@ -39,10 +40,15 @@ const family = (current: Quote, previous: Quote[] = []): QuoteFamily => ({
 });
 
 /** What the client copies, made by the very code that runs in the file. */
-async function messageOf(quote: Quote, chosen: ReadonlySet<number> | null, decision: Decision) {
+async function messageOf(
+  quote: Quote,
+  chosen: ReadonlySet<number> | null,
+  decision: Decision,
+  tier?: number,
+) {
   const client = toClientQuote(quote);
   const data = toFileData(client, createI18n(quote.language), await fingerprintOf(client));
-  return summaryText(data, chosen ?? initialChoice(data), decision);
+  return summaryText(data, chosen ?? initialChoice(data), decision, tier);
 }
 async function receive(message: string, quotes: Quote[]) {
   const reply = readReply(message);
@@ -56,8 +62,18 @@ async function matched(chosen: ReadonlySet<number> | null, decision: Decision) {
 }
 
 describe('reading a message', () => {
-  const code = encodeReply({ decision: 'accept', fingerprint: 'aabbccddee', chosen: [true] });
-  const other = encodeReply({ decision: 'change', fingerprint: 'aabbccddee', chosen: [true] });
+  const code = encodeReply({
+    decision: 'accept',
+    packageIndex: null,
+    fingerprint: 'aabbccddee',
+    chosen: [true],
+  });
+  const other = encodeReply({
+    decision: 'change',
+    packageIndex: null,
+    fingerprint: 'aabbccddee',
+    chosen: [true],
+  });
 
   it('finds the code in the middle of other text', async () => {
     const message = await messageOf(sent, null, 'accept');
@@ -108,7 +124,7 @@ describe('finding the quote', () => {
         expect(reply).toMatchObject({
           quoteId: quote.id,
           decision: 'change',
-          chosenIds: [...chosen].map((index) => lines[index]?.id),
+          optionIds: [...chosen].map((index) => lines[index]?.id),
         });
       }),
       { numRuns: 60 },
@@ -122,7 +138,7 @@ describe('finding the quote', () => {
     expect(await receive(message, [])).toBeNull();
     const fingerprint = await fingerprintOf(toClientQuote(sent));
     for (const chosen of [[], [false, true, true], Array.from({ length: 9 }, () => false)]) {
-      const forged = encodeReply({ decision: 'accept', fingerprint, chosen });
+      const forged = encodeReply({ decision: 'accept', packageIndex: null, fingerprint, chosen });
       expect(await receive(forged, [sent])).toBeNull();
     }
   });
@@ -131,7 +147,7 @@ describe('finding the quote', () => {
 describe('applying a reply', () => {
   it('approves what was accepted exactly as sent', async () => {
     const reply = await matched(null, 'accept');
-    expect(reply).toMatchObject({ isSameChoice: true, chosenIds: ['care'] });
+    expect(reply).toMatchObject({ isSameChoice: true, optionIds: ['care'] });
     expect(nextStep(reply, family(sent))).toBe('approve');
     expect(applyReply(reply, family(sent), stamp)).toEqual({
       ...sent,
@@ -182,5 +198,120 @@ describe('applying a reply', () => {
     const newer: Quote = { ...sent, id: 'newer', revision: 2 };
     expect(familyOf([sent, newer], 'sent')?.current.id).toBe('newer');
     expect(familyOf([sent], 'missing')).toBeUndefined();
+  });
+});
+
+describe('replies to a quote with packages', () => {
+  const offer: Quote = {
+    ...sent,
+    packages: {
+      tiers: ['s', 'm', 'l'].map((id) => ({ id, name: id, description: '' })),
+      recommendedId: 'm',
+      defaultId: 'm',
+    },
+    sections: [
+      buildSection([
+        buildItem({ id: 'design', unitPrice: 100_00, unitCost: 60_00 }),
+        buildItem({ id: 'seo', inclusion: 'optional', packageIds: ['m', 'l'] }),
+        buildItem({ id: 'care', inclusion: 'optional-selected', packageIds: ['l'] }),
+      ]),
+    ],
+  };
+  const answer = async (tier: number, decision: Decision = 'accept', chosen?: Set<number>) => {
+    const reply = await receive(await messageOf(offer, chosen ?? null, decision, tier), [offer]);
+    if (!reply) throw new Error('No match');
+    return reply;
+  };
+
+  it('know package and options after the way through the file', async () => {
+    const picks = fc.array(fc.boolean(), { minLength: 24, maxLength: 24 });
+    await fc.assert(
+      fc.property(packagedQuoteArbitrary, picks, async (random, picked) => {
+        const quote: Quote = { ...random, status: 'sent' };
+        const lines = quote.sections
+          .flatMap((section) => section.items)
+          .filter(({ packageIds }) => packageIds?.length !== 0);
+        const chosen = new Set(
+          lines.flatMap(({ inclusion }, index) =>
+            inclusion !== 'included' && picked[index] ? [index] : [],
+          ),
+        );
+        for (const [tier, { id }] of (quote.packages?.tiers ?? []).entries()) {
+          const message = await messageOf(quote, chosen, 'accept', tier);
+          expect(await receive(message, [sent, quote])).toMatchObject({
+            quoteId: quote.id,
+            packageId: id,
+            optionIds: lines
+              .filter((item, index) => chosen.has(index) && isInPackage(item, id))
+              .map((item) => item.id),
+          });
+        }
+      }),
+      { numRuns: 40 },
+    );
+  });
+
+  it('approve any package directly and note which one', async () => {
+    for (const [tier, id] of ['s', 'm', 'l'].entries()) {
+      const reply = await answer(tier);
+      expect(reply).toMatchObject({ packageId: id, isSameChoice: true });
+      expect(nextStep(reply, family(offer))).toBe('approve');
+      expect(applyReply(reply, family(offer), stamp)).toEqual({
+        ...offer,
+        ...{ status: 'approved', acceptedPackageId: id },
+        ...{ decidedAt: stamp.now, updatedAt: stamp.now },
+      });
+    }
+  });
+
+  it('open a draft for other options, and leave those of other packages alone', async () => {
+    const reply = await answer(1, 'accept', new Set([1]));
+    expect(reply).toMatchObject({ packageId: 'm', optionIds: ['seo'], isSameChoice: false });
+    const draft = applyReply(reply, family(offer), stamp);
+    expect(draft).toMatchObject({ status: 'draft', acceptedPackageId: null });
+    expect(draft.packages?.defaultId).toBe('m');
+    expect(draft.sections[0]?.items.map(({ inclusion }) => inclusion)).toEqual([
+      ...['included', 'optional-selected', 'optional-selected'],
+    ]);
+    const change = applyReply(await answer(2, 'change'), family(offer), stamp);
+    expect(change).toMatchObject({ status: 'draft', packages: { defaultId: 'l' } });
+  });
+
+  it('do not switch an approved quote to another package by themselves', async () => {
+    const approved = family({ ...offer, status: 'approved', acceptedPackageId: 'm' });
+    expect(nextStep(await answer(1), approved)).toBe('done');
+    const other = await answer(2);
+    expect(nextStep(other, approved)).toBe('revise');
+    expect(applyReply(other, approved, stamp)).toMatchObject({
+      ...{ status: 'draft', revision: 2, packages: { defaultId: 'l' } },
+    });
+    // Approved with another package than suggested, the quote still is the one in the file.
+    const reply = await receive(await messageOf(offer, null, 'accept', 0), [approved.current]);
+    expect(reply).toMatchObject({ packageId: 's' });
+  });
+
+  it('are refused when they do not fit the offer', async () => {
+    const fingerprint = await fingerprintOf(toClientQuote(offer));
+    const none = [false, false];
+    for (const [packageIndex, chosen] of [
+      [3, none], // There are only three.
+      [null, none], // The first version cannot say which one.
+      [0, [true, false]], // An option that this package does not have.
+      [1, [false, true]],
+    ] as const) {
+      const code = encodeReply({
+        ...{ decision: 'accept', packageIndex },
+        fingerprint,
+        chosen: [...chosen],
+      });
+      expect(await receive(code, [offer])).toBeNull();
+    }
+    const plain = await fingerprintOf(toClientQuote(sent));
+    const named = encodeReply({
+      ...{ decision: 'accept', packageIndex: 0 },
+      fingerprint: plain,
+      chosen: none,
+    });
+    expect(await receive(named, [sent])).toBeNull();
   });
 });

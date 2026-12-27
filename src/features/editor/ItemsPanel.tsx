@@ -8,15 +8,17 @@ import {
   updateSection,
 } from '../../domain/editing';
 import type { MarginAnalysis } from '../../domain/margin';
-import type { Pricing } from '../../domain/pricing';
+import { priceLine, type Pricing } from '../../domain/pricing';
 import { LIMITS, type Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { showNotice } from '../../ui/notice';
 import { TextField } from '../../ui/fields';
+import { CalibrationNote } from '../job/CalibrationNote';
 import { CatalogPicker } from '../library/pickers';
 import { useWorkspace } from '../workspace';
+import { useActivePackageName } from '../useActivePackageName';
 import { ItemRow, ROW_GRID } from './ItemRow';
 import { Editable, Panel, RowActions } from './parts';
 import type { Edit } from './session';
@@ -36,11 +38,11 @@ export function ItemsPanel({ quote, pricing, margin, edit }: ItemsPanelProps) {
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
   /** The section that a catalog item is being chosen for. */
   const [pickingFor, setPickingFor] = useState<string | null>(null);
-  const lines = new Map([...pricing.lines, ...pricing.optionalLines].map((l) => [l.itemId, l]));
   const marginRatios = new Map(
     margin?.lines.map(({ itemId, result }) => [itemId, result?.marginRatio ?? null]),
   );
 
+  const activeName = useActivePackageName(quote);
   const itemIds = quote.sections.flatMap(({ items }) => items.map(({ id }) => id));
   const areAllOpen = itemIds.every((id) => openIds.has(id));
 
@@ -76,6 +78,7 @@ export function ItemsPanel({ quote, pricing, margin, edit }: ItemsPanelProps) {
           {t('editor.items.private')}
         </p>
       )}
+      {margin !== null && quote.status === 'draft' && <CalibrationNote />}
       {quote.sections.length === 0 && (
         <p className="mb-4 text-sm text-stone-700">{t('editor.items.empty')}</p>
       )}
@@ -124,7 +127,7 @@ export function ItemsPanel({ quote, pricing, margin, edit }: ItemsPanelProps) {
                   key={item.id}
                   item={item}
                   quote={quote}
-                  line={lines.get(item.id)}
+                  line={priceLine(item)}
                   usualTaxRateBps={defaultTaxRateBps}
                   showCost={margin !== null}
                   marginRatio={marginRatios.get(item.id) ?? null}
@@ -169,8 +172,9 @@ export function ItemsPanel({ quote, pricing, margin, edit }: ItemsPanelProps) {
                 >
                   {t('library.addItem')}
                 </Button>
-                <p className="ml-auto text-stone-700">
-                  {t('editor.section.total')}:{' '}
+                <p className="ml-auto min-w-0 wrap-anywhere text-stone-700">
+                  {t('editor.section.total')}
+                  {activeName !== null && ` (${activeName})`}:{' '}
                   <span className="font-semibold text-stone-900 tabular-nums">
                     {formatMoney(
                       pricing.sectionTotals.find((s) => s.sectionId === section.id)?.net ?? 0,

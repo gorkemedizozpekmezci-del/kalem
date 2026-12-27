@@ -1,11 +1,15 @@
-import { computePricing, isCounted, isDiscountCapped } from './pricing';
+import { isValidIban } from './bank';
+import { isInPackage } from './packages';
+import { isCounted, isDiscountCapped, isQuoteDiscountCapped, priceLine } from './pricing';
 import { FULL_RATE_BPS, type Quote } from './quote';
 
-export type SendBlocker = 'no-lines' | 'payment-plan';
+export type SendBlocker = 'no-lines' | 'empty-package' | 'line-without-package' | 'payment-plan';
 
 export type SendWarning =
-  | { kind: 'no-client' | 'no-title' | 'expired' | 'quote-discount-capped' }
+  | { kind: 'no-client' | 'no-title' | 'expired' | 'quote-discount-capped' | 'iban' }
   | { kind: 'line-discount-capped'; itemTitle: string }
+  /** Packages with the very same lines, by their place. */
+  | { kind: 'same-packages'; names: { position: number; name: string }[] }
   /** Includes optional lines: the client sees their price, too. */
   | { kind: 'lines-without-price'; itemTitles: string[] };
 
@@ -17,14 +21,15 @@ export type QuotePart =
 
 /** Where an issue can be put right. The discount of the quote belongs to its lines. */
 export function partOf(issue: SendIssue): QuotePart {
-  if (issue === 'payment-plan') return 'payment';
-  if (issue === 'no-lines') return 'items';
+  if (typeof issue === 'string') return issue === 'payment-plan' ? 'payment' : 'items';
   switch (issue.kind) {
     case 'no-client':
       return 'client';
     case 'no-title':
     case 'expired':
       return 'general';
+    case 'iban':
+      return 'payment';
     default:
       return 'items';
   }
@@ -39,13 +44,13 @@ export interface SendCheck {
 
 export function checkBeforeSending(quote: Quote, today: string): SendCheck {
   const items = quote.sections.flatMap((section) => section.items);
-  const pricing = computePricing(quote);
-  const grossById = new Map(
-    [...pricing.lines, ...pricing.optionalLines].map((line) => [line.itemId, line.gross]),
-  );
+  const tiers = quote.packages?.tiers ?? [];
+  const contents = tiers.map(({ id }) => items.filter((item) => isInPackage(item, id)));
 
   const blockers: SendBlocker[] = [];
   if (!items.some(isCounted)) blockers.push('no-lines');
+  else if (!contents.every((content) => content.some(isCounted))) blockers.push('empty-package');
+  if (items.some((item) => item.packageIds?.length === 0)) blockers.push('line-without-package');
   // No stages at all is fine: the quote is then simply paid in one go.
   const shares = quote.paymentStages.map((stage) => stage.shareBps);
   const assigned = shares.reduce((total, share) => total + share, 0);
@@ -67,12 +72,22 @@ export function checkBeforeSending(quote: Quote, today: string): SendCheck {
     });
   }
   for (const item of items) {
-    if (isDiscountCapped(grossById.get(item.id) ?? 0, item.discount)) {
+    if (isDiscountCapped(priceLine(item).gross, item.discount)) {
       warnings.push({ kind: 'line-discount-capped', itemTitle: item.title });
     }
   }
-  if (isDiscountCapped(pricing.subtotal, quote.discount)) {
-    warnings.push({ kind: 'quote-discount-capped' });
+  const same = Map.groupBy(tiers.keys(), (index) =>
+    JSON.stringify(contents[index]?.map(({ id }) => id)),
+  );
+  for (const positions of same.values()) {
+    if (positions.length > 1) {
+      warnings.push({
+        kind: 'same-packages',
+        names: positions.map((at) => ({ position: at + 1, name: tiers[at]?.name ?? '' })),
+      });
+    }
   }
+  if (isQuoteDiscountCapped(quote)) warnings.push({ kind: 'quote-discount-capped' });
+  if (quote.bank && !isValidIban(quote.bank.iban)) warnings.push({ kind: 'iban' });
   return { blockers, warnings };
 }

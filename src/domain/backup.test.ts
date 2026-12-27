@@ -58,7 +58,7 @@ describe('backup files', () => {
       buildQuote({ revision: 2 }),
     ]);
     if (!family) throw new Error('No family');
-    const parsed = parseBackup(JSON.stringify(createQuoteBackup(family, exportedAt)));
+    const parsed = parseBackup(JSON.stringify(createQuoteBackup(family, [], exportedAt)));
     expect(parsed.ok && parsed.backup.kind).toBe('quote');
     expect(parsed.ok && parsed.backup.quotes.map((quote) => quote.revision)).toEqual([2, 1]);
   });
@@ -69,7 +69,7 @@ describe('parseBackup', () => {
     ['not-json', '{"format":'],
     ['not-kalem', '[]'],
     ['not-kalem', '{"name":"package.json"}'],
-    ['newer-version', '{"format":"kalem-backup","version":3,"quotes":"unknown shape"}'],
+    ['newer-version', '{"format":"kalem-backup","version":4,"quotes":"unknown shape"}'],
   ])('reports %s for %s', (code, text) => {
     expect(parseBackup(text)).toEqual({ ok: false, error: { code } });
   });
@@ -111,11 +111,15 @@ describe('parseBackup', () => {
   });
 });
 
+/** Quotes without anything noted about the work. */
+const planQuotes = (existing: Quote[], incoming: Quote[]) =>
+  planImport({ quotes: existing, jobs: [] }, { quotes: incoming, jobs: [] });
+
 describe('planImport', () => {
   const local = buildQuote({ id: 'local', number: 'TKL-2026-001', title: 'Local' });
 
   it('separates new, unchanged and conflicting quotes', () => {
-    const plan = planImport(
+    const plan = planQuotes(
       [local, buildQuote({ id: 'same', number: 'S', title: 'Same' })],
       [
         buildQuote({ id: 'other', number: 'TKL-2026-001', title: 'Unrelated' }),
@@ -129,19 +133,19 @@ describe('planImport', () => {
   });
 
   it('sees a conflict when only the id matches', () => {
-    const plan = planImport([local], [{ ...local, number: 'RENAMED' }]);
+    const plan = planQuotes([local], [{ ...local, number: 'RENAMED' }]);
     expect(plan.conflicts[0]?.local[0]?.number).toBe('TKL-2026-001');
   });
 
   it('does not mix an unrelated later revision into a local quote', () => {
-    const plan = planImport([local], [buildQuote({ number: 'TKL-2026-001', revision: 2 })]);
+    const plan = planQuotes([local], [buildQuote({ number: 'TKL-2026-001', revision: 2 })]);
     expect(plan.added).toEqual([]);
     expect(plan.conflicts).toHaveLength(1);
   });
 
   it('has nothing to do for an older backup of a quote that only gained revisions', () => {
     const newer = buildQuote({ number: local.number, revision: 2 });
-    expect(planImport([local, newer], [local]).unchanged).toHaveLength(1);
+    expect(planQuotes([local, newer], [local]).unchanged).toHaveLength(1);
   });
 });
 
@@ -204,7 +208,7 @@ describe('resolveImport', () => {
     const [family] = groupFamilies([incoming]);
     if (!family) throw new Error('No family');
     const workspace = workspaceOf([], { counters: { 'TKL-2026': 5 } });
-    const { result } = runImport(workspace, createQuoteBackup(family, exportedAt));
+    const { result } = runImport(workspace, createQuoteBackup(family, [], exportedAt));
     expect(result).toEqual({ ...workspace, quotes: [incoming] });
   });
 

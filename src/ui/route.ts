@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from 'react';
 
-export const LIBRARY_TABS = ['clients', 'catalog', 'templates'] as const;
+export const LIBRARY_TABS = ['clients', 'catalog', 'templates', 'rate'] as const;
 export type LibraryTab = (typeof LIBRARY_TABS)[number];
 
 export type Route =
   | { page: 'list' }
   | { page: 'quote'; id: string }
   | { page: 'compare'; beforeId: string; afterId: string }
+  | { page: 'payments' | 'job'; number: string }
   | { page: 'library'; tab: LibraryTab }
   | { page: 'overview' };
 
@@ -20,6 +21,9 @@ export function parseRoute(hash: string): Route {
   try {
     const [id = '', afterId, ...rest] = ids.map(decodeURIComponent);
     if (page === 'quote' && afterId === undefined) return { page, id };
+    if ((page === 'payments' || page === 'job') && afterId === undefined) {
+      return { page, number: id };
+    }
     if (page === 'compare' && afterId !== undefined && rest.length === 0) {
       return { page, beforeId: id, afterId };
     }
@@ -34,6 +38,8 @@ export const libraryHref = (tab: LibraryTab) => `#/library/${tab}`;
 export const OVERVIEW_HREF = '#/overview';
 export const compareHref = (beforeId: string, afterId: string) =>
   `#/compare/${encodeURIComponent(beforeId)}/${encodeURIComponent(afterId)}`;
+export const paymentsHref = (number: string) => `#/payments/${encodeURIComponent(number)}`;
+export const jobHref = (number: string) => `#/job/${encodeURIComponent(number)}`;
 export const quoteHref = (id: string) => `#/quote/${encodeURIComponent(id)}`;
 
 export function navigate(href: string) {

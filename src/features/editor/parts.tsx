@@ -79,7 +79,7 @@ export function Panel({ part, title, summary, actions, children }: PanelProps) {
           </h2>
           {summary}
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
+        {actions && <div className="flex max-w-full shrink-0 flex-wrap gap-2">{actions}</div>}
       </div>
       {children}
     </section>
@@ -161,6 +161,7 @@ interface RowActionsProps {
   canMoveUp: boolean;
   canMoveDown: boolean;
   onMove: (direction: Direction) => void;
+  canRemove?: boolean;
   onRemove: () => void;
 }
 
@@ -170,6 +171,7 @@ export function RowActions({
   canMoveUp,
   canMoveDown,
   onMove,
+  canRemove = true,
   onRemove,
 }: RowActionsProps) {
   const { t } = useI18n();
@@ -221,6 +223,7 @@ export function RowActions({
       <Button
         variant="quietDanger"
         className="px-2!"
+        disabled={!canRemove}
         aria-label={t('editor.remove', { name })}
         title={t('editor.remove', { name })}
         onClick={onRemove}

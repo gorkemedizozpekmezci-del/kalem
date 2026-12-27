@@ -5,11 +5,13 @@ import {
   buildCatalogItem,
   buildClient,
   buildItem,
+  buildJob,
   buildQuote,
   buildSection,
   buildTemplate,
 } from '../domain/testing/builders';
 import v1 from '../domain/testing/v1/indexeddb.json';
+import v3 from '../domain/testing/v3/indexeddb.json';
 import { DEFAULT_SETTINGS, EMPTY_WORKSPACE } from '../domain/workspace';
 import {
   createIndexedDbRepository,
@@ -45,8 +47,10 @@ describe('IndexedDB repository', () => {
       catalog: [buildCatalogItem()],
       templates: [buildTemplate()],
     };
+    const jobs = [buildJob({ completedOn: '2026-05-04' })];
     await connect(name).commit({
       put: [quote],
+      jobs: { put: jobs },
       settings,
       counters: { 'ABC-2026': 2 },
       clients: { put: library.clients },
@@ -58,6 +62,7 @@ describe('IndexedDB repository', () => {
     expect(await connect(name).load()).toEqual({
       ...library,
       quotes: [quote],
+      jobs,
       settings,
       counters: { 'ABC-2026': 2 },
       unreadableCount: 0,
@@ -75,6 +80,19 @@ describe('IndexedDB repository', () => {
       ...DEFAULT_SETTINGS,
       numberPrefix: 'OLD',
     });
+  });
+
+  it('keeps the sender profile when something newer in the settings cannot be read', async () => {
+    const name = freshName();
+    const repository = connect(name);
+    await repository.load();
+    const db = await openDB(name);
+    const profile = { ...DEFAULT_SETTINGS.profile, terms: 'Net 14' };
+    const stored = { ...profile, bankAccounts: 'none' };
+    const broken = { coach: 'loud', workdayMilli: 0, hourlyRate: { taxRateBps: 10_000 } };
+    await db.put('meta', { ...DEFAULT_SETTINGS, profile: stored, ...broken }, 'settings');
+    db.close();
+    expect((await repository.load()).settings).toEqual({ ...DEFAULT_SETTINGS, profile });
   });
 
   it('saves nothing when any part of a change fails', async () => {
@@ -123,23 +141,61 @@ describe('IndexedDB repository', () => {
   });
 });
 
-/** Rebuilds the database exactly as v1.0.0 had stored it. */
-async function restoreV1(name: string) {
-  const db = await openDB(name, v1.version, {
+/** Rebuilds the database exactly as an earlier version had stored it. */
+async function restoreDump(name: string, dump: typeof v1 | typeof v3) {
+  const db = await openDB(name, dump.version, {
     upgrade(database) {
-      for (const store of Object.keys(v1.stores)) database.createObjectStore(store);
+      for (const store of Object.keys(dump.stores)) database.createObjectStore(store);
     },
   });
-  for (const [store, records] of Object.entries(v1.stores)) {
+  for (const [store, records] of Object.entries(dump.stores)) {
     for (const [key, value] of records) await db.put(store, value, key as string);
   }
   return db;
 }
 
+/** What v4 adds to every quote of earlier versions. */
+const withoutPackages = (quote: Record<string, unknown>) => ({
+  ...quote,
+  ...{ schemaVersion: 3, packages: null, bank: null, acceptedPackageId: null },
+  sections: (quote.sections as { items: object[] }[]).map((section) => ({
+    ...section,
+    items: section.items.map((item) => ({ ...item, packageIds: null })),
+  })),
+});
+
+it('opens a database of v3.0.1 without loss, and does not rewrite it', async () => {
+  const name = freshName();
+  (await restoreDump(name, v3)).close();
+  const repository = connect(name);
+  const loaded = await repository.load();
+
+  expect(loaded).toMatchObject({ unreadableCount: 0, jobs: [], counters: { 'TKL-2026': 5 } });
+  expect(loaded.settings.profile).toMatchObject({
+    sender: { company: 'Atölye Kuzey' },
+    bankAccounts: {},
+  });
+  expect(loaded.quotes).toEqual(
+    v3.stores.quotes.map(([, value]) => withoutPackages(value as Record<string, unknown>)),
+  );
+  expect([loaded.clients.length, loaded.catalog.length, loaded.templates.length]).toEqual([
+    1, 1, 1,
+  ]);
+
+  const job = buildJob({ id: 'TKL-2026-004' });
+  await repository.commit({ jobs: { put: [job] } });
+  const db = await openDB(name);
+  for (const [store, records] of Object.entries(v3.stores)) {
+    expect(await db.getAll(store)).toEqual(records.map(([, value]) => value));
+  }
+  expect(await db.getAll('jobs')).toEqual([job]);
+  db.close();
+});
+
 describe('a database of v1.0.0', () => {
   it('opens without loss and is not rewritten', async () => {
     const name = freshName();
-    (await restoreV1(name)).close();
+    (await restoreDump(name, v1)).close();
 
     const loaded = await connect(name).load();
 
@@ -152,8 +208,7 @@ describe('a database of v1.0.0', () => {
     for (const [key, value] of v1.stores.quotes) {
       const before = value as Record<string, unknown>;
       expect(loaded.quotes.find((quote) => quote.id === key)).toEqual({
-        ...before,
-        schemaVersion: 2,
+        ...withoutPackages(before),
         brand: { ...(before.brand as object), design: 'classic' },
         sentAt: null,
         decidedAt: null,
@@ -167,7 +222,7 @@ describe('a database of v1.0.0', () => {
 
   it('waits for an old tab that is still open, says so, and then goes on by itself', async () => {
     const name = freshName();
-    const oldTab = await restoreV1(name); // Like v1.0.0, it does not react to the upgrade.
+    const oldTab = await restoreDump(name, v1); // Like v1.0.0, it does not react to the upgrade.
     const onBlocked = vi.fn();
     const loading = connect(name).load(onBlocked);
     await vi.waitFor(() => {

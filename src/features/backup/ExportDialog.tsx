@@ -20,7 +20,7 @@ export function ExportDialog({ family, onClose }: ExportDialogProps) {
     const exportedAt = new Date().toISOString();
     const file = downloadBackup(
       family
-        ? createQuoteBackup(family, exportedAt)
+        ? createQuoteBackup(family, workspace.store.getState().jobs, exportedAt)
         : createWorkspaceBackup(workspace.store.getState(), exportedAt),
     );
     showNotice('success', t('notice.exported', { file }));

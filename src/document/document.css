@@ -176,6 +176,57 @@
 .doc-payment > :nth-child(n + 3) {
   text-align: right;
 }
+.doc-summary {
+  grid-template-columns: minmax(0, 1fr) 56mm 32mm 32mm;
+}
+.doc-summary > :nth-child(n + 3) {
+  text-align: right;
+}
+.doc-packages-2 {
+  grid-template-columns: minmax(0, 1fr) repeat(2, 32mm);
+}
+.doc-packages-3 {
+  grid-template-columns: minmax(0, 1fr) repeat(3, 32mm);
+}
+.doc-packages > :not(:first-child) {
+  text-align: right;
+}
+.doc-package-mark {
+  color: var(--doc-accent);
+  font-weight: 700;
+}
+.doc-package-name {
+  color: var(--doc-ink);
+  font-size: 9.5pt;
+  font-weight: 600;
+  line-height: 13.5pt;
+}
+.doc-packages-payable {
+  border-top: 0.5mm solid var(--doc-accent);
+  color: var(--doc-accent);
+  font-weight: 700;
+}
+.doc-notice {
+  padding-bottom: 6mm;
+}
+.doc-notice > .doc-strong {
+  margin-bottom: 3mm;
+  border: 0.3mm solid var(--doc-muted);
+  padding: 2mm 3mm;
+  font-size: 11pt;
+  line-height: 1.4;
+}
+.doc-bank > div {
+  display: grid;
+  grid-template-columns: 40mm minmax(0, 1fr);
+  column-gap: 4mm;
+}
+.doc-bank dt {
+  color: var(--doc-muted);
+}
+.doc-bank dd {
+  font-weight: 600;
+}
 .doc-section-total,
 .doc-total {
   display: flex;
@@ -352,6 +403,14 @@
   font-weight: 400;
   line-height: 20pt;
 }
+[data-design='minimal'] .doc-package-name,
+[data-design='minimal'] .doc-package-mark {
+  font-weight: 400;
+}
+[data-design='minimal'] .doc-packages-payable {
+  border-top: 0.5pt solid var(--doc-ink);
+  font-weight: 600;
+}
 [data-design='minimal'] .doc-bar {
   border-bottom-width: 1mm;
 }
@@ -426,6 +485,10 @@
 }
 [data-design='corporate'] .doc-payable {
   padding-block: 2mm;
+  border-block: 0.5mm solid var(--doc-ink);
+  color: var(--doc-ink);
+}
+[data-design='corporate'] .doc-packages-payable {
   border-block: 0.5mm solid var(--doc-ink);
   color: var(--doc-ink);
 }

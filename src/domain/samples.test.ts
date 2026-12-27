@@ -1,17 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { createWorkspaceBackup, resolveImport } from './backup';
-import { isExpired } from './lifecycle';
+import { jobSchema } from './job';
+import { groupFamilies, isExpired } from './lifecycle';
 import { librarySchemas } from './library';
 import { dueFollowUps } from './follow-up';
 import { computeMargin } from './margin';
 import { nextQuoteNumber } from './numbering';
+import { computeReceivables } from './payments';
 import { computePricing } from './pricing';
+import { overlapsOf, projectCalendar } from './project-calendar';
 import { quoteSchema, type Quote } from './quote';
 import { addSamples, createSamples, hasNoOwnData, removeSamples, reportSamples } from './samples';
+import { computeCalibration, computeScorecard } from './scorecard';
 import { checkBeforeSending } from './send-check';
 import { computeOverview } from './statistics';
-import { buildCatalogItem, buildQuote } from './testing/builders';
-import { applyChanges, DEFAULT_SETTINGS, EMPTY_WORKSPACE, type Workspace } from './workspace';
+import { buildCatalogItem, buildJob, buildQuote } from './testing/builders';
+import {
+  applyChanges,
+  DEFAULT_SETTINGS,
+  EMPTY_WORKSPACE,
+  withoutOrphans,
+  type Workspace,
+} from './workspace';
 
 const NOW = new Date('2026-12-25T10:00:00.000Z');
 const TODAY = '2026-12-25';
@@ -21,7 +31,7 @@ const NONE = new Set<string>();
 const fill = (workspace: Workspace = EMPTY_WORKSPACE, language: 'tr' | 'en' = 'tr') =>
   applyChanges(workspace, addSamples(workspace, language, NOW));
 const clear = (workspace: Workspace, alsoIds: ReadonlySet<string> = NONE) =>
-  applyChanges(workspace, removeSamples(workspace, alsoIds));
+  applyChanges(workspace, withoutOrphans(workspace, removeSamples(workspace, alsoIds)));
 const change = (workspace: Workspace, id: string, patch: Partial<Quote>): Workspace => ({
   ...workspace,
   quotes: workspace.quotes.map((quote) =>
@@ -36,6 +46,7 @@ describe.each(['tr', 'en'] as const)('samples in %s', (language) => {
     for (const quote of samples.quotes) expect(quoteSchema.parse(quote)).toEqual(quote);
     for (const client of samples.clients) librarySchemas.clients.parse(client);
     for (const item of samples.catalog) librarySchemas.catalog.parse(item);
+    for (const job of samples.jobs) expect(jobSchema.parse(job)).toEqual(job);
     const ids = [...samples.quotes, ...samples.clients, ...samples.catalog].map(({ id }) => id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(samples.quotes.every((quote) => quote.language === language)).toBe(true);
@@ -48,8 +59,35 @@ describe.each(['tr', 'en'] as const)('samples in %s', (language) => {
     const lines = quotes.flatMap(({ sections }) => sections.flatMap(({ items }) => items));
     expect(lines.some(({ inclusion }) => inclusion === 'optional')).toBe(true);
     const overview = computeOverview(quotes, { period: null, today: TODAY });
-    expect(overview.counts).toEqual({ draft: 1, pending: 1, expired: 0, approved: 1, rejected: 1 });
+    expect(overview.counts).toEqual({ draft: 1, pending: 1, expired: 0, approved: 2, rejected: 1 });
     expect(dueFollowUps(quotes, TODAY)).toHaveLength(1);
+    expect(quotes.filter(({ packages }) => packages !== null)).toHaveLength(1);
+    // The pending project shares weeks with an approved one.
+    const { projects } = projectCalendar(quotes, TODAY);
+    const pending = projects.find(({ kind }) => kind === 'pending');
+    expect(pending && overlapsOf(pending, projects, TODAY)).toHaveLength(1);
+  });
+
+  it('show payments and a finished job that took longer than planned', () => {
+    const { quotes, jobs } = samples;
+    const [totals, ...others] = computeReceivables(quotes, jobs, null).currencies;
+    expect(others).toEqual([]);
+    expect(totals).toMatchObject({ count: 2, overpaid: 0 });
+    expect(totals?.received).toBeGreaterThan(0);
+    expect(totals?.remaining).toBeGreaterThan(0);
+
+    const { jobs: counted } = computeCalibration(quotes, jobs, 8_000);
+    expect(counted.map(({ bps }) => bps)).toEqual([1_711]);
+    const family = groupFamilies(quotes).find(({ number }) => number === counted[0]?.number);
+    const job = jobs.find(({ id }) => id === family?.number);
+    const card = family && computeScorecard(family, job, 8_000);
+    expect(card).toMatchObject({
+      basis: 'complete',
+      itemIdsMissingTime: [],
+      hasForeignCosts: false,
+    });
+    expect(card?.actual.profit).toBeGreaterThan(0);
+    expect(card?.actual.profit).toBeLessThan(card?.estimate.profit ?? 0);
   });
 
   it('are priced, profitable and ready to send', () => {
@@ -82,9 +120,30 @@ describe('adding samples', () => {
     const kept = clear(change(fill(), 'sample-quote-4-r1', { title: 'Mine' }));
     expect(kept.quotes.map(({ title }) => title)).toEqual(['Mine']);
     const again = fill(kept, 'en');
-    expect(again.quotes).toHaveLength(5);
+    expect(again.quotes).toHaveLength(6);
     expect(again.quotes.find(({ id }) => id === 'sample-quote-4-r1')?.title).toBe('Mine');
   });
+});
+
+it('never notes a payment for a sample that the author has worked with', () => {
+  // As version 3 added them: without any job.
+  const old = { ...fill(), jobs: [] };
+  expect(fill(old).jobs).toEqual([]);
+  const { jobs } = fill();
+  expect(jobs).toHaveLength(2);
+  expect(fill({ ...EMPTY_WORKSPACE, jobs }).jobs).toEqual(jobs);
+});
+
+it('samples never count among the finished work of the author', () => {
+  const { quotes, jobs } = fill();
+  const own = quotes.map((quote) => ({
+    ...quote,
+    id: `own-${quote.id}`,
+    number: `A-${quote.number}`,
+  }));
+  const ownJobs = jobs.map((job) => ({ ...job, id: `A-${job.id}` }));
+  const both = computeCalibration([...quotes, ...own], [...jobs, ...ownJobs], 8_000);
+  expect(both.jobs.map(({ number }) => number)).toEqual(['A-ORNEK-2026-002']);
 });
 
 describe('clearing samples', () => {
@@ -174,4 +233,26 @@ describe('a backup next to samples', () => {
       expect(settingsAfter(workspace)).toEqual(DEFAULT_SETTINGS);
     }
   });
+});
+
+it('a sample with a payment holds work of the author, and takes it along when it goes', () => {
+  const samples = fill();
+  const approved = samples.quotes.find(({ status }) => status === 'approved');
+  if (!approved) throw new Error('No approved sample');
+  const others = samples.jobs.filter(({ id }) => id !== approved.number);
+  const workspace = { ...samples, jobs: [...others, buildJob({ id: approved.number })] };
+  expect(reportSamples(workspace).changed.map(({ id }) => id)).toEqual([approved.id]);
+  expect(hasNoOwnData(workspace)).toBe(false);
+  expect(clear(workspace).quotes.map(({ number }) => number)).toContain(approved.number);
+  const changes = withoutOrphans(workspace, removeSamples(workspace, new Set([approved.id])));
+  expect(applyChanges(workspace, changes)).toMatchObject({ quotes: [], jobs: [] });
+});
+
+it('a sample job that nobody has changed is cleared like the other samples', () => {
+  const workspace = fill();
+  expect(workspace.jobs).toHaveLength(2);
+  expect(reportSamples(workspace).changed).toEqual([]);
+  expect(hasNoOwnData(workspace)).toBe(true);
+  const changes = withoutOrphans(workspace, removeSamples(workspace, NONE));
+  expect(applyChanges(workspace, changes)).toMatchObject({ quotes: [], jobs: [] });
 });

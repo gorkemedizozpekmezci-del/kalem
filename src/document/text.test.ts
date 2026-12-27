@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildQuote } from '../domain/testing/builders';
+import { buildAccount, buildQuote } from '../domain/testing/builders';
 import { createI18n } from '../i18n';
-import { formatDue, formatPeriod, partyLines } from './text';
+import { bankRows, formatDue, formatPeriod, partyLines, paymentName } from './text';
 
 const i18n = createI18n('en');
 
@@ -41,4 +41,25 @@ describe('the wording of the document', () => {
       'a, b, c, d, e, f, g',
     );
   });
+});
+
+it('names a bank account by what is filled in', () => {
+  expect(bankRows(buildAccount({ swift: ' ' }), i18n)).toEqual([
+    ['Account holder', 'Stüdyo Kalem'],
+    ['Bank', 'Örnek Bank'],
+    ['IBAN', 'TR33 0006 1005 1978 6457 8413 26'],
+  ]);
+  const other = buildAccount({ holder: '', bankName: '', iban: '12345678', swift: '' });
+  expect(bankRows(other, i18n)).toEqual([['Account number', '12345678']]);
+});
+
+it('names a payment by its label, or by its place', () => {
+  const name = (kind: 'stage' | 'whole' | 'other', label = '') =>
+    paymentName({ kind, position: 2, label }, i18n);
+  expect([name('stage', 'Deposit'), name('stage'), name('whole'), name('other')]).toEqual([
+    'Deposit',
+    'Payment 2',
+    'Full amount',
+    'Other payment',
+  ]);
 });

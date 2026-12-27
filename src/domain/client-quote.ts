@@ -4,10 +4,13 @@
  * Every field is copied by name. Never spread a `LineItem` or `Quote` in here: a new internal
  * field would silently become visible to the client.
  */
+import { isUsableAccount } from './bank';
 import { zip } from './money';
+import { activePackageId, activeSections, isInPackage, withPackage } from './packages';
 import { computePaymentPlan } from './payment-plan';
-import { computePricing, isCounted, type PricedLine } from './pricing';
+import { computePricing, isCounted, priceLine, type PricedLine, type Pricing } from './pricing';
 import type {
+  BankAccount,
   Brand,
   Currency,
   Discount,
@@ -39,6 +42,52 @@ export type ClientPaymentDue =
   | { kind: 'milestone'; milestoneTitle: string }
   | { kind: 'date'; date: string };
 
+export interface ClientBankAccount {
+  holder: string;
+  bankName: string;
+  iban: string;
+  swift: string;
+}
+
+export interface ClientTotals {
+  subtotal: number;
+  discountRateBps: number | null;
+  discount: number;
+  netTotal: number;
+  taxes: TaxLine[];
+  grandTotal: number;
+  /** `null` when withholding is off. */
+  withholding: { rateBps: number; amount: number } | null;
+  payable: number;
+}
+
+export interface ClientPackage {
+  id: string;
+  /** 1-based, to name a package without a name. */
+  position: number;
+  name: string;
+  description: string;
+  isRecommended: boolean;
+  totals: ClientTotals;
+}
+
+export type PackageLine = ClientLine & {
+  sectionId: string;
+  sectionTitle: string;
+  inclusion: LineItem['inclusion'];
+  packageIds: string[];
+};
+
+export interface ClientPackages {
+  /** The one that everything else in the quote is about: its lines, totals and payments. */
+  active: ClientPackage;
+  /** Whether the client took it, or the author suggests it. */
+  isAccepted: boolean;
+  tiers: ClientPackage[];
+  /** The lines of all packages in document order. One that is in none is not offered. */
+  lines: PackageLine[];
+}
+
 export interface ClientQuote {
   /** Drafts are marked as such on every page. */
   isDraft: boolean;
@@ -56,17 +105,9 @@ export interface ClientQuote {
   sections: { id: string; title: string; lines: ClientLine[]; net: number }[];
   /** Offered but not selected; not part of `totals`. */
   optionalLines: (ClientLine & { sectionId: string; sectionTitle: string })[];
-  totals: {
-    subtotal: number;
-    discountRateBps: number | null;
-    discount: number;
-    netTotal: number;
-    taxes: TaxLine[];
-    grandTotal: number;
-    /** `null` when withholding is off. */
-    withholding: { rateBps: number; amount: number } | null;
-    payable: number;
-  };
+  totals: ClientTotals;
+  /** `null` in a quote with a single scope. */
+  packages: ClientPackages | null;
   /**
    * What the totals are made of, to work them out again when the client chooses other optional
    * lines. All lines in document order, which decides who gets a rounding difference.
@@ -107,6 +148,8 @@ export interface ClientQuote {
   notes: string;
   terms: string;
   showSignatureBlock: boolean;
+  /** `null` unless the author wants it in the quote. */
+  bank: ClientBankAccount | null;
 }
 
 function toClientLine(item: LineItem, priced: PricedLine): ClientLine {
@@ -144,8 +187,59 @@ function toClientDiscount(discount: Discount | null): Discount | null {
     : { kind: 'amount', amount: discount.amount };
 }
 
+function toClientBank(account: BankAccount | null): ClientBankAccount | null {
+  if (!isUsableAccount(account)) return null;
+  const { holder, bankName, iban, swift } = account;
+  return { holder, bankName, iban, swift };
+}
+
+const toClientTotals = (quote: Quote, pricing: Pricing): ClientTotals => ({
+  subtotal: pricing.subtotal,
+  discountRateBps: quote.discount?.kind === 'percent' ? quote.discount.rateBps : null,
+  discount: pricing.quoteDiscount,
+  netTotal: pricing.netTotal,
+  taxes: pricing.taxes,
+  grandTotal: pricing.grandTotal,
+  withholding: quote.withholding.enabled
+    ? { rateBps: quote.withholding.rateBps, amount: pricing.withholding }
+    : null,
+  payable: pricing.payable,
+});
+
+function toClientPackages(quote: Quote): ClientPackages | null {
+  if (!quote.packages) return null;
+  const { recommendedId } = quote.packages;
+  const tiers = quote.packages.tiers.map(({ id, name, description }, index) => ({
+    id,
+    position: index + 1,
+    name,
+    description,
+    isRecommended: id === recommendedId,
+    totals: toClientTotals(quote, computePricing(withPackage(quote, id))),
+  }));
+  const active = tiers.find(({ id }) => id === activePackageId(quote));
+  if (!active) throw new Error('This package does not exist');
+  return {
+    active,
+    isAccepted: quote.acceptedPackageId !== null,
+    tiers,
+    lines: quote.sections
+      .flatMap((section) =>
+        section.items.map((item) => ({
+          ...toClientLine(item, priceLine(item)),
+          sectionId: section.id,
+          sectionTitle: section.title,
+          inclusion: item.inclusion,
+          packageIds: tiers.map(({ id }) => id).filter((id) => isInPackage(item, id)),
+        })),
+      )
+      .filter(({ packageIds }) => packageIds.length > 0),
+  };
+}
+
 export function toClientQuote(quote: Quote): ClientQuote {
   const pricing = computePricing(quote);
+  const offered = activeSections(quote);
   const plan = computePaymentPlan(quote.paymentStages, pricing.payable);
   const timeline = computeTimeline(quote.schedule);
 
@@ -169,7 +263,7 @@ export function toClientQuote(quote: Quote): ClientQuote {
     sender: quote.sender,
     client: quote.client,
     brand: quote.brand,
-    sections: zip(quote.sections, pricing.sectionTotals)
+    sections: zip(offered, pricing.sectionTotals)
       .map(([section, total]) => ({
         id: section.id,
         title: section.title,
@@ -177,27 +271,17 @@ export function toClientQuote(quote: Quote): ClientQuote {
         net: total.net,
       }))
       .filter((section) => section.lines.length > 0),
-    optionalLines: quote.sections.flatMap((section) =>
+    optionalLines: offered.flatMap((section) =>
       pickLines(section.items, optionalLines).map((line) => ({
         ...line,
         sectionId: section.id,
         sectionTitle: section.title,
       })),
     ),
-    totals: {
-      subtotal: pricing.subtotal,
-      discountRateBps: quote.discount?.kind === 'percent' ? quote.discount.rateBps : null,
-      discount: pricing.quoteDiscount,
-      netTotal: pricing.netTotal,
-      taxes: pricing.taxes,
-      grandTotal: pricing.grandTotal,
-      withholding: quote.withholding.enabled
-        ? { rateBps: quote.withholding.rateBps, amount: pricing.withholding }
-        : null,
-      payable: pricing.payable,
-    },
+    totals: toClientTotals(quote, pricing),
+    packages: toClientPackages(quote),
     basis: {
-      lines: quote.sections
+      lines: offered
         .flatMap((section) => section.items)
         .map((item) => ({
           id: item.id,
@@ -236,5 +320,6 @@ export function toClientQuote(quote: Quote): ClientQuote {
     notes: quote.notes,
     terms: quote.terms,
     showSignatureBlock: quote.showSignatureBlock,
+    bank: toClientBank(quote.bank),
   };
 }

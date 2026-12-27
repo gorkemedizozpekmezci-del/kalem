@@ -3,6 +3,7 @@ import type { Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
 import { Icon } from '../../ui/Icon';
 import { Popover, PopoverChoice } from '../../ui/Popover';
+import { navigate, paymentsHref } from '../../ui/route';
 import { CalendarDialog } from '../follow-up/CalendarDialog';
 import { SaveTemplateDialog } from '../library/TemplateDialogs';
 import { ClientFileDialog } from './ClientFileDialog';
@@ -63,6 +64,16 @@ export function ExportMenu({ quote, onPresent }: { quote: Quote; onPresent: () =
               hint={t('calendar.open.hint')}
               onClick={() => {
                 setDialog('calendar');
+              }}
+            />
+          )}
+          {quote.status === 'approved' && (
+            <PopoverChoice
+              icon="wallet"
+              label={t('payments.summary')}
+              hint={t('payments.summary.hint')}
+              onClick={() => {
+                navigate(paymentsHref(quote.number));
               }}
             />
           )}

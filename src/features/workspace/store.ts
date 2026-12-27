@@ -24,6 +24,15 @@ import {
   type SavedTemplate,
 } from '../../domain/library';
 import { nextQuoteNumber } from '../../domain/numbering';
+import {
+  isJobEmpty,
+  type Actual,
+  type Job,
+  type Payment,
+  type UnplannedWork,
+} from '../../domain/job';
+import { putUnplanned, removeUnplanned, setActual, setCompleted } from '../../domain/actuals';
+import { addPayment, changePaymentDate, markPaid, removePayment } from '../../domain/payments';
 import type { Language, Party, Quote, QuoteStatus } from '../../domain/quote';
 import { applyReply, familyOf, type MatchedReply } from '../../domain/reply';
 import { addSamples, removeSamples } from '../../domain/samples';
@@ -32,6 +41,7 @@ import { applyTemplate, type TemplateId } from '../../domain/templates';
 import {
   applyChanges,
   EMPTY_WORKSPACE,
+  withoutOrphans,
   type Settings,
   type Workspace,
   type WorkspaceChanges,
@@ -77,7 +87,8 @@ export function createWorkspace({ repository, now, newId }: WorkspaceDependencie
     enqueue(async () => {
       const state = store.getState();
       if (state.phase !== 'ready') throw new Error('The workspace is not loaded');
-      const { changes, result } = compute(state);
+      const { changes: wanted, result } = compute(state);
+      const changes = withoutOrphans(state, wanted);
       await repository.commit(changes);
       store.setState((current) => applyChanges(current, changes));
       return result;
@@ -93,6 +104,17 @@ export function createWorkspace({ repository, now, newId }: WorkspaceDependencie
     if (!family) throw new Error(`Quote ${number} does not exist`);
     return family;
   };
+
+  const jobOf = (state: Workspace, number: string) => state.jobs.find(({ id }) => id === number);
+  const requireJob = (state: Workspace, number: string): Job => {
+    const job = jobOf(state, number);
+    if (!job) throw new Error(`Nothing is noted about ${number}`);
+    return job;
+  };
+  /** A job without anything in it is no record worth keeping. */
+  const putJob = (job: Job): WorkspaceChanges => ({
+    jobs: isJobEmpty(job) ? { deleteIds: [job.id] } : { put: [job] },
+  });
 
   const allocateNumber = (state: Workspace) =>
     nextQuoteNumber({
@@ -178,9 +200,14 @@ export function createWorkspace({ repository, now, newId }: WorkspaceDependencie
         return { changes: { put: [quote] }, result: quote };
       }),
 
-    setStatus: (number: string, status: QuoteStatus): Promise<Quote> =>
+    /** `packageId` is the package that was approved, in a quote that has them. */
+    setStatus: (
+      number: string,
+      status: QuoteStatus,
+      packageId: string | null = null,
+    ): Promise<Quote> =>
       mutate((state) => {
-        const quote = changeStatus(requireFamily(state, number), status, createStamp());
+        const quote = changeStatus(requireFamily(state, number), status, createStamp(), packageId);
         return { changes: { put: [quote] }, result: quote };
       }),
 
@@ -217,6 +244,69 @@ export function createWorkspace({ repository, now, newId }: WorkspaceDependencie
           throw new Error('Only a draft revision can be discarded');
         }
         return { changes: { deleteIds: [current.id] }, result: undefined };
+      }),
+
+    /** Notes that a row of the payments was paid today. */
+    markPaid: (number: string, rowKey: string): Promise<void> =>
+      mutate((state) => {
+        const family = requireFamily(state, number);
+        const job = markPaid(family, jobOf(state, number), rowKey, createStamp());
+        return { changes: putJob(job), result: undefined };
+      }),
+
+    changePaymentDate: (number: string, paymentId: string, paidOn: string): Promise<void> =>
+      mutate((state) => {
+        const job = requireJob(state, number);
+        const changed = changePaymentDate(job, paymentId, paidOn, now().toISOString());
+        return { changes: putJob(changed), result: undefined };
+      }),
+
+    removePayment: (number: string, paymentId: string): Promise<void> =>
+      mutate((state) => {
+        const job = removePayment(requireJob(state, number), paymentId, now().toISOString());
+        return { changes: putJob(job), result: undefined };
+      }),
+
+    /** Takes back that a payment was removed. */
+    restorePayment: (number: string, payment: Payment): Promise<void> =>
+      mutate((state) => {
+        requireFamily(state, number);
+        const job = addPayment(number, jobOf(state, number), payment, now().toISOString());
+        return { changes: putJob(job), result: undefined };
+      }),
+
+    /** INTERNAL. What a line of the quote really took. */
+    setActual: (
+      number: string,
+      itemId: string,
+      patch: Partial<Omit<Actual, 'itemId'>>,
+    ): Promise<void> =>
+      mutate((state) => {
+        requireFamily(state, number);
+        const job = setActual(number, jobOf(state, number), itemId, patch, now().toISOString());
+        return { changes: putJob(job), result: undefined };
+      }),
+
+    /** INTERNAL. Adds work that was not planned, or replaces the entry with this id. */
+    putUnplanned: (number: string, entry: UnplannedWork): Promise<void> =>
+      mutate((state) => {
+        requireFamily(state, number);
+        const job = putUnplanned(number, jobOf(state, number), entry, now().toISOString());
+        return { changes: putJob(job), result: undefined };
+      }),
+
+    removeUnplanned: (number: string, id: string): Promise<void> =>
+      mutate((state) => {
+        const job = removeUnplanned(requireJob(state, number), id, now().toISOString());
+        return { changes: putJob(job), result: undefined };
+      }),
+
+    /** `null` when the work goes on after all. */
+    setCompleted: (number: string, completedOn: string | null): Promise<void> =>
+      mutate((state) => {
+        requireFamily(state, number);
+        const job = setCompleted(number, jobOf(state, number), completedOn, now().toISOString());
+        return { changes: putJob(job), result: undefined };
       }),
 
     updateSettings: (patch: Partial<Settings>): Promise<void> =>

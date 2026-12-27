@@ -5,7 +5,7 @@ gerekmez, sunucu yoktur: teklifleriniz kendi tarayıcınızda kalır.
 
 **[Canlı demoyu deneyin](https://gorkemedizozpekmezci-del.github.io/kalem/)** · [English](README.md)
 
-İlk kez mi bakıyorsunuz? **Örnek verilerle keşfet** düğmesi dört uydurma teklif ekler; tek tıkla
+İlk kez mi bakıyorsunuz? **Örnek verilerle keşfet** düğmesi beş uydurma teklif ekler; tek tıkla
 temizlersiniz.
 
 ![Marj gizliyken gönderilmiş bir teklif ve A4 önizlemesi](docs/hidden-margin-tr.png)
@@ -23,6 +23,14 @@ temizlersiniz.
 | Rehber                                                             | Müşteriye giden HTML dosyası                                                                                           |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | ![Birimler, fiyatlar ve iç maliyetlerle katalog](docs/library.png) | <img src="docs/client-file.png" width="300" alt="Telefonda HTML dosyası: bir opsiyonel kalem işaretli, toplam güncel"> |
+
+| Paketler                                                            | Proje karnesi                                                            |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| ![Üç paket ve toplamları, önerilen paket seçili](docs/packages.png) | ![Tahmin edilen ve gerçekleşen süre, maliyet ve kâr](docs/scorecard.png) |
+
+| Saat ücreti                                                           | Teklif koçu                                               |
+| --------------------------------------------------------------------- | --------------------------------------------------------- |
+| ![Taban saat maliyeti ve önerilen satış ücreti](docs/hourly-rate.png) | ![Düzenleyicide teklif koçunun iki ipucu](docs/coach.png) |
 
 _Görüntülerdeki kişi ve firmalar uydurmadır. İngilizce görünen ekranların Türkçesi de vardır._
 
@@ -57,6 +65,16 @@ _Görüntülerdeki kişi ve firmalar uydurmadır. İngilizce görünen ekranlar�
   tonda hazır mesajı kopyalar veya e-posta uygulamanızda açarsınız; Kalem kendisi bir şey göndermez.
 - **Takvim dosyası (.ics):** takip, geçerlilik ve ödeme günlerini takviminize taşır. Tutarlar siz
   istemedikçe yazılmaz, tarihi belli olmayan ödemeler adıyla belirtilir ve eklenmez.
+- **Paketler:** aynı işi tek teklifte iki veya üç kapsamla sunun. Müşteri paketini HTML dosyasında ya da
+  sunumda seçer, yanıt kodu seçimi size taşır.
+- **Tahsilat:** onaylanan teklifte ödenen aşamaları işaretleyin, kalanı görün. Müşteriye banka bilgilerinizi
+  içeren bir ödeme özeti verebilirsiniz; fatura yerine geçmez.
+- **Proje karnesi:** tahmin ettiğiniz süre, maliyet ve kârı gerçekleşenle karşılaştırır. Beş tamamlanmış
+  işten sonra tahminlerinizin genelde ne kadar saptığını söyler. Yalnızca size görünür.
+- **Saat ücreti hesaplayıcı:** hedef gelirinizden taban saat maliyetini ve satış ücretini bulur, tek tıkla
+  kataloğa aktarır.
+- **Teklif koçu:** "ödemenin tamamı iş sonunda" gibi 12 sabit kuralla kısa ipuçları verir. Yapay zekâ
+  değildir, göndermenizi engellemez; tek tek veya tümüyle kapatabilirsiniz.
 - **Revizyon, durum ve yedek:** gönderilen teklif kilitlenir, değişiklik için yeni revizyon açılır.
 
 ## Çalıştırma
@@ -74,8 +92,9 @@ npm run dev
   düzenli olarak yedek alın.
 - **1.x sürümünden geçiş:** eski teklifleriniz ve yedekleriniz değişmeden açılır. Geri dönüş yoktur:
   sürüm 1, sonraki sürümlerin verilerini ve yedeklerini açamaz. Geçmeden önce yedek alın.
-- **2.x sürümünden geçiş:** bir şey yapmanız gerekmez. Veri biçimi aynıdır; 2.1 sürümü de sürüm 3'ün
-  verilerini ve yedeklerini açabilir.
+- **2.x ve 3.x sürümlerinden geçiş:** teklifleriniz, yedekleriniz ve gönderdiğiniz HTML dosyalarının yanıt
+  kodları çalışmaya devam eder. Geri dönüş yoktur: sürüm 3, sürüm 4'ün verilerini ve yedeklerini açamaz.
+  Geçmeden önce yedek alın.
 - Örnek verileri temizlemek kendi kayıtlarınıza dokunmaz. Üzerinde çalıştığınız örnekler de siz
   işaretlemedikçe silinmez.
 - Kalem e-posta göndermez. Teklifi önce "Gönderildi olarak işaretle" ile kilitleyin, böylece
@@ -85,7 +104,8 @@ npm run dev
   Mesajı "Yanıtı işle" ile yapıştırın: teklif gönderdiğiniz hâliyle kabul edildiyse onaylanır, değilse
   seçimlerle yeni bir revizyon taslağı açılır. Kod kimin yanıtladığını kanıtlamaz, imza yerine geçmez.
   Taslakken veya sürüm 3'ten önce indirilen dosyalarda kod yoktur.
-- JSON yedekleri iç maliyetleri içerir, müşteriye göndermeyin.
+- JSON yedekleri iç maliyetleri, ödemeleri ve banka bilgilerinizi içerir, müşteriye göndermeyin.
+- IBAN yalnızca yazım hatasına karşı denetlenir; hesabın var olup olmadığı bilinmez.
 - HTML dosyası bağlayıcı belge değildir, herkes değiştirebilir; yanında PDF'yi de gönderin. Bazı
   e-posta servisleri `.html` eklerini engeller.
 - Kendi sunucunuzda barındırırsanız HTTPS kullanın. Düz HTTP'de tarayıcı, teklif ve HTML dosyası

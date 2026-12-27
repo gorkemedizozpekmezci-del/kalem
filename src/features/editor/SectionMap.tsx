@@ -11,6 +11,7 @@ import {
 import { useI18n } from '../../i18n/useI18n';
 import { Icon } from '../../ui/Icon';
 import { Popover } from '../../ui/Popover';
+import { CoachPopover } from '../coach/CoachPopover';
 import { useIssueText } from '../quotes/useIssueText';
 import { OpenPartsContext, panelId } from './parts';
 
@@ -155,7 +156,12 @@ export function SectionMap({ quote, isDraft }: SectionMapProps) {
           ))}
         </ul>
       </nav>
-      {isDraft && <Readiness blockers={blockers} warnings={warnings} />}
+      {isDraft && (
+        <div className="flex shrink-0 items-center">
+          <CoachPopover quote={quote} today={today} onGoTo={goToPart} />
+          <Readiness blockers={blockers} warnings={warnings} />
+        </div>
+      )}
     </div>
   );
 }

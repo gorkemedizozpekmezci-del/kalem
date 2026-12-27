@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { toLocalIsoDate } from '../../domain/dates';
 import { dueFollowUps } from '../../domain/follow-up';
 import { formatQuoteNumber } from '../../domain/numbering';
+import { computeReceivables } from '../../domain/payments';
 import {
   computeApprovedProfit,
   computeOverview,
@@ -16,12 +17,14 @@ import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { SelectField } from '../../ui/fields';
 import { Icon } from '../../ui/Icon';
-import { LIST_HREF, quoteHref } from '../../ui/route';
+import { jobHref, LIST_HREF, quoteHref } from '../../ui/route';
 import { ShareBar, Swatch } from '../../ui/ShareBar';
 import { usePageTitle } from '../../ui/usePageTitle';
 import { CostBar, CostLabel, ProfitLabel } from '../CostBar';
 import { FollowUpDialog } from '../follow-up/FollowUpDialog';
 import { useFollowUpText } from '../follow-up/useFollowUpText';
+import { BalanceList } from '../payments/BalanceList';
+import { calibrationText, useCalibration } from '../job/CalibrationNote';
 import { usePrivacy } from '../privacy';
 import { useWorkspace } from '../workspace';
 import { Card } from './Card';
@@ -95,7 +98,9 @@ export function OverviewPage() {
         />
         <Counts overview={overview} />
         <Amounts overview={overview} />
+        <Payments quotes={quotes} period={period} />
         {!isMarginHidden && <ApprovedProfit quotes={quotes} period={period} />}
+        {!isMarginHidden && <EstimateQuality />}
       </div>
     </>
   );
@@ -185,6 +190,35 @@ function Amounts({ overview }: { overview: Overview }) {
             ))}
           </tbody>
         </table>
+      )}
+    </Card>
+  );
+}
+
+/** Shared knowledge with the client, so it stays when costs are hidden. */
+function Payments({ quotes, period }: { quotes: Quote[]; period: Period }) {
+  const { t } = useI18n();
+  const jobs = useWorkspace((state) => state.jobs);
+  const { currencies, foreignCount } = useMemo(
+    () => computeReceivables(quotes, jobs, period),
+    [quotes, jobs, period],
+  );
+  return (
+    <Card title={t('overview.payments')} note={t('overview.payments.note')}>
+      {currencies.length === 0 ? (
+        <p className="text-sm text-stone-700">{t('overview.payments.empty')}</p>
+      ) : (
+        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+          {currencies.map((entry) => (
+            <div key={entry.currency}>
+              <h3 className="mb-1 text-sm font-semibold">{entry.currency}</h3>
+              <BalanceList balance={entry} />
+            </div>
+          ))}
+        </div>
+      )}
+      {foreignCount > 0 && (
+        <p className="mt-3 text-sm text-stone-700">{t('doc.summary.foreign')}</p>
       )}
     </Card>
   );
@@ -288,6 +322,42 @@ function ApprovedProfit({ quotes, period }: { quotes: Quote[]; period: Period })
           })}
         </p>
       )}
+    </section>
+  );
+}
+
+/** INTERNAL. Of all years: how well the author estimates does not start over in January. */
+function EstimateQuality() {
+  const i18n = useI18n();
+  const { t, formatDate, formatRate } = i18n;
+  const calibration = useCalibration();
+  const text = calibrationText(calibration, i18n);
+  if (text === null) return null;
+  return (
+    <section className="rounded-lg border-2 border-dashed border-amber-500 bg-amber-50 p-4 text-sm text-amber-950 sm:p-5">
+      <h2 className="flex items-center gap-2 text-base font-semibold">
+        <Icon name="lock" />
+        {t('calibration.title')}
+      </h2>
+      <p className="mt-0.5 font-medium">{text}</p>
+      <ul className="mt-3 max-w-2xl divide-y divide-amber-200">
+        {calibration.jobs.map(({ number, title, completedOn, bps }) => (
+          <li key={number} className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 py-2">
+            <a
+              href={jobHref(number)}
+              className="min-w-0 flex-1 basis-48 font-medium wrap-anywhere underline underline-offset-2"
+            >
+              {title || t('quotes.untitled')}
+            </a>
+            <span>{formatDate(completedOn)}</span>
+            <span className="min-w-16 text-right tabular-nums">
+              {bps > 0 && '+'}
+              {formatRate(bps)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs">{t('calibration.note')}</p>
     </section>
   );
 }

@@ -4,5 +4,6 @@ package-lock.json
 test-results
 playwright-report
 
-# Captured from v1.0.0; kept byte for byte.
+# Captured from v1.0.0 and v3.0.1; kept byte for byte.
 src/domain/testing/v1
+src/domain/testing/v3

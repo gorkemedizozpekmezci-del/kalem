@@ -9,7 +9,7 @@ const row = (page: Page, name: string) => page.getByRole('row', { name: new RegE
 async function explore(page: Page) {
   await page.goto('/');
   await button(page, 'Explore with sample data').click();
-  await expect(page.getByRole('row')).toHaveCount(5);
+  await expect(page.getByRole('row')).toHaveCount(6);
 }
 
 async function openDraft(page: Page) {
@@ -51,7 +51,7 @@ test('clearing samples keeps own quotes, and edited samples unless they are tick
 
   await button(page, 'Clear sample data').click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('3 quotes');
+  await expect(dialog).toContainText('4 quotes');
   await expect(dialog.getByRole('checkbox', { name: /My own work/ })).not.toBeChecked();
   await button(page, 'Delete samples').click();
   await expect(page.getByRole('row')).toHaveCount(3);
@@ -63,6 +63,12 @@ test('an edited sample can be cleared as well', async ({ page }) => {
   await explore(page);
   await button(page, 'Mobile ordering app design').click();
   await button(page, 'Mark as approved').click();
+  // This one has packages, so it asks which of them was accepted.
+  await page
+    .getByRole('dialog')
+    .getByRole('radio', { name: /Complete/ })
+    .check();
+  await page.getByRole('dialog').getByRole('button', { name: 'Mark as approved' }).click();
   await expect(row(page, 'Mobile ordering app design')).toContainText('Approved');
   await button(page, 'Clear sample data').click();
   await page.getByRole('checkbox', { name: /Mobile ordering/ }).check();

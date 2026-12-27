@@ -1,0 +1,1167 @@
+{
+ "quotes": [
+  {
+   "schemaVersion": 2,
+   "id": "sample-quote-4-r1",
+   "number": "ORNEK-2026-004",
+   "revision": 1,
+   "status": "draft",
+   "title": "Kitabevi için internet mağazası",
+   "language": "tr",
+   "currency": "TRY",
+   "issueDate": "2026-12-20",
+   "validUntil": "2027-01-19",
+   "sender": {
+    "name": "Elif Aydın",
+    "company": "Örnek Atölye",
+    "email": "merhaba@ornekatolye.example",
+    "phone": "",
+    "website": "",
+    "address": "Moda Caddesi 18\nKadıköy, İstanbul",
+    "taxOffice": "",
+    "taxNumber": ""
+   },
+   "client": {
+    "name": "Deniz Koç",
+    "company": "Mavi Liman Kitabevi",
+    "email": "deniz@liman.example",
+    "phone": "",
+    "website": "",
+    "address": "",
+    "taxOffice": "",
+    "taxNumber": ""
+   },
+   "brand": {
+    "accentColor": "#0f766e",
+    "logoDataUrl": null,
+    "design": "classic"
+   },
+   "sections": [
+    {
+     "id": "section-1",
+     "title": "Keşif ve tasarım",
+     "items": [
+      {
+       "id": "item-1-1",
+       "title": "Keşif çalıştayı",
+       "description": "Hedefler, hedef kitle, sayfa listesi ve teknik gereksinimler birlikte netleştirilir.",
+       "unit": "day",
+       "quantityMilli": 1000,
+       "unitPrice": 1120000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 680000
+      },
+      {
+       "id": "item-1-2",
+       "title": "Arayüz tasarımı",
+       "description": "",
+       "unit": "hour",
+       "quantityMilli": 40000,
+       "unitPrice": 140000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 85000
+      }
+     ]
+    },
+    {
+     "id": "section-2",
+     "title": "Geliştirme",
+     "items": [
+      {
+       "id": "item-2-1",
+       "title": "Ön yüz geliştirme",
+       "description": "",
+       "unit": "hour",
+       "quantityMilli": 60000,
+       "unitPrice": 140000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 85000
+      },
+      {
+       "id": "item-2-2",
+       "title": "İçerik yönetim sistemi",
+       "description": "Metin ve görselleri kendiniz güncelleyebileceğiniz yönetim ekranı.",
+       "unit": "hour",
+       "quantityMilli": 30000,
+       "unitPrice": 140000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 85000
+      },
+      {
+       "id": "item-2-3",
+       "title": "Test ve düzeltmeler",
+       "description": "",
+       "unit": "hour",
+       "quantityMilli": 16000,
+       "unitPrice": 140000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 85000
+      }
+     ]
+    },
+    {
+     "id": "section-3",
+     "title": "Yayın",
+     "items": [
+      {
+       "id": "item-3-1",
+       "title": "Yayına alma ve kullanım eğitimi",
+       "description": "",
+       "unit": "fixed",
+       "quantityMilli": 1000,
+       "unitPrice": 840000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 510000
+      },
+      {
+       "id": "item-3-2",
+       "title": "Temel SEO kurulumu",
+       "description": "",
+       "unit": "fixed",
+       "quantityMilli": 1000,
+       "unitPrice": 840000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "optional",
+       "unitCost": 510000
+      },
+      {
+       "id": "item-3-3",
+       "title": "Bakım ve destek (aylık)",
+       "description": "",
+       "unit": "fixed",
+       "quantityMilli": 3000,
+       "unitPrice": 840000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "optional",
+       "unitCost": 510000
+      }
+     ]
+    }
+   ],
+   "discount": {
+    "kind": "percent",
+    "rateBps": 500
+   },
+   "withholding": {
+    "enabled": false,
+    "rateBps": 2000
+   },
+   "paymentStages": [
+    {
+     "id": "stage-1",
+     "label": "Peşinat",
+     "shareBps": 4000,
+     "due": {
+      "kind": "acceptance"
+     }
+    },
+    {
+     "id": "stage-2",
+     "label": "Tasarım onayı",
+     "shareBps": 3000,
+     "due": {
+      "kind": "milestone",
+      "milestoneId": "milestone-1"
+     }
+    },
+    {
+     "id": "stage-3",
+     "label": "Yayın",
+     "shareBps": 3000,
+     "due": {
+      "kind": "milestone",
+      "milestoneId": "milestone-3"
+     }
+    }
+   ],
+   "schedule": {
+    "startDate": "2027-01-26",
+    "skipWeekends": true,
+    "milestones": [
+     {
+      "id": "milestone-1",
+      "title": "Tasarım onayı",
+      "description": "",
+      "startOffsetDays": 0,
+      "durationDays": 10,
+      "deliverables": [
+       "Sayfa listesi",
+       "Masaüstü ve mobil tasarımlar"
+      ]
+     },
+     {
+      "id": "milestone-2",
+      "title": "Test sürümü",
+      "description": "",
+      "startOffsetDays": 10,
+      "durationDays": 20,
+      "deliverables": [
+       "İncelemeye açık çalışan site"
+      ]
+     },
+     {
+      "id": "milestone-3",
+      "title": "Yayın",
+      "description": "",
+      "startOffsetDays": 30,
+      "durationDays": 5,
+      "deliverables": [
+       "Yayındaki site",
+       "Kullanım kılavuzu"
+      ]
+     }
+    ]
+   },
+   "notes": "",
+   "terms": "Kalem fiyatlarına KDV dahil değildir; KDV toplamda ayrıca gösterilir.\nTasarım aşamasına iki revizyon turu dahildir.\nAlan adı, barındırma ve üçüncü taraf lisans ücretleri dahil değildir.\nBu teklifte yer almayan işler ayrıca fiyatlandırılır ve onayınızla başlar.",
+   "showSignatureBlock": true,
+   "sentAt": null,
+   "decidedAt": null,
+   "createdAt": "2026-12-20T10:00:00.000Z",
+   "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  {
+   "schemaVersion": 2,
+   "id": "sample-quote-3-r1",
+   "number": "ORNEK-2026-003",
+   "revision": 1,
+   "status": "sent",
+   "title": "Mobil sipariş uygulaması tasarımı",
+   "language": "tr",
+   "currency": "TRY",
+   "issueDate": "2026-12-11",
+   "validUntil": "2026-12-25",
+   "sender": {
+    "name": "Elif Aydın",
+    "company": "Örnek Atölye",
+    "email": "merhaba@ornekatolye.example",
+    "phone": "",
+    "website": "",
+    "address": "Moda Caddesi 18\nKadıköy, İstanbul",
+    "taxOffice": "",
+    "taxNumber": ""
+   },
+   "client": {
+    "name": "Mert Doğan",
+    "company": "Çınar Kahve A.Ş.",
+    "email": "mert@cinar.example",
+    "phone": "",
+    "website": "",
+    "address": "",
+    "taxOffice": "",
+    "taxNumber": ""
+   },
+   "brand": {
+    "accentColor": "#0f766e",
+    "logoDataUrl": null,
+    "design": "minimal"
+   },
+   "sections": [
+    {
+     "id": "section-1",
+     "title": "Araştırma",
+     "items": [
+      {
+       "id": "item-1-1",
+       "title": "Kullanıcı görüşmesi",
+       "description": "",
+       "unit": "fixed",
+       "quantityMilli": 5000,
+       "unitPrice": 900000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 480000
+      },
+      {
+       "id": "item-1-2",
+       "title": "Bulgu raporu",
+       "description": "",
+       "unit": "day",
+       "quantityMilli": 2000,
+       "unitPrice": 1200000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 640000
+      }
+     ]
+    },
+    {
+     "id": "section-2",
+     "title": "Tasarım",
+     "items": [
+      {
+       "id": "item-2-1",
+       "title": "Bilgi mimarisi ve kullanıcı akışları",
+       "description": "",
+       "unit": "day",
+       "quantityMilli": 3000,
+       "unitPrice": 1200000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 640000
+      },
+      {
+       "id": "item-2-2",
+       "title": "Tel kafesler",
+       "description": "",
+       "unit": "day",
+       "quantityMilli": 4000,
+       "unitPrice": 1200000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 640000
+      },
+      {
+       "id": "item-2-3",
+       "title": "Arayüz tasarımı",
+       "description": "",
+       "unit": "day",
+       "quantityMilli": 8000,
+       "unitPrice": 1200000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 640000
+      },
+      {
+       "id": "item-2-4",
+       "title": "Tıklanabilir prototip",
+       "description": "",
+       "unit": "day",
+       "quantityMilli": 2000,
+       "unitPrice": 1200000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 640000
+      },
+      {
+       "id": "item-2-5",
+       "title": "Kullanılabilirlik testi",
+       "description": "Beş katılımcıyla test, bulgular ve önerilen düzeltmeler.",
+       "unit": "fixed",
+       "quantityMilli": 1000,
+       "unitPrice": 900000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "optional",
+       "unitCost": 480000
+      },
+      {
+       "id": "item-2-6",
+       "title": "Tasarım sistemi dokümantasyonu",
+       "description": "",
+       "unit": "day",
+       "quantityMilli": 3000,
+       "unitPrice": 1200000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "optional",
+       "unitCost": 640000
+      }
+     ]
+    }
+   ],
+   "discount": null,
+   "withholding": {
+    "enabled": false,
+    "rateBps": 2000
+   },
+   "paymentStages": [
+    {
+     "id": "stage-1",
+     "label": "Peşinat",
+     "shareBps": 4000,
+     "due": {
+      "kind": "acceptance"
+     }
+    },
+    {
+     "id": "stage-2",
+     "label": "Tel kafesler",
+     "shareBps": 3000,
+     "due": {
+      "kind": "milestone",
+      "milestoneId": "milestone-2"
+     }
+    },
+    {
+     "id": "stage-3",
+     "label": "Son teslim",
+     "shareBps": 3000,
+     "due": {
+      "kind": "milestone",
+      "milestoneId": "milestone-3"
+     }
+    }
+   ],
+   "schedule": {
+    "startDate": "2027-01-01",
+    "skipWeekends": true,
+    "milestones": [
+     {
+      "id": "milestone-1",
+      "title": "Araştırma sonuçları",
+      "description": "",
+      "startOffsetDays": 0,
+      "durationDays": 8,
+      "deliverables": [
+       "Bulgu raporu"
+      ]
+     },
+     {
+      "id": "milestone-2",
+      "title": "Tel kafesler",
+      "description": "",
+      "startOffsetDays": 8,
+      "durationDays": 8,
+      "deliverables": [
+       "Kullanıcı akışları",
+       "Ana ekranların tel kafesleri"
+      ]
+     },
+     {
+      "id": "milestone-3",
+      "title": "Son tasarım teslimi",
+      "description": "",
+      "startOffsetDays": 16,
+      "durationDays": 10,
+      "deliverables": [
+       "Düzenlenebilir tasarım dosyaları",
+       "Tıklanabilir prototip"
+      ]
+     }
+    ]
+   },
+   "notes": "",
+   "terms": "Kalem fiyatlarına KDV dahil değildir; KDV toplamda ayrıca gösterilir.\nHer tasarım aşamasına iki revizyon turu dahildir.\nYazılım geliştirme bu teklifin kapsamında değildir.\nBu teklifte yer almayan işler ayrıca fiyatlandırılır ve onayınızla başlar.",
+   "showSignatureBlock": true,
+   "sentAt": "2026-12-11T10:00:00.000Z",
+   "decidedAt": null,
+   "createdAt": "2026-12-11T10:00:00.000Z",
+   "updatedAt": "2026-12-11T10:00:00.000Z"
+  },
+  {
+   "schemaVersion": 2,
+   "id": "sample-quote-2-r2",
+   "number": "ORNEK-2026-002",
+   "revision": 2,
+   "status": "approved",
+   "title": "Hasta portalı yol haritası",
+   "language": "tr",
+   "currency": "TRY",
+   "issueDate": "2026-12-04",
+   "validUntil": "2027-01-03",
+   "sender": {
+    "name": "Elif Aydın",
+    "company": "Örnek Atölye",
+    "email": "merhaba@ornekatolye.example",
+    "phone": "",
+    "website": "",
+    "address": "Moda Caddesi 18\nKadıköy, İstanbul",
+    "taxOffice": "",
+    "taxNumber": ""
+   },
+   "client": {
+    "name": "Selin Ak",
+    "company": "Yeşilova Klinik",
+    "email": "selin@yesilova.example",
+    "phone": "",
+    "website": "",
+    "address": "",
+    "taxOffice": "",
+    "taxNumber": ""
+   },
+   "brand": {
+    "accentColor": "#0f766e",
+    "logoDataUrl": null,
+    "design": "corporate"
+   },
+   "sections": [
+    {
+     "id": "section-1",
+     "title": "Başlangıç analizi",
+     "items": [
+      {
+       "id": "item-1-1",
+       "title": "Mevcut durum analizi",
+       "description": "",
+       "unit": "day",
+       "quantityMilli": 3000,
+       "unitPrice": 1600000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 720000
+      },
+      {
+       "id": "item-1-2",
+       "title": "Paydaş görüşmeleri",
+       "description": "",
+       "unit": "hour",
+       "quantityMilli": 8000,
+       "unitPrice": 200000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 90000
+      }
+     ]
+    },
+    {
+     "id": "section-2",
+     "title": "Danışmanlık",
+     "items": [
+      {
+       "id": "item-2-1",
+       "title": "Yol haritası ve öneri raporu",
+       "description": "",
+       "unit": "day",
+       "quantityMilli": 4000,
+       "unitPrice": 1600000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 720000
+      },
+      {
+       "id": "item-2-2",
+       "title": "Danışmanlık görüşmeleri",
+       "description": "Haftalık çevrimiçi görüşmeler ve kısa görüşme özetleri.",
+       "unit": "hour",
+       "quantityMilli": 12000,
+       "unitPrice": 200000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 90000
+      },
+      {
+       "id": "item-2-3",
+       "title": "Ekip eğitimi",
+       "description": "",
+       "unit": "day",
+       "quantityMilli": 1000,
+       "unitPrice": 1600000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "optional",
+       "unitCost": 720000
+      }
+     ]
+    }
+   ],
+   "discount": {
+    "kind": "percent",
+    "rateBps": 500
+   },
+   "withholding": {
+    "enabled": false,
+    "rateBps": 2000
+   },
+   "paymentStages": [
+    {
+     "id": "stage-1",
+     "label": "Başlangıç",
+     "shareBps": 5000,
+     "due": {
+      "kind": "acceptance"
+     }
+    },
+    {
+     "id": "stage-2",
+     "label": "Yol haritası",
+     "shareBps": 5000,
+     "due": {
+      "kind": "milestone",
+      "milestoneId": "milestone-2"
+     }
+    }
+   ],
+   "schedule": {
+    "startDate": "2027-01-10",
+    "skipWeekends": true,
+    "milestones": [
+     {
+      "id": "milestone-1",
+      "title": "Analiz raporu",
+      "description": "",
+      "startOffsetDays": 0,
+      "durationDays": 10,
+      "deliverables": [
+       "Mevcut durum ve öncelikler"
+      ]
+     },
+     {
+      "id": "milestone-2",
+      "title": "Yol haritası",
+      "description": "",
+      "startOffsetDays": 10,
+      "durationDays": 15,
+      "deliverables": [
+       "Öneri raporu",
+       "Sunum toplantısı"
+      ]
+     }
+    ]
+   },
+   "notes": "",
+   "terms": "Kalem fiyatlarına KDV dahil değildir; KDV toplamda ayrıca gösterilir.\nSeyahat ve konaklama giderleri dahil değildir.\nPaylaşılan bilgiler gizli tutulur.\nBu teklifte yer almayan işler ayrıca fiyatlandırılır ve onayınızla başlar.",
+   "showSignatureBlock": true,
+   "sentAt": "2026-12-04T10:00:00.000Z",
+   "decidedAt": "2026-12-04T10:00:00.000Z",
+   "createdAt": "2026-12-04T10:00:00.000Z",
+   "updatedAt": "2026-12-04T10:00:00.000Z"
+  },
+  {
+   "schemaVersion": 2,
+   "id": "sample-quote-2-r1",
+   "number": "ORNEK-2026-002",
+   "revision": 1,
+   "status": "rejected",
+   "title": "Hasta portalı yol haritası",
+   "language": "tr",
+   "currency": "TRY",
+   "issueDate": "2026-11-25",
+   "validUntil": "2026-12-25",
+   "sender": {
+    "name": "Elif Aydın",
+    "company": "Örnek Atölye",
+    "email": "merhaba@ornekatolye.example",
+    "phone": "",
+    "website": "",
+    "address": "Moda Caddesi 18\nKadıköy, İstanbul",
+    "taxOffice": "",
+    "taxNumber": ""
+   },
+   "client": {
+    "name": "Selin Ak",
+    "company": "Yeşilova Klinik",
+    "email": "selin@yesilova.example",
+    "phone": "",
+    "website": "",
+    "address": "",
+    "taxOffice": "",
+    "taxNumber": ""
+   },
+   "brand": {
+    "accentColor": "#0f766e",
+    "logoDataUrl": null,
+    "design": "corporate"
+   },
+   "sections": [
+    {
+     "id": "section-1",
+     "title": "Başlangıç analizi",
+     "items": [
+      {
+       "id": "item-1-1",
+       "title": "Mevcut durum analizi",
+       "description": "",
+       "unit": "day",
+       "quantityMilli": 6000,
+       "unitPrice": 1600000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 720000
+      },
+      {
+       "id": "item-1-2",
+       "title": "Paydaş görüşmeleri",
+       "description": "",
+       "unit": "hour",
+       "quantityMilli": 8000,
+       "unitPrice": 200000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 90000
+      }
+     ]
+    },
+    {
+     "id": "section-2",
+     "title": "Danışmanlık",
+     "items": [
+      {
+       "id": "item-2-1",
+       "title": "Yol haritası ve öneri raporu",
+       "description": "",
+       "unit": "day",
+       "quantityMilli": 4000,
+       "unitPrice": 1600000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 720000
+      },
+      {
+       "id": "item-2-2",
+       "title": "Danışmanlık görüşmeleri",
+       "description": "Haftalık çevrimiçi görüşmeler ve kısa görüşme özetleri.",
+       "unit": "hour",
+       "quantityMilli": 12000,
+       "unitPrice": 200000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 90000
+      },
+      {
+       "id": "item-2-3",
+       "title": "Ekip eğitimi",
+       "description": "",
+       "unit": "day",
+       "quantityMilli": 1000,
+       "unitPrice": 1600000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "optional",
+       "unitCost": 720000
+      }
+     ]
+    }
+   ],
+   "discount": null,
+   "withholding": {
+    "enabled": false,
+    "rateBps": 2000
+   },
+   "paymentStages": [
+    {
+     "id": "stage-1",
+     "label": "Başlangıç",
+     "shareBps": 5000,
+     "due": {
+      "kind": "acceptance"
+     }
+    },
+    {
+     "id": "stage-2",
+     "label": "Yol haritası",
+     "shareBps": 5000,
+     "due": {
+      "kind": "milestone",
+      "milestoneId": "milestone-2"
+     }
+    }
+   ],
+   "schedule": {
+    "startDate": "2027-01-10",
+    "skipWeekends": true,
+    "milestones": [
+     {
+      "id": "milestone-1",
+      "title": "Analiz raporu",
+      "description": "",
+      "startOffsetDays": 0,
+      "durationDays": 10,
+      "deliverables": [
+       "Mevcut durum ve öncelikler"
+      ]
+     },
+     {
+      "id": "milestone-2",
+      "title": "Yol haritası",
+      "description": "",
+      "startOffsetDays": 10,
+      "durationDays": 15,
+      "deliverables": [
+       "Öneri raporu",
+       "Sunum toplantısı"
+      ]
+     }
+    ]
+   },
+   "notes": "",
+   "terms": "Kalem fiyatlarına KDV dahil değildir; KDV toplamda ayrıca gösterilir.\nSeyahat ve konaklama giderleri dahil değildir.\nPaylaşılan bilgiler gizli tutulur.\nBu teklifte yer almayan işler ayrıca fiyatlandırılır ve onayınızla başlar.",
+   "showSignatureBlock": true,
+   "sentAt": "2026-11-25T10:00:00.000Z",
+   "decidedAt": "2026-11-25T10:00:00.000Z",
+   "createdAt": "2026-11-25T10:00:00.000Z",
+   "updatedAt": "2026-11-25T10:00:00.000Z"
+  },
+  {
+   "schemaVersion": 2,
+   "id": "sample-quote-1-r1",
+   "number": "ORNEK-2026-001",
+   "revision": 1,
+   "status": "rejected",
+   "title": "Üyelik sitesi yenileme",
+   "language": "tr",
+   "currency": "EUR",
+   "issueDate": "2026-11-10",
+   "validUntil": "2026-12-10",
+   "sender": {
+    "name": "Elif Aydın",
+    "company": "Örnek Atölye",
+    "email": "merhaba@ornekatolye.example",
+    "phone": "",
+    "website": "",
+    "address": "Moda Caddesi 18\nKadıköy, İstanbul",
+    "taxOffice": "",
+    "taxNumber": ""
+   },
+   "client": {
+    "name": "Can Er",
+    "company": "Orion Spor",
+    "email": "can@orion.example",
+    "phone": "",
+    "website": "",
+    "address": "",
+    "taxOffice": "",
+    "taxNumber": ""
+   },
+   "brand": {
+    "accentColor": "#0f766e",
+    "logoDataUrl": null,
+    "design": "classic"
+   },
+   "sections": [
+    {
+     "id": "section-1",
+     "title": "Keşif ve tasarım",
+     "items": [
+      {
+       "id": "item-1-1",
+       "title": "Keşif çalıştayı",
+       "description": "Hedefler, hedef kitle, sayfa listesi ve teknik gereksinimler birlikte netleştirilir.",
+       "unit": "day",
+       "quantityMilli": 1000,
+       "unitPrice": 44000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 25600
+      },
+      {
+       "id": "item-1-2",
+       "title": "Arayüz tasarımı",
+       "description": "",
+       "unit": "hour",
+       "quantityMilli": 40000,
+       "unitPrice": 5500,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 3200
+      }
+     ]
+    },
+    {
+     "id": "section-2",
+     "title": "Geliştirme",
+     "items": [
+      {
+       "id": "item-2-1",
+       "title": "Ön yüz geliştirme",
+       "description": "",
+       "unit": "hour",
+       "quantityMilli": 60000,
+       "unitPrice": 5500,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 3200
+      },
+      {
+       "id": "item-2-2",
+       "title": "İçerik yönetim sistemi",
+       "description": "Metin ve görselleri kendiniz güncelleyebileceğiniz yönetim ekranı.",
+       "unit": "hour",
+       "quantityMilli": 30000,
+       "unitPrice": 5500,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 3200
+      },
+      {
+       "id": "item-2-3",
+       "title": "Test ve düzeltmeler",
+       "description": "",
+       "unit": "hour",
+       "quantityMilli": 16000,
+       "unitPrice": 5500,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 3200
+      }
+     ]
+    },
+    {
+     "id": "section-3",
+     "title": "Yayın",
+     "items": [
+      {
+       "id": "item-3-1",
+       "title": "Yayına alma ve kullanım eğitimi",
+       "description": "",
+       "unit": "fixed",
+       "quantityMilli": 1000,
+       "unitPrice": 33000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "included",
+       "unitCost": 19200
+      },
+      {
+       "id": "item-3-2",
+       "title": "Temel SEO kurulumu",
+       "description": "",
+       "unit": "fixed",
+       "quantityMilli": 1000,
+       "unitPrice": 33000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "optional",
+       "unitCost": 19200
+      },
+      {
+       "id": "item-3-3",
+       "title": "Bakım ve destek (aylık)",
+       "description": "",
+       "unit": "fixed",
+       "quantityMilli": 3000,
+       "unitPrice": 33000,
+       "taxRateBps": 2000,
+       "discount": null,
+       "inclusion": "optional",
+       "unitCost": 19200
+      }
+     ]
+    }
+   ],
+   "discount": null,
+   "withholding": {
+    "enabled": false,
+    "rateBps": 2000
+   },
+   "paymentStages": [
+    {
+     "id": "stage-1",
+     "label": "Peşinat",
+     "shareBps": 4000,
+     "due": {
+      "kind": "acceptance"
+     }
+    },
+    {
+     "id": "stage-2",
+     "label": "Tasarım onayı",
+     "shareBps": 3000,
+     "due": {
+      "kind": "milestone",
+      "milestoneId": "milestone-1"
+     }
+    },
+    {
+     "id": "stage-3",
+     "label": "Yayın",
+     "shareBps": 3000,
+     "due": {
+      "kind": "milestone",
+      "milestoneId": "milestone-3"
+     }
+    }
+   ],
+   "schedule": {
+    "startDate": "2026-12-17",
+    "skipWeekends": true,
+    "milestones": [
+     {
+      "id": "milestone-1",
+      "title": "Tasarım onayı",
+      "description": "",
+      "startOffsetDays": 0,
+      "durationDays": 10,
+      "deliverables": [
+       "Sayfa listesi",
+       "Masaüstü ve mobil tasarımlar"
+      ]
+     },
+     {
+      "id": "milestone-2",
+      "title": "Test sürümü",
+      "description": "",
+      "startOffsetDays": 10,
+      "durationDays": 20,
+      "deliverables": [
+       "İncelemeye açık çalışan site"
+      ]
+     },
+     {
+      "id": "milestone-3",
+      "title": "Yayın",
+      "description": "",
+      "startOffsetDays": 30,
+      "durationDays": 5,
+      "deliverables": [
+       "Yayındaki site",
+       "Kullanım kılavuzu"
+      ]
+     }
+    ]
+   },
+   "notes": "",
+   "terms": "Kalem fiyatlarına KDV dahil değildir; KDV toplamda ayrıca gösterilir.\nTasarım aşamasına iki revizyon turu dahildir.\nAlan adı, barındırma ve üçüncü taraf lisans ücretleri dahil değildir.\nBu teklifte yer almayan işler ayrıca fiyatlandırılır ve onayınızla başlar.",
+   "showSignatureBlock": true,
+   "sentAt": "2026-11-10T10:00:00.000Z",
+   "decidedAt": "2026-11-10T10:00:00.000Z",
+   "createdAt": "2026-11-10T10:00:00.000Z",
+   "updatedAt": "2026-11-10T10:00:00.000Z"
+  }
+ ],
+ "clients": [
+  {
+   "id": "sample-client-4",
+   "party": {
+    "name": "Deniz Koç",
+    "company": "Mavi Liman Kitabevi",
+    "email": "deniz@liman.example",
+    "phone": "",
+    "website": "",
+    "address": "",
+    "taxOffice": "",
+    "taxNumber": ""
+   },
+   "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  {
+   "id": "sample-client-3",
+   "party": {
+    "name": "Mert Doğan",
+    "company": "Çınar Kahve A.Ş.",
+    "email": "mert@cinar.example",
+    "phone": "",
+    "website": "",
+    "address": "",
+    "taxOffice": "",
+    "taxNumber": ""
+   },
+   "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  {
+   "id": "sample-client-2",
+   "party": {
+    "name": "Selin Ak",
+    "company": "Yeşilova Klinik",
+    "email": "selin@yesilova.example",
+    "phone": "",
+    "website": "",
+    "address": "",
+    "taxOffice": "",
+    "taxNumber": ""
+   },
+   "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  {
+   "id": "sample-client-1",
+   "party": {
+    "name": "Can Er",
+    "company": "Orion Spor",
+    "email": "can@orion.example",
+    "phone": "",
+    "website": "",
+    "address": "",
+    "taxOffice": "",
+    "taxNumber": ""
+   },
+   "updatedAt": "2026-12-20T10:00:00.000Z"
+  }
+ ],
+ "catalog": [
+  {
+   "id": "sample-item-1-1",
+   "title": "Keşif çalıştayı",
+   "description": "Hedefler, hedef kitle, sayfa listesi ve teknik gereksinimler birlikte netleştirilir.",
+   "unit": "day",
+   "quantityMilli": 1000,
+   "currency": "TRY",
+   "unitPrice": 1120000,
+   "taxRateBps": 2000,
+   "unitCost": 680000,
+   "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  {
+   "id": "sample-item-1-2",
+   "title": "Arayüz tasarımı",
+   "description": "",
+   "unit": "hour",
+   "quantityMilli": 40000,
+   "currency": "TRY",
+   "unitPrice": 140000,
+   "taxRateBps": 2000,
+   "unitCost": 85000,
+   "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  {
+   "id": "sample-item-2-1",
+   "title": "Ön yüz geliştirme",
+   "description": "",
+   "unit": "hour",
+   "quantityMilli": 60000,
+   "currency": "TRY",
+   "unitPrice": 140000,
+   "taxRateBps": 2000,
+   "unitCost": 85000,
+   "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  {
+   "id": "sample-item-2-2",
+   "title": "İçerik yönetim sistemi",
+   "description": "Metin ve görselleri kendiniz güncelleyebileceğiniz yönetim ekranı.",
+   "unit": "hour",
+   "quantityMilli": 30000,
+   "currency": "TRY",
+   "unitPrice": 140000,
+   "taxRateBps": 2000,
+   "unitCost": 85000,
+   "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  {
+   "id": "sample-item-2-3",
+   "title": "Test ve düzeltmeler",
+   "description": "",
+   "unit": "hour",
+   "quantityMilli": 16000,
+   "currency": "TRY",
+   "unitPrice": 140000,
+   "taxRateBps": 2000,
+   "unitCost": 85000,
+   "updatedAt": "2026-12-20T10:00:00.000Z"
+  },
+  {
+   "id": "sample-item-3-1",
+   "title": "Yayına alma ve kullanım eğitimi",
+   "description": "",
+   "unit": "fixed",
+   "quantityMilli": 1000,
+   "currency": "TRY",
+   "unitPrice": 840000,
+   "taxRateBps": 2000,
+   "unitCost": 510000,
+   "updatedAt": "2026-12-20T10:00:00.000Z"
+  }
+ ]
+}

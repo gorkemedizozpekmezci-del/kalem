@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { packageName } from '../../document/text';
 import { toClientQuote } from '../../domain/client-quote';
 import { compareQuotes } from '../../domain/comparison';
 import { toLocalIsoDate } from '../../domain/dates';
@@ -14,6 +15,7 @@ import {
   type MatchedReply,
   type ReadProblem,
 } from '../../domain/reply';
+import { isInPackage } from '../../domain/packages';
 import type { Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
@@ -112,7 +114,8 @@ interface ResultProps extends ReplyDialogProps {
 }
 
 function Result({ reply, family, openQuote, onBack, onClose, onApplied }: ResultProps) {
-  const { t, formatDate } = useI18n();
+  const i18n = useI18n();
+  const { t, formatDate } = i18n;
   const { current, previous } = family;
   const answered = [current, ...previous].find(({ id }) => id === reply.quoteId) ?? current;
   const number = formatQuoteNumber(answered);
@@ -136,13 +139,15 @@ function Result({ reply, family, openQuote, onBack, onClose, onApplied }: Result
     answered.sections
       .flatMap((section) => section.items)
       .filter(
-        ({ id, inclusion }) =>
-          inclusion !== 'included' && isWanted(id, inclusion === 'optional-selected'),
+        (item) =>
+          item.inclusion !== 'included' &&
+          isInPackage(item, reply.packageId) &&
+          isWanted(item.id, item.inclusion === 'optional-selected'),
       )
       .map(({ title }) => title.trim() || t('doc.untitledItem'))
       .join(', ');
-  const added = optionTitles((id, isSelected) => !isSelected && reply.chosenIds.includes(id));
-  const removed = optionTitles((id, isSelected) => isSelected && !reply.chosenIds.includes(id));
+  const added = optionTitles((id, isSelected) => !isSelected && reply.optionIds.includes(id));
+  const removed = optionTitles((id, isSelected) => isSelected && !reply.optionIds.includes(id));
 
   const meaning = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -165,13 +170,33 @@ function Result({ reply, family, openQuote, onBack, onClose, onApplied }: Result
       },
     );
   };
-  const acceptance = reply.isSameChoice ? 'reply.accept' : 'reply.accept.changed';
+  const nameOf = (id: string | null) => {
+    const index = answered.packages?.tiers.findIndex((tier) => tier.id === id) ?? -1;
+    const tier = answered.packages?.tiers[index];
+    return tier ? packageName({ position: index + 1, name: tier.name }, i18n) : null;
+  };
+  const chosenName = nameOf(reply.packageId);
+  const meaningOf = () => {
+    if (reply.decision === 'change') return t('reply.change');
+    if (chosenName === null) {
+      return t(reply.isSameChoice ? 'reply.accept' : 'reply.accept.changed');
+    }
+    return t(reply.isSameChoice ? 'reply.accept.package' : 'reply.accept.package.changed', {
+      name: chosenName,
+    });
+  };
+  // By id, as names may be the same.
+  const agreedName =
+    answered.status === 'approved' && answered.acceptedPackageId !== reply.packageId
+      ? nameOf(answered.acceptedPackageId)
+      : null;
   const superseded = current.status === 'draft' ? 'reply.superseded.draft' : 'reply.superseded';
   const warnings = [
     ...(openQuote && openQuote.id !== answered.id ? [t('reply.other', { number })] : []),
     ...(step === 'superseded'
       ? [t(superseded, { number, current: formatQuoteNumber(current) })]
       : []),
+    ...(canApply && agreedName !== null ? [t('reply.package.other', { name: agreedName })] : []),
     ...(canApply && isExpired(current, today)
       ? [t('reply.late', { date: formatDate(current.validUntil) })]
       : []),
@@ -210,10 +235,13 @@ function Result({ reply, family, openQuote, onBack, onClose, onApplied }: Result
       <p
         ref={meaning}
         tabIndex={-1}
-        className="mt-1 text-base font-semibold text-stone-900 outline-none"
+        className="mt-1 text-base font-semibold break-words text-stone-900 outline-none"
       >
-        {t(reply.decision === 'accept' ? acceptance : 'reply.change')}
+        {meaningOf()}
       </p>
+      {reply.decision === 'change' && chosenName !== null && (
+        <p className="mt-1 break-words">{t('reply.package', { name: chosenName })}</p>
+      )}
       {added && <p className="mt-1 break-words">{t('reply.added', { titles: added })}</p>}
       {removed && <p className="mt-1 break-words">{t('reply.removed', { titles: removed })}</p>}
       {warnings.map((warning) => (

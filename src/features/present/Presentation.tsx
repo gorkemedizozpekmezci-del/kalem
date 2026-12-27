@@ -1,10 +1,12 @@
 /** What the author shows a client on a shared screen. Drawn from a `ClientQuote` and nothing else. */
 import { useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { calculate, totalRows } from '../../client-html/choice';
-import { optionsOf, toFileData } from '../../client-html/file';
+import { calculate, initialTier, totalRows } from '../../client-html/choice';
+import { toFileData } from '../../client-html/file';
+import { isOfferedIn, offeredLines, scopeSections } from '../../client-html/offer';
 import { readableAccent } from '../../document/color';
-import { formatDue, formatPeriod, isFilled } from '../../document/text';
+import { bankRows, formatDue, formatPeriod, isFilled } from '../../document/text';
 import type { ClientLine, ClientQuote } from '../../domain/client-quote';
+import type { ClientChoice } from '../../domain/editing';
 import { createI18n } from '../../i18n';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
@@ -14,8 +16,8 @@ import { useFullscreen } from './useFullscreen';
 
 interface PresentationProps {
   quote: ClientQuote;
-  /** What to do with another choice of optional lines; `null` if it cannot be used. */
-  apply: { label: string; run: (chosenIds: string[]) => void } | null;
+  /** What to do with another choice; `null` if it cannot be used. */
+  apply: { label: string; run: (choice: ClientChoice) => void } | null;
   onClose: () => void;
 }
 
@@ -30,27 +32,32 @@ export function Presentation({ quote, apply, onClose }: PresentationProps) {
   const { ref: screen, isFullscreen, toggle: toggleFullscreen } = useFullscreen<HTMLDivElement>();
   const titleId = useId();
   const optionsNoteId = useId();
+  const packagesNoteId = useId();
 
   const data = useMemo(() => toFileData(quote, i18n), [quote, i18n]);
-  const options = optionsOf(quote);
-  const initialIds = options.filter(({ isSelected }) => isSelected).map(({ line }) => line.id);
+  const { packages } = quote;
+  const [tier, setTier] = useState(() => initialTier(data));
+  const lines = offeredLines(quote);
+  // An option of another package stays ticked for when the client goes back, but does not count.
+  const allOptions = lines.filter(({ isOptional }) => isOptional);
+  const options = allOptions.filter((entry) => isOfferedIn(entry, tier));
+  const others = lines.filter((entry) => !isOfferedIn(entry, tier));
+  const initialIds = allOptions.filter(({ isSelected }) => isSelected).map(({ line }) => line.id);
   const [chosenIds, setChosenIds] = useState<ReadonlySet<string>>(() => new Set(initialIds));
   const [isLeaving, setIsLeaving] = useState(false);
-  const isChanged = options.some(({ line, isSelected }) => chosenIds.has(line.id) !== isSelected);
-  const outcome = calculate(
-    data,
-    new Set(options.filter(({ line }) => chosenIds.has(line.id)).map(({ index }) => index)),
+  const isChanged =
+    tier !== initialTier(data) ||
+    options.some(({ line, isSelected }) => chosenIds.has(line.id) !== isSelected);
+  const chosen = new Set(
+    allOptions.filter(({ line }) => chosenIds.has(line.id)).map(({ index }) => index),
   );
-  const rows = totalRows(data, outcome);
+  const outcome = calculate(data, chosen, tier);
+  const rows = totalRows(data, outcome, tier);
   const payable = rows.at(-1);
 
-  const optionIds = new Set(options.map(({ line }) => line.id));
-  const sections = quote.sections
-    .map(({ lines, ...section }) => ({
-      ...section,
-      lines: lines.filter(({ id }) => !optionIds.has(id)),
-    }))
-    .filter(({ lines }) => lines.length > 0);
+  const sections = scopeSections(lines.filter((entry) => isOfferedIn(entry, tier)));
+  const names = data.packages?.names ?? [];
+  const chosenName = tier === null ? undefined : names[tier];
   const money = (amount: number) => formatMoney(amount, quote.currency);
   const titleOf = (line: ClientLine) => (isFilled(line.title) ? line.title : t('doc.untitledItem'));
   const factsOf = (line: ClientLine) => (
@@ -80,7 +87,10 @@ export function Presentation({ quote, apply, onClose }: PresentationProps) {
     <Button
       variant="primary"
       onClick={() => {
-        apply.run([...chosenIds]);
+        apply.run({
+          packageId: packages?.tiers[tier ?? 0]?.id ?? null,
+          optionIds: options.map(({ line }) => line.id).filter((id) => chosenIds.has(id)),
+        });
       }}
     >
       {apply.label}
@@ -137,15 +147,69 @@ export function Presentation({ quote, apply, onClose }: PresentationProps) {
                 </p>
               </header>
 
+              {packages && (
+                <Part
+                  title={t('doc.packages')}
+                  note={t('file.packages.note')}
+                  noteId={packagesNoteId}
+                >
+                  <div
+                    role="radiogroup"
+                    aria-labelledby={packagesNoteId}
+                    className="mt-4 grid items-stretch gap-3 md:auto-cols-fr md:grid-flow-col"
+                  >
+                    {packages.tiers.map((option, index) => (
+                      <label
+                        key={option.id}
+                        className="flex cursor-pointer items-start gap-3 rounded-lg border-2 border-stone-300 p-4 has-checked:border-(--accent)"
+                      >
+                        <input
+                          type="radio"
+                          name={packagesNoteId}
+                          className="mt-1 size-5 shrink-0 accent-(--accent)"
+                          checked={index === tier}
+                          onChange={() => {
+                            setTier(index);
+                          }}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold">{names[index]}</span>
+                          {option.isRecommended && (
+                            <span className="block text-base font-semibold text-(--accent)">
+                              {t('doc.package.recommended')}
+                            </span>
+                          )}
+                          {isFilled(option.description) && (
+                            <span className="block text-base whitespace-pre-wrap text-stone-700">
+                              {option.description.trimEnd()}
+                            </span>
+                          )}
+                          <span className="mt-1 block text-xl font-bold tabular-nums">
+                            {money(calculate(data, chosen, index).payable)}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </Part>
+              )}
+
               {sections.length > 0 && (
-                <Part title={t('doc.items')} note={t('file.exclTax')}>
+                <Part
+                  title={
+                    chosenName === undefined
+                      ? t('doc.items')
+                      : t('doc.items.package', { name: chosenName })
+                  }
+                  note={t('file.exclTax')}
+                >
                   {sections.map((section) => (
                     <div key={section.id} className="mt-5">
                       {isFilled(section.title) && (
                         <h4 className="font-semibold text-stone-700">{section.title}</h4>
                       )}
                       <ul className="divide-y divide-stone-200">
-                        {section.lines.map((line) => (
+                        {section.lines.map(({ line }) => (
                           <li key={line.id} className="py-3">
                             <Row label={titleOf(line)} value={money(line.net)} />
                             {factsOf(line)}
@@ -185,6 +249,22 @@ export function Presentation({ quote, apply, onClose }: PresentationProps) {
                             <Text>{line.description}</Text>
                           </div>
                         </label>
+                      </li>
+                    ))}
+                  </ul>
+                </Part>
+              )}
+
+              {others.length > 0 && (
+                <Part title={t('file.others')} note={t('file.others.note')}>
+                  <ul className="mt-2 divide-y divide-stone-200">
+                    {others.map(({ line, tiers, isOptional }) => (
+                      <li key={line.id} className="py-3">
+                        <Row label={titleOf(line)} value={money(line.net)} />
+                        <p className="text-base text-stone-600">
+                          {tiers?.map((index) => names[index]).join(', ')}
+                          {isOptional && ` · ${t('doc.package.optional')}`}
+                        </p>
                       </li>
                     ))}
                   </ul>
@@ -257,6 +337,19 @@ export function Presentation({ quote, apply, onClose }: PresentationProps) {
                 </Part>
               )}
 
+              {quote.bank && (
+                <Part title={t('doc.bank')}>
+                  <dl className="mt-2 grid gap-2">
+                    {bankRows(quote.bank, i18n).map(([label, value]) => (
+                      <div key={label}>
+                        <dt className="text-base text-stone-600">{label}</dt>
+                        <dd className="font-semibold">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </Part>
+              )}
+
               {isFilled(quote.notes) && (
                 <Part title={t('doc.notes')}>
                   <Text>{quote.notes}</Text>
@@ -278,7 +371,10 @@ export function Presentation({ quote, apply, onClose }: PresentationProps) {
                 lang={quote.language}
                 className="flex flex-wrap items-baseline gap-x-3"
               >
-                <span>{payable.label}</span>{' '}
+                <span className="min-w-0">
+                  {chosenName !== undefined && `${chosenName} · `}
+                  {payable.label}
+                </span>{' '}
                 <strong className="text-2xl text-(--accent) tabular-nums sm:text-3xl">
                   {payable.value}
                 </strong>
@@ -290,6 +386,7 @@ export function Presentation({ quote, apply, onClose }: PresentationProps) {
                   variant="quiet"
                   onClick={() => {
                     setChosenIds(new Set(initialIds));
+                    setTier(initialTier(data));
                   }}
                 >
                   {say('present.reset')}

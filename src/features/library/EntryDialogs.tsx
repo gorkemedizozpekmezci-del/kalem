@@ -145,13 +145,14 @@ function toValues({
   };
 }
 
-export function CatalogDialog({
-  item,
-  onClose,
-}: {
+interface CatalogDialogProps {
   item: CatalogItem | null;
+  /** What a new entry starts with. */
+  initial?: Partial<CatalogValues>;
   onClose: () => void;
-}) {
+}
+
+export function CatalogDialog({ item, initial, onClose }: CatalogDialogProps) {
   const { t } = useI18n();
   const isMarginHidden = usePrivacy((state) => state.isMarginHidden);
   const profile = useWorkspace((state) => state.settings.profile);
@@ -167,6 +168,7 @@ export function CatalogDialog({
           unitPrice: 0,
           taxRateBps: profile.taxRateBps,
           unitCost: null,
+          ...initial,
         },
   );
   const update = (patch: Partial<CatalogValues>) => {

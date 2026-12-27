@@ -7,7 +7,7 @@ import type {
   TotalChange,
   Value,
 } from '../../domain/comparison';
-import { formatDue, formatPeriod } from '../../document/text';
+import { formatDue, formatPeriod, packageName } from '../../document/text';
 import { LANGUAGE_NAMES, type I18n, type MessageKey } from '../../i18n';
 import { useI18n } from '../../i18n/useI18n';
 
@@ -20,6 +20,12 @@ const LABELS: Record<Field, MessageKey> = {
   discount: 'editor.discount',
   withholding: 'detail.withholding',
   signature: 'doc.signature',
+  bank: 'doc.bank',
+  package: 'packages.default',
+  packages: 'packages.title',
+  recommended: 'packages.recommended',
+  netTotal: 'doc.netTotal',
+  payable: 'detail.payable',
   description: 'editor.item.description',
   section: 'compare.field.section',
   inclusion: 'editor.item.inclusion',
@@ -66,6 +72,12 @@ function formatValue(value: Value | null, i18n: I18n): string {
       return t(`editor.item.inclusion.${value.inclusion}`);
     case 'section':
       return value.title || t('compare.untitledSection');
+    case 'package':
+      return packageName(value, i18n);
+    case 'packages':
+      return value.isAll
+        ? t('packages.all')
+        : value.packages.map((tier) => packageName(tier, i18n)).join(', ');
     case 'due':
       return formatDue(value.due, i18n);
     case 'period':
@@ -229,8 +241,18 @@ function Totals({ comparison, names }: { comparison: Comparison; names: Names })
 /** Safe to show to a client: a `Comparison` contains no costs, whether they are hidden or not. */
 export function ComparisonView({ comparison, names }: { comparison: Comparison; names: Names }) {
   const { t } = useI18n();
-  const { details, client, sender, sections, items, schedule, milestones, stages, texts } =
-    comparison;
+  const {
+    details,
+    client,
+    sender,
+    sections,
+    packages,
+    items,
+    schedule,
+    milestones,
+    stages,
+    texts,
+  } = comparison;
   const columnNames = <ColumnNames names={names} />;
   const fieldGroup = (title: string, changes: FieldChange[]) =>
     changes.length > 0 && (
@@ -250,6 +272,12 @@ export function ComparisonView({ comparison, names }: { comparison: Comparison; 
       {fieldGroup(t('editor.general'), details)}
       {fieldGroup(t('editor.client'), client)}
       {fieldGroup(t('editor.sender'), sender)}
+      {packages.length > 0 && (
+        <Group title={t('packages.title')}>
+          {columnNames}
+          <Entries entries={packages} names={names} untitled={t('packages.untitled')} />
+        </Group>
+      )}
       {(sections.length > 0 || items.length > 0) && (
         <Group title={t('editor.items')}>
           {columnNames}

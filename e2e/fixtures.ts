@@ -97,6 +97,48 @@ export const compactQuote: Quote = {
   terms: 'Net 30',
 };
 
+const [basic, standard, full] = ['Temel', 'Standart', 'Kapsamlı'].map((name) => ({
+  id: name.toLowerCase(),
+  name,
+  description: '',
+}));
+if (!basic || !standard || !full) throw new Error('No packages');
+
+/** Three packages: each contains more of the lines than the one before. */
+export const inPackages = (quote: Quote): Quote => ({
+  ...quote,
+  packages: {
+    tiers: [
+      { ...basic, description: 'Yayına çıkmak için gereken en küçük kapsam.' },
+      standard,
+      full,
+    ],
+    recommendedId: standard.id,
+    defaultId: standard.id,
+  },
+  sections: quote.sections.map((section) => ({
+    ...section,
+    items: section.items.map((item, index) => ({
+      ...item,
+      packageIds: [null, [standard.id, full.id], [full.id]][index % 3] ?? null,
+    })),
+  })),
+});
+export const packagedQuote: Quote = inPackages({
+  ...compactQuote,
+  id: 'packaged',
+  number: 'TKL-2026-005',
+  revision: 1,
+  // Every package has a line that only counts there.
+  sections: compactQuote.sections.map((section, index) => ({
+    ...section,
+    items: section.items.map((item, at) => ({
+      ...item,
+      inclusion: index === 0 && at === 2 ? 'included' : item.inclusion,
+    })),
+  })),
+});
+
 /** The least a sent quote can contain; everything optional is empty. */
 export const shortQuote: Quote = buildQuote({
   id: 'short',
@@ -142,6 +184,7 @@ export const asBackup = (quote: Quote) =>
   JSON.stringify(
     createQuoteBackup(
       { number: quote.number, current: quote, previous: [] },
+      [],
       '2026-01-05T09:00:00.000Z',
     ),
   );

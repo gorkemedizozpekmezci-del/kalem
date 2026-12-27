@@ -231,7 +231,7 @@ test('optional parts are one line until they are needed', async ({ page }) => {
   await startBlankQuote(page);
   const share = page.getByLabel('Share (%)');
   const terms = page.getByLabel('Terms and conditions');
-  await expect(page.getByText('Optional', { exact: true })).toHaveCount(4);
+  await expect(page.getByText('Optional', { exact: true })).toHaveCount(5);
   await expect(share).toHaveCount(0);
 
   // Adding goes straight to the first field.

@@ -54,7 +54,7 @@ export default defineConfig([
           patterns: [
             {
               regex:
-                'domain/(quote|pricing|margin|negotiation|library|workspace|backup|migrate|testing/.*)(\\.ts)?$',
+                'domain/(quote|pricing|margin|negotiation|library|workspace|backup|migrate|job|payments|actuals|scorecard|hourly-rate|coach|testing/.*)(\\.ts)?$',
               message:
                 'Render from ClientQuote (domain/client-quote) so internal costs cannot leak.',
             },

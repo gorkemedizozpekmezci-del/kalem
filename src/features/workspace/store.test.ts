@@ -8,6 +8,7 @@ import { toTemplate } from '../../domain/saved-template';
 import {
   buildCatalogItem,
   buildItem,
+  buildJob,
   buildQuote,
   buildSection,
 } from '../../domain/testing/builders';
@@ -110,7 +111,8 @@ describe('workspace store', () => {
     const reply: MatchedReply = {
       quoteId: id,
       decision: 'accept',
-      chosenIds: [],
+      packageId: null,
+      optionIds: [],
       isSameChoice: true,
     };
     await expect(workspace.applyReply({ ...reply, quoteId: 'gone' })).rejects.toThrow('any more');
@@ -132,6 +134,68 @@ describe('workspace store', () => {
     expect(repository.saved().quotes).toContainEqual(sent);
     await expect(workspace.reviseWith(id, agree)).rejects.toThrow('changed');
     await expect(workspace.reviseWith('gone', agree)).rejects.toThrow('changed');
+  });
+
+  it('deletes what was noted about a job together with the quote', async () => {
+    const quotes = [buildQuote({ number: 'A' }), buildQuote({ number: 'B' })];
+    const jobs = [buildJob({ id: 'A' }), buildJob({ id: 'B' })];
+    repository.changeFromOtherTab({ ...EMPTY_WORKSPACE, quotes, jobs });
+    await workspace.load();
+    await workspace.remove('A');
+    expect(repository.saved().jobs).toEqual([buildJob({ id: 'B' })]);
+    expect(workspace.store.getState().jobs).toEqual(repository.saved().jobs);
+  });
+
+  it('notes payments, changes their date and takes them back', async () => {
+    const { number } = await createSendable();
+    await expect(workspace.markPaid(number, 'whole')).rejects.toThrow('nothing left to pay');
+    await workspace.setStatus(number, 'sent');
+    await workspace.setStatus(number, 'approved');
+    // Two quick clicks note one payment.
+    const clicks = [workspace.markPaid(number, 'whole'), workspace.markPaid(number, 'whole')];
+    const results = await Promise.allSettled(clicks);
+    expect(results.map(({ status }) => status)).toEqual(['fulfilled', 'rejected']);
+    const [payment] = repository.saved().jobs[0]?.payments ?? [];
+    if (!payment) throw new Error('Not noted');
+    expect(payment).toMatchObject({ stageId: null, paidOn: '2026-06-01' });
+
+    await workspace.changePaymentDate(number, payment.id, '2026-05-20');
+    expect(repository.saved().jobs[0]?.payments).toEqual([{ ...payment, paidOn: '2026-05-20' }]);
+    await workspace.removePayment(number, payment.id);
+    expect(repository.saved().jobs).toEqual([]);
+    await workspace.restorePayment(number, payment);
+    expect(repository.saved().jobs).toMatchObject([{ id: number, payments: [payment] }]);
+    // The decision and the payments are apart: a misclick on the status loses nothing.
+    await workspace.setStatus(number, 'sent');
+    expect(repository.saved().jobs).toHaveLength(1);
+    await expect(workspace.removePayment('missing', payment.id)).rejects.toThrow('Nothing is');
+  });
+
+  it('notes what the work took and forgets a job with nothing in it', async () => {
+    const { number } = await createSendable();
+    const saved = () => repository.saved().jobs;
+    const time = { quantityMilli: 2_000, unit: 'hour' as const };
+    const entry = { id: 'u', label: '', time, cost: null };
+    // As fast as they are typed, one after the other.
+    await Promise.all([
+      workspace.setActual(number, 'line', { time }),
+      workspace.setActual(number, 'line', { extraCost: { amount: 5, currency: 'TRY' } }),
+      workspace.putUnplanned(number, entry),
+      workspace.setCompleted(number, '2026-06-01'),
+    ]);
+    expect(saved()).toMatchObject([
+      {
+        id: number,
+        actuals: [{ itemId: 'line', time, extraCost: { amount: 5, currency: 'TRY' } }],
+        unplanned: [entry],
+        completedOn: '2026-06-01',
+      },
+    ]);
+    await workspace.removeUnplanned(number, 'u');
+    await workspace.setCompleted(number, null);
+    await workspace.setActual(number, 'line', { time: null, extraCost: null });
+    expect(saved()).toEqual([]);
+    await expect(workspace.setActual('missing', 'line', { time })).rejects.toThrow('not exist');
   });
 
   it('walks a quote through sending, revising and discarding the revision', async () => {

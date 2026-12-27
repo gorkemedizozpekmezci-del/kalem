@@ -1,4 +1,5 @@
 import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
+import { buildDocument } from '../../document/blocks';
 import { DocumentLayer } from '../../document/DocumentLayer';
 import { DocumentPreview } from '../../document/DocumentPreview';
 import type { DocumentLayout } from '../../document/layout';
@@ -50,6 +51,7 @@ export function EditorWorkspace({
   // Typing stays fluent: the document catches up when there is time.
   const documentQuote = useDeferredValue(quote);
   const clientQuote = useMemo(() => toClientQuote(documentQuote), [documentQuote]);
+  const content = useMemo(() => buildDocument(clientQuote), [clientQuote]);
 
   // The form is always visible on wide screens, so choosing it there means nothing.
   const view = isWide && chosenView === 'edit' ? 'preview' : chosenView;
@@ -82,7 +84,7 @@ export function EditorWorkspace({
 
   return (
     <OpenPartsContext value={openParts}>
-      <DocumentLayer quote={clientQuote} layout={layout} onLayout={setLayout} />
+      <DocumentLayer info={clientQuote} content={content} layout={layout} onLayout={setLayout} />
       {/* On wide screens all of it stays at the top; on small ones, only the map does. */}
       <div className="max-xl:contents xl:sticky xl:top-0 xl:z-10">
         {topBar}

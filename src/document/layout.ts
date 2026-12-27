@@ -4,9 +4,19 @@ import { splitLines } from './lines';
 import { BODY_HEIGHT_PX } from './page';
 import { paginate, type Fragment, type MeasuredBlock } from './paginate';
 
+/** What the pages say about themselves, whatever is on them. */
+export type DocumentInfo = Pick<ClientQuote, 'number' | 'revision' | 'language' | 'brand'> & {
+  /** Drafts are marked as such on every page. */
+  isDraft: boolean;
+  /** Names the PDF file, next to the number. */
+  title: string;
+  /** At the bottom of every page. */
+  footnote?: string;
+};
+
 /** A document that has been divided into pages. */
 export interface DocumentLayout {
-  quote: ClientQuote;
+  info: DocumentInfo;
   content: DocumentContent;
   pages: Fragment[][];
   /** The lines each text block was broken into on screen, reused as they are on paper. */
@@ -25,7 +35,7 @@ function visualLines(node: Text): string[] {
 /** `root` holds every block and table header of `content`, marked with data attributes. */
 export function layOut(
   root: HTMLElement,
-  quote: ClientQuote,
+  info: DocumentInfo,
   content: DocumentContent,
 ): DocumentLayout {
   const heights = new Map<string, number>();
@@ -58,5 +68,5 @@ export function layOut(
       ...(count !== undefined && { lines: { count, height: height / count } }),
     };
   });
-  return { quote, content, lines, pages: paginate(measured, headerHeights, BODY_HEIGHT_PX) };
+  return { info, content, lines, pages: paginate(measured, headerHeights, BODY_HEIGHT_PX) };
 }

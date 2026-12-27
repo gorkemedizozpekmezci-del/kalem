@@ -1,5 +1,6 @@
 /** Wording shared by the A4 document and the file that clients open. */
-import type { ClientPaymentDue, ClientQuote } from '../domain/client-quote';
+import { formatIban, looksLikeIban } from '../domain/bank';
+import type { ClientBankAccount, ClientPaymentDue, ClientQuote } from '../domain/client-quote';
 import type { I18n } from '../i18n';
 
 type ClientParty = ClientQuote['sender'];
@@ -59,4 +60,34 @@ export function formatDue(due: ClientPaymentDue, { t, formatDate }: I18n): strin
         title: isFilled(due.milestoneTitle) ? due.milestoneTitle : t('doc.untitledMilestone'),
       });
   }
+}
+
+/** What a payment is called: by its label or, without one, by its place in the plan. */
+export function paymentName(
+  { kind, position, label }: { kind: PaymentKind; position: number; label: string },
+  { t }: I18n,
+): string {
+  if (isFilled(label)) return label;
+  return kind === 'stage' ? t('doc.stage', { number: position }) : t(`doc.summary.${kind}`);
+}
+type PaymentKind = 'stage' | 'whole' | 'difference' | 'other';
+
+/** What a package is called: by its name or, without one, by its place. */
+export const packageName = (
+  { position, name }: { position: number; name: string },
+  { t }: I18n,
+): string => (isFilled(name) ? name : t('doc.package', { number: position }));
+
+/** The filled-in details of a bank account. */
+export function bankRows(
+  { holder, bankName, iban, swift }: ClientBankAccount,
+  { t }: I18n,
+): [label: string, value: string][] {
+  const rows: [string, string][] = [
+    [t('bank.holder'), holder],
+    [t('bank.bankName'), bankName],
+    [t(looksLikeIban(iban) ? 'bank.iban' : 'doc.bank.number'), formatIban(iban)],
+    [t('bank.swift'), swift],
+  ];
+  return rows.filter(([, value]) => isFilled(value));
 }

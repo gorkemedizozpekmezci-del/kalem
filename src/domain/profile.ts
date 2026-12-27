@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  bankAccountSchema,
   brandSchema,
   currencySchema,
   designSchema,
@@ -28,6 +29,8 @@ export const profileSchema = z.object({
   currency: currencySchema,
   taxRateBps: rateBpsSchema,
   terms: longTextSchema,
+  /** One per currency. Added in v4. */
+  bankAccounts: z.partialRecord(currencySchema, bankAccountSchema).default({}).catch({}),
 });
 export type SenderProfile = z.infer<typeof profileSchema>;
 
@@ -52,4 +55,5 @@ export const DEFAULT_PROFILE: SenderProfile = {
   currency: 'TRY',
   taxRateBps: 2_000,
   terms: '',
+  bankAccounts: {},
 };

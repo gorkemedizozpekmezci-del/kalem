@@ -1,5 +1,7 @@
 /** An invented studio with invented clients, for the screenshots in the README. */
 import { createWorkspaceBackup } from '../src/domain/backup';
+import { defaultRateInputs } from '../src/domain/hourly-rate';
+import { emptyJob, type Job } from '../src/domain/job';
 import { toCatalogValues } from '../src/domain/library';
 import type { Language, LineItem, Party, Quote } from '../src/domain/quote';
 import { applyTemplate, type TemplateId } from '../src/domain/templates';
@@ -79,6 +81,8 @@ function build(demo: Demo): Quote {
 export const ENGLISH_ID = 'harbour';
 export const TURKISH_ID = 'cinar';
 /** Two revisions of one quote. */
+export const PACKAGED_ID = 'aster';
+export const FINISHED_NUMBER = 'TKL-2026-009';
 export const REVISED_IDS = ['bluefern-1', 'bluefern'] as const;
 
 const quotes = [
@@ -148,6 +152,88 @@ const quotes = [
   }),
 ];
 
+const TIERS = ['Basic', 'Standard', 'Complete'].map((name) => ({
+  id: name,
+  name,
+  description: '',
+}));
+const UPPER = ['Standard', 'Complete'];
+const ONLY_IN: Record<string, string[]> = {
+  ...{ 'item-1-1': UPPER, 'item-1-2': UPPER, 'item-2-4': UPPER, 'item-2-5': ['Complete'] },
+};
+
+const packaged = build({
+  id: PACKAGED_ID,
+  sequence: 15,
+  template: 'design',
+  language: 'en',
+  currency: 'EUR',
+  rate: [70, 40],
+  client: { company: 'Aster Travel', name: 'Lea Moreau' },
+  title: 'Booking app design',
+  overrides: { packages: { tiers: TIERS, recommendedId: 'Standard', defaultId: 'Standard' } },
+});
+quotes.unshift({
+  ...packaged,
+  sections: packaged.sections.map((section) => ({
+    ...section,
+    items: section.items.map((item) =>
+      ONLY_IN[item.id]
+        ? { ...item, packageIds: ONLY_IN[item.id] ?? null, inclusion: 'included' as const }
+        : item,
+    ),
+  })),
+  // For the coach to have something to say.
+  terms: 'Prices exclude VAT.',
+  paymentStages: packaged.paymentStages
+    .slice(-1)
+    .map((stage) => ({ ...stage, label: 'Final handover', shareBps: 10_000 })),
+});
+quotes.push(
+  build({
+    id: 'linden',
+    sequence: 9,
+    template: 'consulting',
+    language: 'en',
+    currency: 'GBP',
+    rate: [95, 50],
+    client: { company: 'Linden Museum' },
+    title: 'Visitor app concept',
+    start: '2026-01-19',
+    overrides: { status: 'approved', issueDate: '2026-01-12', validUntil: '2026-02-11' },
+  }),
+);
+
+const spent = (itemId: string, quantityMilli: number, unit: 'hour' | 'day') => ({
+  ...{ itemId, time: { quantityMilli, unit }, extraCost: null },
+});
+const deposit = (amount: number, paidOn: string) => ({
+  ...{ id: 'deposit', stageId: 'stage-1', received: { amount, currency: 'GBP' as const }, paidOn },
+});
+const jobs: Job[] = [
+  {
+    ...emptyJob('TKL-2026-012', `${TODAY}T09:00:00.000Z`),
+    payments: [deposit(3_898_80, '2026-03-12')],
+  },
+  {
+    ...emptyJob(FINISHED_NUMBER, `${TODAY}T09:00:00.000Z`),
+    payments: [deposit(4_332_00, '2026-01-15')],
+    actuals: [
+      spent('item-1-1', 3_500, 'day'),
+      spent('item-1-2', 9_000, 'hour'),
+      spent('item-2-1', 5_000, 'day'),
+      spent('item-2-2', 12_000, 'hour'),
+    ],
+    unplanned: [
+      {
+        ...{ id: 'extra', label: 'Extra meeting', cost: null },
+        time: { quantityMilli: 3_000, unit: 'hour' },
+      },
+    ],
+    completedOn: '2026-03-06',
+  },
+];
+
 /** What the client had before the approved revision: more days and no discount. */
 function firstRevision(quote: Quote): Quote {
   const [first, ...others] = quote.sections;
@@ -195,8 +281,16 @@ export const demoBackup = (uiLanguage: Language) =>
         quotes: [...quotes, ...quotes.filter(({ id }) => id === REVISED_IDS[1]).map(firstRevision)],
         clients,
         catalog,
-        settings: { ...DEFAULT_SETTINGS, uiLanguage },
-        counters: { 'TKL-2026': 14 },
+        jobs,
+        settings: {
+          ...DEFAULT_SETTINGS,
+          uiLanguage,
+          hourlyRate: {
+            ...defaultRateInputs({ currency: 'EUR' }),
+            ...{ monthlyNet: 3_200_00, monthlyCosts: 650_00 },
+          },
+        },
+        counters: { 'TKL-2026': 15 },
       },
       `${TODAY}T09:00:00.000Z`,
     ),

@@ -34,6 +34,7 @@ export const LABEL_KEYS = [
   'file.reply.accept',
   'file.reply.change',
   'file.reply.code',
+  'file.package',
 ] as const;
 type LabelKey = (typeof LABEL_KEYS)[number];
 
@@ -49,8 +50,12 @@ export interface FileData {
   lines: {
     net: number;
     taxRateBps: number;
+    /** Positions in `packages`; `null` when there are none. */
+    tiers: number[] | null;
     option: { title: string; isSelected: boolean } | null;
   }[];
+  /** `initial` is the one that the document is about. */
+  packages: { names: string[]; initial: number } | null;
   discount: ClientQuote['basis']['discount'];
   withholding: { enabled: boolean; rateBps: number };
   shares: number[];
@@ -64,10 +69,24 @@ export interface Outcome extends Totals {
   payments: number[];
 }
 
-/** `chosen` holds positions in `data.lines`. */
-export function calculate(data: FileData, chosen: ReadonlySet<number>): Outcome {
-  const options = data.lines.filter((line, index) => line.option && chosen.has(index));
-  const lines = data.lines.filter((line, index) => !line.option || chosen.has(index));
+export const initialTier = (data: FileData): number | null => data.packages?.initial ?? null;
+
+const isIn = ({ tiers }: FileData['lines'][number], tier: number | null) =>
+  tier === null || tiers === null || tiers.includes(tier);
+
+/**
+ * `chosen` holds positions in `data.lines`, `tier` one in `data.packages`. What is chosen outside
+ * the package does not count, so that it is still there when the client goes back.
+ */
+export function calculate(
+  data: FileData,
+  chosen: ReadonlySet<number>,
+  tier = initialTier(data),
+): Outcome {
+  const lines = data.lines.filter(
+    (line, index) => isIn(line, tier) && (!line.option || chosen.has(index)),
+  );
+  const options = lines.filter((line) => line.option);
   const totals = computeTotals({
     lines,
     discount: data.discount,
@@ -92,7 +111,7 @@ export interface TotalRow {
 }
 
 /** The last row is the amount payable. */
-export function totalRows(data: FileData, outcome: Outcome): TotalRow[] {
+export function totalRows(data: FileData, outcome: Outcome, tier = initialTier(data)): TotalRow[] {
   const { formatMoney, formatRate } = createFormat(data.language);
   const say = (key: LabelKey, params?: MessageParams) => fillMessage(data.labels[key], params);
   const row = (label: string, amount: number): TotalRow => ({
@@ -100,7 +119,7 @@ export function totalRows(data: FileData, outcome: Outcome): TotalRow[] {
     value: formatMoney(amount, data.currency),
   });
   return [
-    ...(data.lines.some((line) => line.option)
+    ...(data.lines.some((line) => line.option && isIn(line, tier))
       ? [row(say('file.scope'), outcome.scopeNet), row(say('file.chosenTotal'), outcome.optionsNet)]
       : []),
     ...(outcome.quoteDiscount > 0
@@ -134,12 +153,16 @@ export function replyCode(
   data: FileData,
   chosen: ReadonlySet<number>,
   decision: Decision | null,
+  tier = initialTier(data),
 ): string | null {
   if (data.fingerprint === null || decision === null) return null;
   return encodeReply({
     decision,
+    packageIndex: tier,
     fingerprint: data.fingerprint,
-    chosen: data.lines.flatMap((line, index) => (line.option ? [chosen.has(index)] : [])),
+    chosen: data.lines.flatMap((line, index) =>
+      line.option ? [chosen.has(index) && isIn(line, tier)] : [],
+    ),
   });
 }
 
@@ -148,18 +171,19 @@ export function summaryText(
   data: FileData,
   chosen: ReadonlySet<number>,
   decision: Decision | null = null,
+  tier = initialTier(data),
 ): string {
   const { formatMoney } = createFormat(data.language);
   const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
   const list = (isChosen: boolean) => {
     const entries = data.lines.flatMap((line, index) =>
-      line.option && chosen.has(index) === isChosen
+      line.option && isIn(line, tier) && chosen.has(index) === isChosen
         ? [`- ${oneLine(line.option.title)} (${formatMoney(line.net, data.currency)})`]
         : [],
     );
     return entries.length > 0 ? entries : [`- ${data.labels['file.none']}`];
   };
-  const code = replyCode(data, chosen, decision);
+  const code = replyCode(data, chosen, decision, tier);
   return [
     `${data.labels['file.summary.title']}: ${oneLine(data.title)}`,
     `${data.labels['doc.number']}: ${oneLine(data.number)}`,
@@ -167,8 +191,11 @@ export function summaryText(
     ...(code !== null && decision
       ? [`${data.labels['file.reply.answer']}: ${data.labels[`file.reply.${decision}`]}`]
       : []),
+    ...(tier === null
+      ? []
+      : [`${data.labels['file.package']}: ${oneLine(data.packages?.names[tier] ?? '')}`]),
     '',
-    ...(data.lines.some((line) => line.option)
+    ...(data.lines.some((line) => line.option && isIn(line, tier))
       ? [
           `${data.labels['file.chosen']}:`,
           ...list(true),
@@ -178,7 +205,9 @@ export function summaryText(
           '',
         ]
       : []),
-    ...totalRows(data, calculate(data, chosen)).map(({ label, value }) => `${label}: ${value}`),
+    ...totalRows(data, calculate(data, chosen, tier), tier).map(
+      ({ label, value }) => `${label}: ${value}`,
+    ),
     ...(code === null ? [] : ['', `${data.labels['file.reply.code']}: ${code}`]),
   ].join('\n');
 }

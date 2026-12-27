@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { use, useState } from 'react';
+import { accountFor, formatIban, isSameAccount, isValidIban } from '../../domain/bank';
 import { addStage, moveStage, removeStage, updateStage } from '../../domain/editing';
 import { filledOptionalParts } from '../../domain/optional-parts';
 import { computePaymentPlan } from '../../domain/payment-plan';
 import { LIMITS, type PaymentStage, type Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
-import { DateField, NumberField, SelectField, TextField } from '../../ui/fields';
-import { Editable, OptionalPanel, RowActions } from './parts';
+import { CheckboxField, DateField, NumberField, SelectField, TextField } from '../../ui/fields';
+import { SettingsDialog } from '../settings/SettingsDialog';
+import { useWorkspace } from '../workspace';
+import { Editable, OptionalPanel, ReadOnlyContext, RowActions } from './parts';
 import type { Edit } from './session';
 
 const MILESTONE_PREFIX = 'milestone:';
@@ -153,7 +156,77 @@ export function PaymentPanel({ quote, payable, edit }: PaymentPanelProps) {
             </p>
           )}
         </div>
+        <BankChoice quote={quote} edit={edit} />
       </Editable>
     </OptionalPanel>
+  );
+}
+
+/** Copies the account from the profile, as the quote does with everything about the sender. */
+function BankChoice({ quote, edit }: { quote: Quote; edit: Edit }) {
+  const { t } = useI18n();
+  const isReadOnly = use(ReadOnlyContext);
+  const profile = useWorkspace((state) => state.settings.profile);
+  const [isSettingUp, setIsSettingUp] = useState(false);
+  const account = accountFor(profile, quote.currency);
+  const { bank } = quote;
+  const isOutdated = !isReadOnly && bank && account && !isSameAccount(bank, account);
+  return (
+    <div className="mt-4 border-t border-stone-200 pt-3 text-sm">
+      {bank || account ? (
+        <CheckboxField
+          label={t('editor.bank')}
+          checked={bank !== null}
+          onChange={(isShown) => {
+            edit((q) => ({ ...q, bank: isShown ? account : null }));
+          }}
+        />
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="min-w-0 flex-1 basis-56 text-stone-700">
+            {t(isReadOnly ? 'editor.bank.none' : 'editor.bank.missing', {
+              currency: quote.currency,
+            })}
+          </p>
+          <Button
+            icon="settings"
+            className="editor-only"
+            onClick={() => {
+              setIsSettingUp(true);
+            }}
+          >
+            {t('editor.sender.openSettings')}
+          </Button>
+        </div>
+      )}
+      {bank && (
+        <p className="text-stone-700 tabular-nums">
+          {[bank.bankName, formatIban(bank.iban)].filter(Boolean).join(' · ')}
+        </p>
+      )}
+      {bank && !isValidIban(bank.iban) && (
+        <p className="font-medium text-amber-900">{t('bank.iban.doubtful')}</p>
+      )}
+      {isOutdated && (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="font-medium text-amber-900">{t('editor.bank.changed')}</p>
+          <Button
+            onClick={() => {
+              edit((q) => ({ ...q, bank: account }));
+            }}
+          >
+            {t('editor.bank.update')}
+          </Button>
+        </div>
+      )}
+      {isSettingUp && (
+        <SettingsDialog
+          initialCurrency={quote.currency}
+          onClose={() => {
+            setIsSettingUp(false);
+          }}
+        />
+      )}
+    </div>
   );
 }

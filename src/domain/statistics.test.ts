@@ -1,5 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { computeReceivables } from './payments';
 import { statusSchema, type Quote } from './quote';
 import { computeApprovedProfit, computeOverview, periodsOf } from './statistics';
 import { quoteArbitrary } from './testing/arbitraries';
@@ -179,4 +180,13 @@ describe('computeApprovedProfit', () => {
     ]);
     expect(computeApprovedProfit(quotes, '2025')).toEqual([]);
   });
+});
+
+it('offers the year of what was agreed, even if a newer revision was sent since', () => {
+  const quotes = [
+    quote({ number: 'P', revision: 1, status: 'approved', issueDate: '2025-11-03' }),
+    quote({ number: 'P', revision: 2, status: 'sent', issueDate: '2026-01-10' }),
+  ];
+  expect(periodsOf(quotes)).toEqual(['2026', '2025']);
+  expect(computeReceivables(quotes, [], '2025').currencies).toMatchObject([{ count: 1 }]);
 });
