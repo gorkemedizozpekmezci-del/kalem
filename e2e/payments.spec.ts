@@ -91,7 +91,7 @@ test('payments are marked, dated and taken back, and the overview follows', asyn
   await expect(date).toHaveValue('2026-02-03');
 });
 
-test('a date can be typed without being interrupted', async ({ page }) => {
+test('a date can be typed without being interrupted', async ({ page, context }) => {
   await setUp(page, [approved]);
   await page.goto('/#/payments/TKL-2026-003');
   await button(page, 'Mark as paid: Peşinat').click();
@@ -99,9 +99,22 @@ test('a date can be typed without being interrupted', async ({ page }) => {
   await expect(date).toBeFocused();
   const hasDateField = await date.evaluate((input: HTMLInputElement) => input.type === 'date');
   test.skip(!hasDateField, 'WebKit on Windows shows a text field instead, unlike current Safari.');
+
+  // Browsers differ in when they go on to the month, so a field without the app is the measure.
+  const other = await context.newPage();
+  await other.setContent(`<input type="date" max="9999-12-31" value="${await date.inputValue()}">`);
+  const plain = other.locator('input');
+  await plain.focus();
+  await other.keyboard.type('04052026');
+  await other.keyboard.press('Tab');
+  const expected = await plain.inputValue();
+  await other.close();
+
+  await page.bringToFront();
+  await expect(date).toBeFocused();
   await page.keyboard.type('04052026');
   await page.keyboard.press('Tab');
-  await expect(date).toHaveValue(/^2026-(04-05|05-04)$/);
+  await expect(date).toHaveValue(expected);
 });
 
 test('a revision with a lower total shows an overpayment and never a negative rest', async ({
