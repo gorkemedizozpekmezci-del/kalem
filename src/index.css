@@ -56,6 +56,16 @@
     scroll-padding-block: 7.5rem 5rem;
   }
 
+  /* A modal dialog has the wheel and the scrollbar to itself. Not on paper, which has no dialogs. */
+  @media screen {
+    html:has(dialog:modal) {
+      overflow: hidden;
+    }
+    html:has(dialog[data-keeps-gutter]:modal) {
+      scrollbar-gutter: stable;
+    }
+  }
+
   /* The document has headings of its own, which must stay as they are. */
   :is(h1, h2, h3):not(.doc-root *) {
     @apply text-brand;

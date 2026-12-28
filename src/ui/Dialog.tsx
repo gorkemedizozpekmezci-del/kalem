@@ -10,8 +10,11 @@ interface DialogProps {
   actions: ReactNode;
 }
 
-/** The native `<dialog>` as a modal, which brings the focus trap and focus restoration along. */
-export function useModal(onClose: () => void) {
+/**
+ * The native `<dialog>` as a modal, which brings the focus trap and focus restoration along. The page
+ * behind it does not scroll (see index.css); unless the dialog covers it, it does not move either.
+ */
+export function useModal(onClose: () => void, { coversPage = false } = {}) {
   const ref = useRef<HTMLDialogElement>(null);
   // The page behind is out of reach, and so is its notice bar.
   const notice = useNotice((state) => state.notice);
@@ -21,6 +24,8 @@ export function useModal(onClose: () => void) {
   useLayoutEffect(() => {
     const dialog = ref.current;
     const opener = document.activeElement;
+    const hasScrollbar = window.innerWidth > document.documentElement.clientWidth;
+    dialog?.toggleAttribute('data-keeps-gutter', hasScrollbar && !coversPage);
     dialog?.showModal();
     return () => {
       dialog?.close();
@@ -32,7 +37,7 @@ export function useModal(onClose: () => void) {
         document.addEventListener('fullscreenchange', returnFocus, { once: true });
       }
     };
-  }, []);
+  }, [coversPage]);
 
   const props = {
     ref,
@@ -67,7 +72,7 @@ export function Dialog({ title, size = 'normal', onClose, children, actions }: D
         <h2 id={titleId} className="px-6 pt-5 text-lg font-semibold">
           {title}
         </h2>
-        <div className="min-h-0 overflow-y-auto px-6 py-4 text-sm leading-relaxed text-stone-700">
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-6 py-4 text-sm leading-relaxed text-stone-700">
           {children}
         </div>
         <DialogFailure text={failure} />
