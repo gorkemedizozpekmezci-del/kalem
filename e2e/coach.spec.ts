@@ -118,6 +118,8 @@ test('while costs are hidden, there is no hourly rate', async ({ page }) => {
 });
 
 test('tips lead to their part, are turned off one by one or all at once', async ({ page }) => {
+  // The button of the tips moves along while the page scrolls to a part, and a click would miss it.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await setUp(page, [quote], { ...DEFAULT_SETTINGS, hourlyRate });
   await page.goto('/#/quote/q');
   const tips = page.getByRole('button', { name: /^\d tips?$/ });
