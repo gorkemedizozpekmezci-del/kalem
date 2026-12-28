@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import v1 from '../src/domain/testing/v1/indexeddb.json' with { type: 'json' };
 import v3 from '../src/domain/testing/v3/indexeddb.json' with { type: 'json' };
 import v4 from '../src/domain/testing/v4/indexeddb.json' with { type: 'json' };
+import written from '../src/domain/testing/v4/document.json' with { type: 'json' };
 import printed from '../src/domain/testing/v4/pdf.json' with { type: 'json' };
 import { readPdf } from './pdf';
 import { test } from './test';
@@ -117,7 +118,24 @@ test('data and a client file of v4.0.1 keep working', async ({ page }) => {
   await expect(page.getByRole('row', { name: /TKL-2026-005/ })).toContainText('Approved');
 });
 
+test('documents say what they did in v4.0.1', async ({ page }) => {
+  await install(page, v4);
+  for (const [id, text] of Object.entries(written)) {
+    await page.goto(`/#/quote/${id}`);
+    await page.reload();
+    // The copy that is measured has not been divided into pages, which depends on the fonts.
+    const document = page.locator('.doc-measure').first();
+    await expect(document).toBeAttached();
+    expect(
+      (await document.evaluate((element) => element.textContent)).replace(/\s+/g, ''),
+      id,
+    ).toBe(text);
+  }
+});
+
 test('documents print as they did in v4.0.1 @pdf', async ({ page }) => {
+  // Documents use a font of the system. With another one, v4.0.1 breaks the pages elsewhere, too.
+  test.skip(process.platform !== 'win32', 'The pages were recorded on Windows');
   await install(page, v4);
   for (const [id, pages] of Object.entries(printed)) {
     await page.goto(`/#/quote/${id}`);
