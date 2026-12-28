@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import {
   parseBackup,
   planImport,
+  resolveImport,
   type Backup,
   type BackupError,
   type ConflictDecision,
@@ -55,9 +56,9 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
         workspace.importBackup(backup, decisions, replacesLibrary).finally(() => {
           setIsSaving(false);
         }),
-      ({ library, ...quotes }) => {
+      ({ library, added, copied, replaced, skipped, unchanged }) => {
         onClose();
-        const texts = [t('notice.imported', quotes)];
+        const texts = [t('notice.imported', { added, copied, replaced, skipped, unchanged })];
         if (Object.values(library).some((count) => count > 0)) {
           texts.push(t('notice.importedLibrary', library));
         }
@@ -165,6 +166,12 @@ function ImportReview({
   const library = backup.kind === 'workspace' ? planLibraryImport(existing, backup) : null;
   const newEntries = library ? countEntries(library.added) : 0;
   const differentEntries = library ? countEntries(library.different) : 0;
+  // Depends on the decisions, because a quote that is not taken cannot be linked either.
+  const { linked } = resolveImport(existing, backup, decisions, {
+    newId: () => 'preview',
+    year: new Date().getFullYear(),
+    replaceLibrary: replacesLibrary,
+  }).summary;
   const decisionFor = (number: string) => decisions.get(number) ?? 'skip';
   const numbers = plan.conflicts.map(({ incoming }) => incoming.number);
   const counts = [
@@ -195,7 +202,8 @@ function ImportReview({
           onChange={onReplaceLibrary}
         />
       )}
-      {plan.added.length + plan.conflicts.length + newEntries + differentEntries === 0 && (
+      {linked > 0 && <p className="mt-3">{t('import.links', { count: linked })}</p>}
+      {plan.added.length + plan.conflicts.length + newEntries + differentEntries + linked === 0 && (
         <p className="mt-3">{t('import.nothing')}</p>
       )}
       {backup.kind === 'workspace' && hasNoOwnData(existing) && (

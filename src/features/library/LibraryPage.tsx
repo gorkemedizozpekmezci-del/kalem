@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { clientHistories } from '../../domain/client-history';
 import {
   clientName,
   type CatalogItem,
   type LibraryKind,
-  type SavedClient,
   type SavedTemplate,
 } from '../../domain/library';
 import { packageName } from '../../document/text';
@@ -15,7 +15,7 @@ import { Button } from '../../ui/Button';
 import { SearchField } from '../../ui/fields';
 import type { IconName } from '../../ui/Icon';
 import { NavLink } from '../../ui/NavLink';
-import { libraryHref, LIBRARY_TABS, type LibraryTab } from '../../ui/route';
+import { clientHref, libraryHref, LIBRARY_TABS, type LibraryTab } from '../../ui/route';
 import { usePageTitle } from '../../ui/usePageTitle';
 import { usePrivacy } from '../privacy';
 import { useWorkspace } from '../workspace';
@@ -123,14 +123,12 @@ const HEAD = 'px-4 py-2.5 font-medium';
 const CELL = 'px-4 py-3';
 const ROW = 'relative border-b border-stone-100 last:border-0 hover:bg-paper';
 
-/** The button covers the whole row, so the row is one click target. */
+/** Covers the whole row, so the row is one click target. */
+const ROW_TARGET = 'block text-left font-medium wrap-anywhere after:absolute after:inset-0';
+
 function RowButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="block text-left font-medium wrap-anywhere after:absolute after:inset-0"
-    >
+    <button type="button" onClick={onClick} className={ROW_TARGET}>
       {children}
     </button>
   );
@@ -139,14 +137,16 @@ function RowButton({ onClick, children }: { onClick: () => void; children: React
 function Clients() {
   const { t, language } = useI18n();
   const clients = useWorkspace((state) => state.clients);
-  const [open, setOpen] = useState<SavedClient | 'new' | null>(null);
+  const quotes = useWorkspace((state) => state.quotes);
+  const histories = useMemo(() => clientHistories(clients, quotes), [clients, quotes]);
+  const [isAdding, setIsAdding] = useState(false);
   return (
     <>
       <EntryList
         action={{
           label: t('library.clients.new'),
           run: () => {
-            setOpen('new');
+            setIsAdding(true);
           },
         }}
         tab="clients"
@@ -160,6 +160,7 @@ function Clients() {
                 <th className={HEAD}>{t('editor.client')}</th>
                 <th className={HEAD}>{t('party.email')}</th>
                 <th className={`${HEAD} hidden md:table-cell`}>{t('party.phone')}</th>
+                <th className={`${HEAD} hidden text-right sm:table-cell`}>{t('quotes.title')}</th>
               </tr>
             </thead>
             <tbody>
@@ -169,13 +170,9 @@ function Clients() {
                 return (
                   <tr key={client.id} className={ROW}>
                     <td className={CELL}>
-                      <RowButton
-                        onClick={() => {
-                          setOpen(client);
-                        }}
-                      >
+                      <a href={clientHref(client.id)} className={ROW_TARGET}>
                         {title}
-                      </RowButton>
+                      </a>
                       {party.name.trim() !== '' && party.name.trim() !== title && (
                         <span className="mt-0.5 block text-xs wrap-anywhere text-stone-600">
                           {party.name}
@@ -184,6 +181,9 @@ function Clients() {
                     </td>
                     <td className={`${CELL} break-all text-stone-700`}>{party.email}</td>
                     <td className={`${CELL} hidden text-stone-700 md:table-cell`}>{party.phone}</td>
+                    <td className={`${CELL} hidden text-right tabular-nums sm:table-cell`}>
+                      {histories.get(client.id)?.families.length}
+                    </td>
                   </tr>
                 );
               })}
@@ -191,11 +191,11 @@ function Clients() {
           </table>
         )}
       </EntryList>
-      {open && (
+      {isAdding && (
         <ClientDialog
-          client={open === 'new' ? null : open}
+          client={null}
           onClose={() => {
-            setOpen(null);
+            setIsAdding(false);
           }}
         />
       )}

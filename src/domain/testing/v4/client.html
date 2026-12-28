@@ -1,0 +1,829 @@
+<!doctype html>
+    <html lang="tr">
+      <head>
+        <meta charset="utf-8" />
+        <meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;sha256-axY7RZlBMbEg8GuwFnhT4iczJq0xtMIoiIpmjvXS9Yg=&#39;; style-src &#39;sha256-ljcNWIvLUDkW5fsjyVgfQYMGJQIKp2+1mW5DVU17eUo=&#39;; img-src data:; base-uri &#39;none&#39;; form-action &#39;none&#39;" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="referrer" content="no-referrer" />
+        <meta name="robots" content="noindex" />
+        <title>TKL-2026-005 · Kurumsal web sitesi ve müşteri portalı</title>
+        <style>:root{--accent:#1f3a5f}
+/* The look of the file that clients open. `--accent` is added per quote and readable on white. */
+:root {
+  color-scheme: light;
+  --ink: #1b2430;
+  --muted: #55606e;
+  --rule: #d3d9e0;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  background: #f4f6f8;
+  color: var(--ink);
+  font:
+    16px/1.5 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+main {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 7rem;
+  background: white;
+}
+.draft {
+  margin-bottom: 1.5rem;
+  padding: 0.6rem 0.9rem;
+  border: 2px solid #92400e;
+  border-radius: 0.4rem;
+  color: #7c2d12;
+}
+.draft strong {
+  margin-right: 0.4rem;
+}
+.brand,
+.row,
+.totals > div,
+.bar p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.brand {
+  align-items: center;
+  padding-bottom: 1.1rem;
+  border-bottom: 3px solid var(--accent);
+}
+.brand img {
+  max-width: 60%;
+  max-height: 4rem;
+}
+.wordmark {
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+h1 {
+  margin-top: 1.5rem;
+  font-size: 1.75rem;
+  line-height: 1.25;
+}
+h2 {
+  color: var(--accent);
+  font-size: 1.2rem;
+}
+h3 {
+  margin-top: 1.5rem;
+  font-size: 1rem;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  margin-top: 0.75rem;
+}
+.meta > div {
+  display: flex;
+  gap: 0.4rem;
+}
+dt,
+.muted,
+.note,
+.facts {
+  color: var(--muted);
+}
+dd,
+.amount {
+  font-variant-numeric: tabular-nums;
+}
+.parties {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.75rem;
+}
+.parties h2 {
+  font-size: 0.9rem;
+}
+.parties h2 + p {
+  font-weight: 600;
+}
+section {
+  margin-top: 2.5rem;
+}
+.note,
+.facts {
+  font-size: 0.875rem;
+}
+.lines {
+  margin-top: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.lines > li {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--rule);
+}
+.row {
+  font-weight: 600;
+}
+.amount {
+  flex: none;
+  max-width: 55%;
+  text-align: right;
+}
+.period {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+  text-align: right;
+}
+.text {
+  margin-top: 0.35rem;
+  white-space: pre-wrap;
+}
+.subtotal {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--ink);
+}
+.bank {
+  margin-top: 0.5rem;
+}
+.bank dd {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}
+.deliverables {
+  margin-top: 0.35rem;
+  padding-left: 1.2rem;
+  color: var(--muted);
+}
+.options label {
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 2.75rem;
+}
+.options li:has(input:enabled) label {
+  cursor: pointer;
+}
+.options .amount {
+  margin-left: auto;
+}
+.options .facts,
+.options .text {
+  margin-left: 2.35rem;
+}
+input {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  accent-color: var(--accent);
+}
+.tiers {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+.tiers label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid #7b8794;
+  border-radius: 0.4rem;
+}
+.tiers label:has(input:enabled) {
+  cursor: pointer;
+}
+.tiers label:has(input:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.tiers .amount {
+  margin-left: auto;
+  font-weight: 700;
+}
+.tiers .text {
+  display: block;
+}
+.mark {
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+fieldset {
+  margin-top: 0.75rem;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0;
+  font-weight: 600;
+}
+fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+.copy + .note {
+  margin-top: 0.75rem;
+}
+.totals {
+  margin-top: 0.5rem;
+}
+.totals > div {
+  padding: 0.35rem 0;
+}
+.totals > div:last-child {
+  margin-top: 0.4rem;
+  padding-top: 0.7rem;
+  border-top: 2px solid var(--accent);
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.totals > div:last-child dt {
+  color: inherit;
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid #7b8794;
+  border-radius: 0.4rem;
+  background: white;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+}
+button {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid #7b8794;
+  border-radius: 0.4rem;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: white;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-top: 1px solid var(--rule);
+  background: white;
+}
+.bar p {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem;
+}
+.bar strong {
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+/* Keeps what has the focus clear of the bar. */
+html {
+  scroll-padding-bottom: 5rem;
+}
+
+@media print {
+  @page {
+    margin: 15mm;
+  }
+  body,
+  main {
+    background: none;
+  }
+  main {
+    max-width: none;
+    padding: 0;
+  }
+  body {
+    font-size: 10.5pt;
+  }
+  button,
+  .bar,
+  .reply {
+    display: none;
+  }
+  .lines > li,
+  .tiers label,
+  .totals {
+    break-inside: avoid;
+  }
+  h2,
+  h3,
+  .note {
+    break-after: avoid;
+  }
+}
+</style>
+      </head>
+      <body>
+         <main>
+      
+      <header>
+        <div class="brand">
+          <p class="wordmark">Stüdyo Kalem</p>
+          <button type="button" data-print hidden>Yazdır</button>
+        </div>
+        <h1>Kurumsal web sitesi ve müşteri portalı</h1>
+        <dl class="meta">
+          <div>
+            <dt>Teklif no</dt>
+            <dd>TKL-2026-005</dd>
+          </div>
+          <div>
+            <dt>Tarih</dt>
+            <dd>5 Oca 2026</dd>
+          </div>
+          <div>
+            <dt>Son geçerlilik</dt>
+            <dd>1 Oca 2099</dd>
+          </div>
+        </dl>
+      </header>
+      <div class="parties">
+           <div>
+                <h2>Teklifi veren</h2>
+                <p>Stüdyo Kalem</p><p>Ayşe Işık</p><p>Çınar Sokak No: 12/4</p><p>Kadıköy, İstanbul</p><p>Kadıköy · Vergi no: 1234567890</p><p>merhaba@studyokalem.example</p><p>+90 212 000 00 00</p><p>studyokalem.example</p>
+              </div> <div>
+                <h2>Müşteri</h2>
+                <p>Mavi Liman Lojistik A.Ş.</p><p>Deniz Yılmaz</p><p>Çınar Sokak No: 12/4</p><p>Kadıköy, İstanbul</p><p>deniz@maviliman.example</p><p>+90 212 000 00 00</p>
+              </div>
+        </div>
+       <section>
+      <h2>Paketler</h2>
+      <p class="note"><span id="packages-note">Bir paket seçin. Tutarlar, işaretli opsiyonel kalemlerle birlikte ödenecek toplamdır.</span></p>  <p class="note" data-no-script>Bu görünümde seçim yapılamıyor. Seçim yapmak için dosyayı JavaScript açık bir tarayıcıda açın.</p>
+            <div class="tiers" role="radiogroup" aria-labelledby="packages-note">
+               <label>
+                    <input
+                      type="radio"
+                      name="package"
+                      data-tier="0"
+                      autocomplete="off"
+                      disabled
+                    />
+                    <span>
+                      <strong>Temel</strong>
+                      
+                      <span class="text muted">Yayına çıkmak için gereken en küçük kapsam.</span>
+                    </span>
+                    <span class="amount" data-tier-payable
+                      >₺2.138,78</span
+                    >
+                  </label> <label>
+                    <input
+                      type="radio"
+                      name="package"
+                      data-tier="1"
+                      autocomplete="off"
+                      disabled checked
+                    />
+                    <span>
+                      <strong>Standart</strong>
+                      <span class="mark">Önerilen</span>
+                      
+                    </span>
+                    <span class="amount" data-tier-payable
+                      >₺12.061,91</span
+                    >
+                  </label> <label>
+                    <input
+                      type="radio"
+                      name="package"
+                      data-tier="2"
+                      autocomplete="off"
+                      disabled
+                    />
+                    <span>
+                      <strong>Kapsamlı</strong>
+                      
+                      
+                    </span>
+                    <span class="amount" data-tier-payable
+                      >₺37.388,68</span
+                    >
+                  </label>
+            </div>
+    </section>
+       <section>
+      <h2>Kapsam ve fiyatlar: <span data-in="0" hidden>Temel</span><span data-in="1">Standart</span><span data-in="2" hidden>Kapsamlı</span></h2>
+      <p class="note">Kalem tutarlarına KDV dahil değildir.</p> <div><h3>Keşif ve tasarım</h3>
+                <ul class="lines">
+                   <li>
+                        <p class="row">
+                          <span>Keşif ve tasarım, iş paketi 1</span>
+                          <span class="amount">₺1.250,75</span>
+                        </p>
+                         <p class="facts">
+      1 saat × ₺1.250,75 ·
+      KDV %10
+      
+    </p> <p class="text muted">Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar.</p>
+                      </li> <li data-in="1 2">
+                        <p class="row">
+                          <span>Keşif ve tasarım, iş paketi 3</span>
+                          <span class="amount">₺5.222,70</span>
+                        </p>
+                         <p class="facts">
+      4 × ₺1.450,75 ·
+      KDV %20
+      ·
+        %10 indirim:
+        -₺580,30
+    </p> 
+                      </li> <li data-in="2" hidden>
+                        <p class="row">
+                          <span>Keşif ve tasarım, iş paketi 9</span>
+                          <span class="amount">₺26.659,75</span>
+                        </p>
+                         <p class="facts">
+      13 × ₺2.050,75 ·
+      KDV %20
+      
+    </p> 
+                      </li>
+                </ul>
+                <p class="row subtotal"  data-in="0" hidden>
+        <span>Bölüm toplamı</span>
+        <span class="amount"
+          >₺1.250,75</span
+        >
+      </p><p class="row subtotal"  data-in="1">
+        <span>Bölüm toplamı</span>
+        <span class="amount"
+          >₺6.473,45</span
+        >
+      </p><p class="row subtotal"  data-in="2" hidden>
+        <span>Bölüm toplamı</span>
+        <span class="amount"
+          >₺33.133,20</span
+        >
+      </p></div><div><h3>Geliştirme</h3>
+                <ul class="lines">
+                   <li>
+                        <p class="row">
+                          <span>Geliştirme, iş paketi 1</span>
+                          <span class="amount">₺1.250,75</span>
+                        </p>
+                         <p class="facts">
+      1 saat × ₺1.250,75 ·
+      KDV %10
+      
+    </p> <p class="text muted">Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar.</p>
+                      </li> <li data-in="1 2">
+                        <p class="row">
+                          <span>Geliştirme, iş paketi 3</span>
+                          <span class="amount">₺5.222,70</span>
+                        </p>
+                         <p class="facts">
+      4 × ₺1.450,75 ·
+      KDV %20
+      ·
+        %10 indirim:
+        -₺580,30
+    </p> 
+                      </li>
+                </ul>
+                <p class="row subtotal"  data-in="0" hidden>
+        <span>Bölüm toplamı</span>
+        <span class="amount"
+          >₺1.250,75</span
+        >
+      </p><p class="row subtotal"  data-in="1">
+        <span>Bölüm toplamı</span>
+        <span class="amount"
+          >₺6.473,45</span
+        >
+      </p><p class="row subtotal"  data-in="2" hidden>
+        <span>Bölüm toplamı</span>
+        <span class="amount"
+          >₺6.473,45</span
+        >
+      </p></div>
+    </section>
+       <section data-in="2" hidden>
+      <h2>Opsiyonel kalemler</h2>
+      <p class="note">İşaretli kalemler toplama dahildir.</p>  
+            <ul class="lines options">
+               <li data-in="2" hidden>
+                    <label class="row">
+                      <input
+                        type="checkbox"
+                        data-option="5"
+                        autocomplete="off"
+                        disabled
+                      />
+                      <span>Geliştirme, iş paketi 9</span> <span class="amount">₺26.659,75</span>
+                    </label>
+                    <p class="facts">Geliştirme</p>
+                     <p class="facts">
+      13 × ₺2.050,75 ·
+      KDV %20
+      
+    </p> 
+                  </li>
+            </ul>
+    </section>
+       <section data-in="0 1">
+      <h2>Bu pakette olmayanlar</h2>
+      <p class="note">Altlarında hangi paketlerde oldukları yazar.</p> <ul class="lines">
+             <li data-in="0" hidden>
+                  <p class="row">
+                    <span>Keşif ve tasarım, iş paketi 3</span>
+                    <span class="amount">₺5.222,70</span>
+                  </p>
+                  <p class="facts">
+                    Standart, Kapsamlı
+                    
+                  </p>
+                </li> <li data-in="0 1">
+                  <p class="row">
+                    <span>Keşif ve tasarım, iş paketi 9</span>
+                    <span class="amount">₺26.659,75</span>
+                  </p>
+                  <p class="facts">
+                    Kapsamlı
+                    
+                  </p>
+                </li> <li data-in="0" hidden>
+                  <p class="row">
+                    <span>Geliştirme, iş paketi 3</span>
+                    <span class="amount">₺5.222,70</span>
+                  </p>
+                  <p class="facts">
+                    Standart, Kapsamlı
+                    
+                  </p>
+                </li> <li data-in="0 1">
+                  <p class="row">
+                    <span>Geliştirme, iş paketi 9</span>
+                    <span class="amount">₺26.659,75</span>
+                  </p>
+                  <p class="facts">
+                    Kapsamlı
+                    · Opsiyonel
+                  </p>
+                </li>
+          </ul>
+    </section>
+       <section>
+      <h2>Fiyat özeti</h2>
+        <dl class="totals" data-totals>
+            <div>
+                  <dt>%5 indirim</dt>
+                  <dd>-₺647,35</dd>
+                </div><div>
+                  <dt>Net toplam</dt>
+                  <dd>₺12.299,55</dd>
+                </div><div>
+                  <dt>KDV %10</dt>
+                  <dd>₺237,64</dd>
+                </div><div>
+                  <dt>KDV %20</dt>
+                  <dd>₺1.984,63</dd>
+                </div><div>
+                  <dt>Genel toplam</dt>
+                  <dd>₺14.521,82</dd>
+                </div><div>
+                  <dt>Stopaj %20</dt>
+                  <dd>-₺2.459,91</dd>
+                </div><div>
+                  <dt>Ödenecek tutar</dt>
+                  <dd>₺12.061,91</dd>
+                </div>
+          </dl>
+    </section>
+       <section>
+      <h2>Ödeme planı</h2>
+        <ul class="lines">
+             <li>
+                  <p class="row">
+                    <span
+                      >Peşinat</span
+                    >
+                    <span class="amount" data-payment>₺4.824,77</span>
+                  </p>
+                  <p class="facts">%40 · Teklif onaylandığında</p>
+                </li> <li>
+                  <p class="row">
+                    <span
+                      >2. ödeme</span
+                    >
+                    <span class="amount" data-payment>₺3.618,57</span>
+                  </p>
+                  <p class="facts">%30 · Teslimde: Aşama 3: teslim</p>
+                </li> <li>
+                  <p class="row">
+                    <span
+                      >Kapanış</span
+                    >
+                    <span class="amount" data-payment>₺3.618,57</span>
+                  </p>
+                  <p class="facts">%30 · 30 Nis 2026</p>
+                </li>
+          </ul>
+    </section>
+       <section>
+      <h2>Teslimat takvimi</h2>
+      <p class="note">Süreler iş günü olarak hesaplanmıştır; hafta sonları dahil değildir.</p>  <ol class="lines">
+             <li>
+                  <p class="row">
+                    <span
+                      >Aşama 1: teslim</span
+                    >
+                    <span class="period">2 Şub 2026 – 11 Şub 2026</span>
+                  </p>
+                  
+                  <ul class="deliverables">
+                      <li>Çalışan sürüm</li><li>Kısa kullanım notu</li>
+                    </ul>
+                </li> <li>
+                  <p class="row">
+                    <span
+                      >Aşama 2: teslim</span
+                    >
+                    <span class="period">11 Şub 2026 – 20 Şub 2026</span>
+                  </p>
+                  
+                  <ul class="deliverables">
+                      <li>Çalışan sürüm</li><li>Kısa kullanım notu</li>
+                    </ul>
+                </li> <li>
+                  <p class="row">
+                    <span
+                      >Aşama 3: teslim</span
+                    >
+                    <span class="period">20 Şub 2026 – 3 Mar 2026</span>
+                  </p>
+                  
+                  <ul class="deliverables">
+                      <li>Çalışan sürüm</li><li>Kısa kullanım notu</li>
+                    </ul>
+                </li> <li>
+                  <p class="row">
+                    <span
+                      >Aşama 4: teslim</span
+                    >
+                    <span class="period">3 Mar 2026 – 12 Mar 2026</span>
+                  </p>
+                  
+                  <ul class="deliverables">
+                      <li>Çalışan sürüm</li><li>Kısa kullanım notu</li>
+                    </ul>
+                </li> <li>
+                  <p class="row">
+                    <span
+                      >Aşama 5: teslim</span
+                    >
+                    <span class="period">12 Mar 2026 – 23 Mar 2026</span>
+                  </p>
+                  
+                  <ul class="deliverables">
+                      <li>Çalışan sürüm</li><li>Kısa kullanım notu</li>
+                    </ul>
+                </li> <li>
+                  <p class="row">
+                    <span
+                      >Aşama 6: teslim</span
+                    >
+                    <span class="period">23 Mar 2026 – 1 Nis 2026</span>
+                  </p>
+                  
+                  <ul class="deliverables">
+                      <li>Çalışan sürüm</li><li>Kısa kullanım notu</li>
+                    </ul>
+                </li>
+          </ol>
+    </section>
+       <section>
+      <h2>Banka bilgileri</h2>
+       <dl class="bank">
+            <div>
+                  <dt>Hesap sahibi</dt>
+                  <dd>Stüdyo Kalem</dd>
+                </div><div>
+                  <dt>Banka</dt>
+                  <dd>Örnek Bank</dd>
+                </div><div>
+                  <dt>IBAN</dt>
+                  <dd>TR33 0006 1005 1978 6457 8413 26</dd>
+                </div><div>
+                  <dt>SWIFT / BIC</dt>
+                  <dd>ORNKTRIS</dd>
+                </div>
+          </dl>
+    </section>
+       <section>
+      <h2>Notlar</h2>
+       <p class="text">Bu teklif iki revizyon turu içerir.
+
+Sorularınız için bize yazabilirsiniz.</p>
+    </section>
+       <section>
+      <h2>Şartlar ve koşullar</h2>
+       <p class="text">Net 30</p>
+    </section>
+       <section class="reply">
+          <h2 id="summary-title">Yanıtınız</h2>
+          <p class="note" id="summary-note">
+            Yanıtınız kendiliğinden gitmez. Birini seçin, metni kopyalayın ve teklifi verene gönderin.
+          </p>
+          <p class="text"><strong>Seçilen paket: <span data-in="0" hidden>Temel</span><span data-in="1">Standart</span><span data-in="2" hidden>Kapsamlı</span></strong></p>
+          <fieldset data-answer hidden>
+              <legend>Bu teklif için kararınız</legend>
+              <label>
+                    <input
+                      type="radio"
+                      name="decision"
+                      value="accept"
+                      data-decision
+                      autocomplete="off"
+                      disabled
+                    />
+                    <span>Bu hâliyle kabul ediyorum</span>
+                  </label><label>
+                    <input
+                      type="radio"
+                      name="decision"
+                      value="change"
+                      data-decision
+                      autocomplete="off"
+                      disabled
+                    />
+                    <span>Değişiklik istiyorum</span>
+                  </label>
+              <p class="note">Değişiklik istiyorsanız ne istediğinizi mesajınıza ekleyin.</p>
+            </fieldset>
+          <textarea
+            readonly
+            rows="12"
+            data-summary
+            aria-labelledby="summary-title"
+            aria-describedby="summary-note"
+          >
+Teklif: Kurumsal web sitesi ve müşteri portalı
+Teklif no: TKL-2026-005
+Seçilen paket: Standart
+
+%5 indirim: -₺647,35
+Net toplam: ₺12.299,55
+KDV %10: ₺237,64
+KDV %20: ₺1.984,63
+Genel toplam: ₺14.521,82
+Stopaj %20: -₺2.459,91
+Ödenecek tutar: ₺12.061,91</textarea>
+          <div class="copy">
+            <button type="button" class="primary" data-copy hidden>
+              Yanıtı kopyala
+            </button>
+            <p role="status" data-copy-status></p>
+          </div>
+          <p class="note">Yanıt kodu imza yerine geçmez.</p>
+        </section>
+    </main>
+     <div class="bar" data-bar hidden>
+        <p role="status">
+          <span><span data-in="0" hidden>Temel</span><span data-in="1">Standart</span><span data-in="2" hidden>Kapsamlı</span> · Ödenecek tutar</span>
+          <strong data-payable>₺12.061,91</strong>
+        </p>
+      </div>
+        <script type="application/json" id="quote">{"language":"tr","currency":"TRY","number":"TKL-2026-005","title":"Kurumsal web sitesi ve müşteri portalı","isDraft":false,"fingerprint":"5aaac5fd1a","lines":[{"net":125075,"taxRateBps":1000,"tiers":[0,1,2],"option":null},{"net":522270,"taxRateBps":2000,"tiers":[1,2],"option":null},{"net":2665975,"taxRateBps":2000,"tiers":[2],"option":null},{"net":125075,"taxRateBps":1000,"tiers":[0,1,2],"option":null},{"net":522270,"taxRateBps":2000,"tiers":[1,2],"option":null},{"net":2665975,"taxRateBps":2000,"tiers":[2],"option":{"title":"Geliştirme, iş paketi 9","isSelected":false}}],"packages":{"names":["Temel","Standart","Kapsamlı"],"initial":1},"discount":{"kind":"percent","rateBps":500},"withholding":{"enabled":true,"rateBps":2000},"shares":[4000,3000,3000],"labels":{"doc.discount":"İndirim","doc.discountRate":"{rate} indirim","doc.netTotal":"Net toplam","doc.tax":"KDV {rate}","doc.grandTotal":"Genel toplam","doc.withholding":"Stopaj {rate}","doc.payable":"Ödenecek tutar","doc.number":"Teklif no","file.scope":"Teklif kapsamı","file.chosen":"Seçilen opsiyonel kalemler","file.notChosen":"Seçilmeyen opsiyonel kalemler","file.chosenTotal":"Seçilen opsiyonel kalemler","file.none":"Yok","file.summary.title":"Teklif","file.summary.draft":"Durum: TASLAK","file.copied":"Özet kopyalandı.","file.copyFailed":"Kopyalanamadı. Yukarıdaki metin seçildi, elle kopyalayın.","file.reply.copied":"Yanıt kopyalandı. Şimdi bir mesaja yapıştırıp gönderin.","file.reply.missing":"Önce kararınızı seçin.","file.reply.answer":"Yanıt","file.reply.accept":"Bu hâliyle kabul ediyorum","file.reply.change":"Değişiklik istiyorum","file.reply.code":"Yanıt kodu","file.package":"Seçilen paket"}}</script>
+        <script>(function(){var e={tr:`tr-TR`,en:`en-GB`},t=(e,t={})=>e.replace(/\{(\w+)\}/g,(e,n)=>String(t[n]??e));function n(t){let n=e[t],r=new Intl.DateTimeFormat(n,{dateStyle:`medium`,timeZone:`UTC`}),i=new Intl.DateTimeFormat(n,{dateStyle:`medium`,timeStyle:`short`}),a=new Map,o=e=>{let t=a.get(e);if(t)return t;let r=new Intl.NumberFormat(n,{style:`currency`,currency:e});return a.set(e,r),r};return{formatMoney:(e,t)=>o(t).format(e/100+0),formatRate:e=>new Intl.NumberFormat(n,{style:`percent`,maximumFractionDigits:2}).format(e/1e4),formatDecimal:(e,t,r=0)=>new Intl.NumberFormat(n,{minimumFractionDigits:r,maximumFractionDigits:t}).format(e/10**t),formatQuantity:(e,t)=>new Intl.NumberFormat(n,{maximumFractionDigits:3,...t!==`fixed`&&{style:`unit`,unit:t,unitDisplay:`long`}}).format(e/1e3),decimalSeparator:t===`tr`?`,`:`.`,formatDate:e=>r.format(new Date(`${e}T00:00:00Z`)),formatDateTime:e=>i.format(new Date(e))}}function r(e){let t=Number(e);if(!Number.isSafeInteger(t))throw RangeError(`Amount exceeds the supported range`);return t}function i(e,t,n){let i=BigInt(n);return r((BigInt(e)*BigInt(t)*2n+i)/(i*2n))}function a(e){return e.reduce((e,t)=>e+t,0)}function o(e,t){if(e.length!==t.length)throw RangeError(`Cannot pair arrays of different length`);return e.map((e,n)=>[e,t[n]])}function s(e,t){if(e===0)return t.map(()=>0);let n=t.reduce((e,t)=>e+BigInt(t),0n);if(n===0n)throw RangeError(`Cannot allocate an amount over zero weights`);let i=t.map((t,r)=>{let i=BigInt(e)*BigInt(t);return{index:r,share:i/n,remainder:i%n}}),a=BigInt(e)-i.reduce((e,t)=>e+t.share,0n),o=new Set([...i].sort((e,t)=>e.remainder===t.remainder?e.index-t.index:e.remainder>t.remainder?-1:1).slice(0,Number(a)).map(e=>e.index));return i.map(e=>r(e.share+(o.has(e.index)?1n:0n)))}function c(e,t){if(e.length===0)return{stages:[],unassignedBps:0};let n=e.map(e=>e.shareBps),r=1e4-a(n);return{stages:o(e,r===0?s(t,n):n.map(e=>i(t,e,1e4))).map(([e,t])=>({stageId:e.id,shareBps:e.shareBps,amount:t})),unassignedBps:r}}function l(e){let t=0x811c9dc5;for(let n of e)t=Math.imul(t^n,16777619)>>>0;let n=t>>>24^t&0xffffff;return[n>>>16,n>>>8&255,n&255]}function u(e,t,n){let r=e.flatMap(e=>Array.from({length:t},(n,r)=>e>>t-1-r&1)),i=[];for(let e=0;e<r.length;e+=n){let t=0;for(let i=e;i<e+n;i++)t=t*2+(r[i]??0);i.push(t)}return i}function d({decision:e,packageIndex:t,fingerprint:n,chosen:r}){if(t!==null&&t>7)throw Error(`Too many packages`);let i=[(t===null?1:2)*16+(t??0)*2+ +(e===`accept`),...(n.match(/../g)??[]).map(e=>parseInt(e,16)),...u(r.map(Number),1,8)];return[`KLM`,...u([...i,...l(i)],8,5).map(e=>`0123456789ABCDEFGHJKMNPQRSTVWXYZ`[e]).join(``).match(/.{1,4}/g)??[]].join(`-`)}function f(e,t){return t?t.kind===`percent`?i(e,t.rateBps,1e4):Math.min(t.amount,e):0}function p({lines:e,discount:t,withholding:n}){let r=e.map(e=>e.net),c=a(r),l=f(c,t),u=o(r,s(l,r)).map(([e,t])=>e-t),d=new Map;for(let[{taxRateBps:t},n]of o(e,u))d.set(t,(d.get(t)??0)+n);let p=[...d].sort(([e],[t])=>e-t).map(([e,t])=>({rateBps:e,base:t,amount:i(t,e,1e4)})),m=c-l,h=a(p.map(e=>e.amount)),g=m+h,_=n.enabled?i(m,n.rateBps,1e4):0;return{subtotal:c,quoteDiscount:l,discountedNets:u,netTotal:m,taxes:p,taxTotal:h,grandTotal:g,withholding:_,payable:g-_}}var m=e=>e.packages?.initial??null,h=({tiers:e},t)=>t===null||e===null||e.includes(t);function g(e,t,n=m(e)){let r=e.lines.filter((e,r)=>h(e,n)&&(!e.option||t.has(r))),i=r.filter(e=>e.option),o=p({lines:r,discount:e.discount,withholding:e.withholding}),s=a(i.map(e=>e.net)),l=e.shares.map((e,t)=>({id:String(t),shareBps:e}));return{...o,optionsNet:s,scopeNet:o.subtotal-s,payments:c(l,o.payable).stages.map(e=>e.amount)}}function _(e,r,i=m(e)){let{formatMoney:a,formatRate:o}=n(e.language),s=(n,r)=>t(e.labels[n],r),c=(t,n)=>({label:t,value:a(n,e.currency)});return[...e.lines.some(e=>e.option&&h(e,i))?[c(s(`file.scope`),r.scopeNet),c(s(`file.chosenTotal`),r.optionsNet)]:[],...r.quoteDiscount>0?[c(e.discount?.kind===`percent`?s(`doc.discountRate`,{rate:o(e.discount.rateBps)}):s(`doc.discount`),-r.quoteDiscount)]:[],c(s(`doc.netTotal`),r.netTotal),...r.taxes.map(e=>c(s(`doc.tax`,{rate:o(e.rateBps)}),e.amount)),...e.withholding.enabled?[c(s(`doc.grandTotal`),r.grandTotal),c(s(`doc.withholding`,{rate:o(e.withholding.rateBps)}),-r.withholding)]:[],c(s(e.withholding.enabled?`doc.payable`:`doc.grandTotal`),r.payable)]}function v(e,t,n,r=m(e)){return e.fingerprint===null||n===null?null:d({decision:n,packageIndex:r,fingerprint:e.fingerprint,chosen:e.lines.flatMap((e,n)=>e.option?[t.has(n)&&h(e,r)]:[])})}function y(e,t,r=null,i=m(e)){let{formatMoney:a}=n(e.language),o=e=>e.replace(/\s+/g,` `).trim(),s=n=>{let r=e.lines.flatMap((r,s)=>r.option&&h(r,i)&&t.has(s)===n?[`- ${o(r.option.title)} (${a(r.net,e.currency)})`]:[]);return r.length>0?r:[`- ${e.labels[`file.none`]}`]},c=v(e,t,r,i);return[`${e.labels[`file.summary.title`]}: ${o(e.title)}`,`${e.labels[`doc.number`]}: ${o(e.number)}`,...e.isDraft?[e.labels[`file.summary.draft`]]:[],...c!==null&&r?[`${e.labels[`file.reply.answer`]}: ${e.labels[`file.reply.${r}`]}`]:[],...i===null?[]:[`${e.labels[`file.package`]}: ${o(e.packages?.names[i]??``)}`],``,...e.lines.some(e=>e.option&&h(e,i))?[`${e.labels[`file.chosen`]}:`,...s(!0),``,`${e.labels[`file.notChosen`]}:`,...s(!1),``]:[],..._(e,g(e,t,i),i).map(({label:e,value:t})=>`${e}: ${t}`),...c===null?[]:[``,`${e.labels[`file.reply.code`]}: ${c}`]].join(`
+`)}var b=e=>document.querySelector(e),x=JSON.parse(b(`#quote`)?.textContent??``),{formatMoney:S}=n(x.language),C=[...document.querySelectorAll(`[data-option]`)],w=[...document.querySelectorAll(`[data-tier]`)],T=[...document.querySelectorAll(`[data-decision]`)],E=document.querySelector(`[data-summary]`),D=b(`[data-copy-status]`);function O(e,...t){let n=document.createElement(e);return n.append(...t),n}function k(){let e=T.find(e=>e.checked)?.value;return e===`accept`||e===`change`?e:null}function A(){let e=new Set(C.filter(e=>e.checked).map(e=>Number(e.dataset.option))),t=w.findIndex(e=>e.checked),n=t<0?m(x):t;for(let e of document.querySelectorAll(`[data-in]`))e.hidden=!e.dataset.in?.split(` `).includes(String(n));document.querySelectorAll(`[data-tier-payable]`).forEach((t,n)=>{t.textContent=S(g(x,e,n).payable,x.currency)});let r=g(x,e,n);b(`[data-totals]`)?.replaceChildren(..._(x,r,n).map(({label:e,value:t})=>O(`div`,O(`dt`,e),O(`dd`,t)))),document.querySelectorAll(`[data-payment]`).forEach((e,t)=>{e.textContent=S(r.payments[t]??0,x.currency)});let i=b(`[data-payable]`);i&&(i.textContent=S(r.payable,x.currency)),E&&(E.value=y(x,e,k(),n)),D&&(D.textContent=``)}async function j(e){try{return await navigator.clipboard.writeText(e.value),!0}catch{e.focus(),e.select();try{return document.execCommand(`copy`)}catch{return!1}}}for(let e of[...w,...C,...T])e.disabled=!1,e.addEventListener(`change`,A);for(let e of document.querySelectorAll(`[data-print], [data-copy], [data-bar], [data-answer]`))e.hidden=!1;document.querySelectorAll(`[data-no-script]`).forEach(e=>{e.remove()}),b(`[data-print]`)?.addEventListener(`click`,()=>{window.print()}),b(`[data-copy]`)?.addEventListener(`click`,()=>{E&&D&&(T[0]&&k()===null?(D.textContent=x.labels[`file.reply.missing`],T[0].focus()):j(E).then(e=>{let t=T[0]?`file.reply.copied`:`file.copied`;D.textContent=x.labels[e?t:`file.copyFailed`]}))}),window.addEventListener(`pageshow`,A)})();</script>
+      </body>
+    </html> 

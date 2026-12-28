@@ -214,14 +214,36 @@ interface MilestoneRowProps {
   i18n: I18n;
 }
 
-function SignatureParty({ label, party, i18n }: { label: string; party: ClientParty; i18n: I18n }) {
+interface SignaturePartyProps {
+  label: string;
+  party: ClientParty;
+  /** Data URL. Stands on the line. */
+  signature?: string | null;
+  i18n: I18n;
+}
+
+function SignatureParty({ label, party, signature = null, i18n }: SignaturePartyProps) {
+  const line = (
+    <p className="doc-signature-line doc-signature-space">{i18n.t('doc.signature.sign')}</p>
+  );
   return (
     <div>
       <p className="doc-label">{label}</p>
       <p className="doc-strong doc-signature-name">{party.company}</p>
       <p className="doc-signature-name">{party.name}</p>
       <p className="doc-signature-line">{i18n.t('doc.signature.date')}</p>
-      <p className="doc-signature-line doc-signature-space">{i18n.t('doc.signature.sign')}</p>
+      {signature === null ? (
+        line
+      ) : (
+        <div className="doc-signature-signed">
+          <img
+            className="doc-signature-image"
+            src={signature}
+            alt={i18n.t('doc.signature.image')}
+          />
+          {line}
+        </div>
+      )}
     </div>
   );
 }
@@ -593,8 +615,15 @@ export function buildDocument(quote: ClientQuote): DocumentContent {
     addHeading('signature', t('doc.signature'));
     add(
       'signature:fields',
-      <div className="doc-columns doc-signature">
-        <SignatureParty label={t('doc.sender')} party={quote.sender} i18n={i18n} />
+      <div
+        className={`doc-columns doc-signature${quote.signatureDataUrl === null ? '' : ' doc-signed'}`}
+      >
+        <SignatureParty
+          label={t('doc.sender')}
+          party={quote.sender}
+          signature={quote.signatureDataUrl}
+          i18n={i18n}
+        />
         <SignatureParty label={t('doc.client')} party={quote.client} i18n={i18n} />
       </div>,
     );

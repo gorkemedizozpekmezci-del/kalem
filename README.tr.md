@@ -32,6 +32,14 @@ temizlersiniz.
 | --------------------------------------------------------------------- | --------------------------------------------------------- |
 | ![Taban saat maliyeti ve önerilen satış ücreti](docs/hourly-rate.png) | ![Düzenleyicide teklif koçunun iki ipucu](docs/coach.png) |
 
+| Müşteri sayfası                                              | Komut paleti (`Ctrl+K`)                                           |
+| ------------------------------------------------------------ | ----------------------------------------------------------------- |
+| ![Bir müşterinin cari durumu ve teklifleri](docs/client.png) | ![Aramaya uyan müşteri ve teklifler tek kutuda](docs/palette.png) |
+
+| Raporlar                                               | İmza veya kaşe                            |
+| ------------------------------------------------------ | ----------------------------------------- |
+| ![Rapor, yıl ve dosya biçimi seçimi](docs/reports.png) | ![Fareyle imza çizme](docs/signature.png) |
+
 _Görüntülerdeki kişi ve firmalar uydurmadır. İngilizce görünen ekranların Türkçesi de vardır._
 
 ## Neler yapar?
@@ -75,6 +83,17 @@ _Görüntülerdeki kişi ve firmalar uydurmadır. İngilizce görünen ekranlar�
   kataloğa aktarır.
 - **Teklif koçu:** "ödemenin tamamı iş sonunda" gibi 12 sabit kuralla kısa ipuçları verir. Yapay zekâ
   değildir, göndermenizi engellemez; tek tek veya tümüyle kapatabilirsiniz.
+- **Müşteri sayfası:** bir müşterinin tüm tekliflerini, onaylanan, alınan ve kalan tutarları para birimi
+  bazında gösterir. Emin olunamayan eski teklifler yalnızca önerilir; siz eklemeden hesaba katılmaz.
+- **Raporlar (CSV):** teklif listesi, tahsilat defteri ve yalnızca size özel kârlılık raporu. Tutarlar para
+  birimiyle ayrı sütunlardadır, farklı para birimleri toplanmaz.
+- **İmza veya kaşe:** parmakla, kalemle ya da fareyle çizin veya görsel yükleyin. Hiçbir teklife
+  kendiliğinden eklenmez; "İmzamı ekle" ile tek tek eklersiniz. Yalnızca A4 belgede ve PDF'te görünür.
+- **Komut paleti:** `Ctrl+K` (Mac'te `Cmd+K`) veya üstteki **Ara** ile teklif, müşteri, kalem, şablon ve
+  komutları tek kutudan bulun. `cinar` yazınca "Çınar" da çıkar. Maliyetler gizliyken iç ekranlar
+  listelenmez.
+- **Yedek hatırlatması:** bir haftalık çalışmadan sonra hiç yedek yoksa veya son yedek 30 günden eskiyse
+  hatırlatır; "Şimdi değil" bir hafta erteler.
 - **Revizyon, durum ve yedek:** gönderilen teklif kilitlenir, değişiklik için yeni revizyon açılır.
 
 ## Çalıştırma
@@ -95,6 +114,16 @@ npm run dev
 - **2.x ve 3.x sürümlerinden geçiş:** teklifleriniz, yedekleriniz ve gönderdiğiniz HTML dosyalarının yanıt
   kodları çalışmaya devam eder. Geri dönüş yoktur: sürüm 3, sürüm 4'ün verilerini ve yedeklerini açamaz.
   Geçmeden önce yedek alın.
+- **4.x sürümünden geçiş:** teklifleriniz, müşterileriniz, ödemeleriniz, yedekleriniz ve gönderdiğiniz
+  dosyaların yanıt kodları çalışmaya devam eder; imzasız tekliflerin PDF'i aynı kalır. **Geri dönüş
+  yoktur:** sürüm 4, sürüm 5'in verilerini ve yedeklerini açamaz. Geçmeden önce yedek alın.
+- Eklenen imza yalnızca bir görseldir, **nitelikli elektronik imza yerine geçmez**. Yüklediğiniz fotoğrafın
+  arka planı silinmez.
+- Raporu indirirken programınıza uyan biçimi seçin: _Türkçe Excel_ noktalı virgül ve `1234,56`,
+  _Uluslararası_ virgül ve `1234.56` kullanır. Yanlış biçimde sütunlar tek sütunda toplanabilir; bu durumda
+  diğerini indirin. Formül gibi başlayan metinlerin önüne güvenlik için kesme işareti (`'`) konur.
+  Uluslararası biçim gerçek Excel'de denenmedi.
+- Yedek hatırlatması dosyanın tarayıcıya verildiğini bilir, kaydedip kaydetmediğinizi bilmez.
 - Örnek verileri temizlemek kendi kayıtlarınıza dokunmaz. Üzerinde çalıştığınız örnekler de siz
   işaretlemedikçe silinmez.
 - Kalem e-posta göndermez. Teklifi önce "Gönderildi olarak işaretle" ile kilitleyin, böylece
@@ -111,12 +140,14 @@ npm run dev
 - Kendi sunucunuzda barındırırsanız HTTPS kullanın. Düz HTTP'de tarayıcı, teklif ve HTML dosyası
   oluşturmak için gereken işlevleri kapatır.
 - Chrome, Edge, Firefox ve WebKit (Safari'nin motoru) ile otomatik olarak test edilir. Safari'nin kendisi,
-  gerçek telefonlar ve ekran okuyucular henüz denenmedi.
+  gerçek telefonlar, kalemler ve ekran okuyucular denenmedi.
 - PDF'yi Chrome veya Edge ile almanız önerilir; Firefox ve Safari'nin PDF'leri test edilmedi.
 - PDF alırken yazdırma penceresindeki kağıt (A4), kenar boşluğu ve ölçek ayarlarını değiştirmeyin.
 - Şablonlardaki miktarlar örnektir, fiyatlar 0 gelir. Örnek şartlar hukuki tavsiye değildir.
 - Kalem vergi danışmanlığı vermez; oranları mali müşavirinize sorun. KDV tevkifatı ve kur çevirme
   desteklenmez.
+
+Sürüm 5 planlanan son sürümdür.
 
 Hesaplama kuralları, proje yapısı ve testler için [İngilizce README](README.md) dosyasına bakın.
 

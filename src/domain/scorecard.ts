@@ -10,7 +10,7 @@ import { agreedRevision, groupFamilies, type QuoteFamily } from './lifecycle';
 import { computeMargin, toProfit, type Profit } from './margin';
 import { mulDivRound, sum } from './money';
 import { computePricing } from './pricing';
-import { isSample } from './samples';
+import { ownFamilies } from './samples';
 import {
   FULL_RATE_BPS,
   MAX_LINE_AMOUNT,
@@ -233,9 +233,7 @@ export function computeCalibration(
     jobs.flatMap((job) => (job.completedOn === null ? [] : [[job.id, job] as const])),
   );
   const families = groupFamilies(quotes.filter(({ number }) => completed.has(number)));
-  const own = families.filter(({ current }) => !isSample(current));
-  // Samples only show what this looks like. They never count among the work of the author.
-  const counted = (own.length > 0 ? own : families)
+  const counted = ownFamilies(families)
     .flatMap((family): CalibrationJob[] => {
       const job = completed.get(family.number);
       const card = computeScorecard(family, job, workdayMilli);

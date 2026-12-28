@@ -222,3 +222,10 @@ describe('the file of a quote with packages', () => {
     expect(body).not.toMatch(/data-in|data-tier|Package/);
   });
 });
+
+it('the file is the same with and without a signature of the sender', async () => {
+  const quote = buildQuote({ status: 'sent', sections: [buildSection([buildItem()])] });
+  const signed = { ...quote, signatureDataUrl: 'data:image/png;base64,AAAA' };
+  expect(toClientQuote(signed).signatureDataUrl).not.toBeNull();
+  expect(await write(signed)).toBe(await write(quote));
+});

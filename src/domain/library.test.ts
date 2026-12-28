@@ -90,7 +90,11 @@ describe('the library in backups', () => {
   it('survives the round trip, internal costs included', () => {
     expect(parseBackup(JSON.stringify(backup))).toEqual({ ok: true, backup });
     const { changes, summary } = resolveImport(EMPTY_WORKSPACE, backup, new Map(), context);
-    expect(applyChanges(EMPTY_WORKSPACE, changes)).toEqual(workspace);
+    expect(applyChanges(EMPTY_WORKSPACE, changes)).toEqual({
+      ...workspace,
+      // Everything here is in that file.
+      backupReminder: { lastBackupAt: exportedAt, dismissedAt: null },
+    });
     expect(summary.library).toEqual({ added: 3, replaced: 0, kept: 0 });
   });
 

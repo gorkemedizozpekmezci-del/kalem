@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { changeCurrency } from '../../domain/bank';
+import { linksOfNumber } from '../../domain/client-links';
 import { countLinkedStages, removeMilestone } from '../../domain/editing';
 import { clientName } from '../../domain/library';
 import { computeMargin } from '../../domain/margin';
@@ -17,16 +18,17 @@ import {
   TextAreaField,
   TextField,
 } from '../../ui/fields';
-import { showNotice } from '../../ui/notice';
+import { runAction, showNotice } from '../../ui/notice';
 import { ClientPicker } from '../library/pickers';
 import { SaveClientButton } from '../library/SaveToLibrary';
 import { PartyFields } from '../profile/PartyFields';
-import { useWorkspace } from '../workspace';
+import { useWorkspace, workspace } from '../workspace';
 import { ItemsPanel } from './ItemsPanel';
 import { PackagesPanel } from './PackagesPanel';
 import { DiscountFields, Editable, OptionalPanel, Panel, ReadOnlyContext } from './parts';
 import { PaymentPanel } from './PaymentPanel';
 import { usePrivacy } from '../privacy';
+import { QuoteSignature } from './QuoteSignature';
 import { SchedulePanel } from './SchedulePanel';
 import { SenderPanel } from './SenderPanel';
 import type { Edit } from './session';
@@ -41,6 +43,7 @@ interface EditorFormProps {
 export function EditorForm({ quote, edit: editDraft, undo }: EditorFormProps) {
   const { t } = useI18n();
   const profile = useWorkspace((state) => state.settings.profile);
+  const clients = useWorkspace((state) => state.clients);
   const isMarginHidden = usePrivacy((state) => state.isMarginHidden);
   const [isPicking, setIsPicking] = useState(false);
   const pricing = computePricing(quote);
@@ -226,9 +229,22 @@ export function EditorForm({ quote, edit: editDraft, undo }: EditorFormProps) {
                 label={t('editor.signature')}
                 checked={quote.showSignatureBlock}
                 onChange={(showSignatureBlock) => {
-                  set({ showSignatureBlock });
+                  // Without the block there is no place for a signature, and none stays behind.
+                  set(
+                    showSignatureBlock
+                      ? { showSignatureBlock }
+                      : { showSignatureBlock, signatureDataUrl: null },
+                  );
                 }}
               />
+              {quote.showSignatureBlock && (
+                <QuoteSignature
+                  value={quote.signatureDataUrl}
+                  onChange={(signatureDataUrl) => {
+                    set({ signatureDataUrl });
+                  }}
+                />
+              )}
             </div>
           </Editable>
         </OptionalPanel>
@@ -243,13 +259,37 @@ export function EditorForm({ quote, edit: editDraft, undo }: EditorFormProps) {
       </div>
       {isPicking && (
         <ClientPicker
-          onPick={({ party }) => {
+          onPick={({ id, party }) => {
             set({ client: party });
             setIsPicking(false);
-            showNotice(
-              'success',
-              t('library.clientPicked', { name: clientName(party) }),
-              undoAction,
+            const showPicked = (action = undoAction) => {
+              showNotice('success', t('library.clientPicked', { name: clientName(party) }), action);
+            };
+            const { linkedTo, excludedFrom } = linksOfNumber(clients, quote.number);
+            if ((linkedTo ?? id) === id && !excludedFrom.includes(id)) {
+              showPicked();
+              return;
+            }
+            // What was decided about the quote before contradicts this choice. Without it, the
+            // quote counts by what it says, also when the choice is undone with the keyboard.
+            const links = {
+              linkedTo: null,
+              excludedFrom: excludedFrom.filter((not) => not !== id),
+            };
+            runAction(
+              t,
+              () => workspace.setLinks(quote.number, links),
+              (before) => {
+                showPicked(
+                  undoAction && {
+                    label: undoAction.label,
+                    run: () => {
+                      undoAction.run();
+                      runAction(t, () => workspace.setLinks(quote.number, before));
+                    },
+                  },
+                );
+              },
             );
           }}
           onClose={() => {

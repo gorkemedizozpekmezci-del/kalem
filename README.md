@@ -28,6 +28,10 @@ _Kalem_ is Turkish for both "pen" and "line item".
 - **A project calendar** that shows which weeks a pending quote would share with approved projects.
 - **Packages:** offer two or three scopes of the same work in one quote, and let the client choose.
 - **Payments:** note what was paid, see what is left, and send a payment summary with your bank details.
+- **Client pages** with everything you quoted to one client, and what they still have to pay.
+- **Reports for a spreadsheet:** quotes, payments, and the profit of your projects as CSV files.
+- **Your signature or stamp** in the document, drawn or uploaded, and only where you add it.
+- **One field for everything:** `Ctrl+K` finds quotes, clients, prices and commands.
 - **A project scorecard** that compares your estimate with the time and money the work really took.
 - **An hourly rate calculator,** from the income you need to a price in your catalog.
 - **A quote coach:** short tips from fixed rules, such as "everything is paid at the end". It never stops you
@@ -61,6 +65,14 @@ _One quote, three designs: Classic, Minimal and Corporate._
 | From the income you need to an hourly rate                                                    | Tips before you send, each one can be turned off               |
 | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | ![The hourly rate calculator with the base cost and the suggested rate](docs/hourly-rate.png) | ![The editor with two tips of the quote coach](docs/coach.png) |
+
+| Everything with one client, and what is left to pay                                  | `Ctrl+K`: quotes, clients, prices and commands in one field                             |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| ![The page of a client with the account, quoted amounts and quotes](docs/client.png) | ![The command palette with a client and quotes that match the search](docs/palette.png) |
+
+| Reports for Excel and other spreadsheets                         | Draw a signature once, add it where you want              |
+| ---------------------------------------------------------------- | --------------------------------------------------------- |
+| ![Choosing a report, a year and a file format](docs/reports.png) | ![Drawing a signature with the mouse](docs/signature.png) |
 
 The people and companies in the pictures are invented.
 
@@ -119,10 +131,10 @@ lint rule stops both from importing the internal model.
 "Hide costs" also removes all cost and margin fields from the screen, for working next
 to a client or sharing your screen.
 
-The time and money a project really took, your hourly rate and the tips of the coach are as internal as costs,
-and the same lint rule keeps them out of everything a client gets. Payments reach a client only in the payment
-summary, which you make yourself; they stay on the screen while costs are hidden, unlike the scorecard, the
-calculator and all tips about costs.
+The time and money a project really took, your hourly rate, the tips of the coach and the reports are as
+internal as costs, and the same lint rule keeps them out of everything a client gets. Payments reach a
+client only in the payment summary, which you make yourself; they stay on the screen while costs are hidden,
+unlike the scorecard, the calculator and all tips about costs.
 
 JSON backups are different: they are meant for the author and include costs, payments and your bank
 details. The app warns about costs before every download.
@@ -135,9 +147,9 @@ Quantities are examples and prices are left at 0: Kalem does not guess market pr
 every line without a price before a quote is sent. Read the sample terms before you use them; they are
 not legal advice.
 
-Any quote can also be saved as a template of your own, with its prices and costs or without them.
-Client, sender, logo, number and dates are left out, and fixed payment dates become days after the
-issue date. Your templates are listed in the **Library** and offered for every new quote.
+Any quote can also be saved as a template of your own, with its prices and costs or without them. Client,
+sender, logo, signature, number and dates are left out, and fixed payment dates become days after the issue
+date. Your templates are listed in the **Library** and offered for every new quote.
 
 ## Editing
 
@@ -156,6 +168,10 @@ issue date. Your templates are listed in the **Library** and offered for every n
   settings and copied into new quotes. Later profile changes never touch existing quotes, but a draft
   can take them over with one click.
 - **Logos** are downscaled in the browser before they are stored.
+- **Your signature or stamp** is kept in the settings: draw it with a finger, a pen or the mouse, or upload
+  a picture. It is never added on its own. "Add my signature" puts it into one draft, new revisions and
+  copies start without it, and later changes in the settings do not touch it. It is only a picture and
+  **does not replace a qualified electronic signature**. The background of an uploaded photo is not removed.
 - **Kalem does not send email.** "Mark as sent" locks the quote and removes the word "DRAFT" from its
   pages; you then get the PDF or HTML file and pass it on.
 - **Before sending**, a quote needs at least one line that counts, and payment stages, if any, that
@@ -175,6 +191,9 @@ command, prints exactly those pages; choose "Save as PDF" there to get a file.
 - **Drafts** carry a mark on every page. Empty sections are left out.
 - **The accent color** is darkened for text if it would be hard to read on white. Nothing relies on
   background graphics being printed.
+
+- **A signature** stands on the line of the sender in the A4 document and the PDF. The HTML file and the
+  presentation do not have it, because anyone could copy it from there.
 
 There are three designs: **Classic**, **Minimal** (large light title, few lines, very little color) and
 **Corporate** (serif headings, framed details). Choose design and accent color right above the preview; that changes only this quote. The
@@ -236,6 +255,45 @@ took, unplanned work included, and shows what an hour brought in. Once five comp
 time for every hourly and daily line, Kalem tells you by how much your estimates are usually off: the median of
 the last ten. It never changes a quote by itself, and samples do not count once you have a completed job of your own.
 
+## Clients and their history
+
+**The page of a client** opens from the library. It shows what was agreed, received and is left, per
+currency and never added up across currencies, the amounts that are open or approved, and all quotes with
+their payments. Payments stay on the screen while costs are hidden.
+
+A quote holds a copy of the client, so Kalem has to work out whom it belongs to. It counts by itself when
+the tax number or the company name is the same, or, without a company, both the person and the email.
+Anything less certain, such as the same email at another company, is only suggested and does not count until
+you add it. You can also add any quote by hand, or say that it is not for this client. Old quotes are never
+changed by this.
+
+## Reports
+
+"Download report" in the overview makes a CSV file for a spreadsheet:
+
+- **List of quotes:** one row per quote with client, status, dates and amounts.
+- **Payment ledger:** the payments received in the year you choose, and what is left to pay today.
+- **Profit and scorecards:** estimate and reality of approved quotes. It is internal: it is not offered
+  while costs are hidden, and its file name says so.
+
+Every amount has its currency in a column of its own, and there is no grand total across currencies. Choose
+the format that fits your spreadsheet: _Turkish Excel_ separates with semicolons and writes `1234,56`,
+_International_ separates with commas and writes `1234.56`. **With the wrong one, all columns can end up in
+one,** or amounts are read as text; download the other one then. Text that a spreadsheet would run as a
+formula, or turn into another number, gets an apostrophe (`'`) in front of it. Sample data is left out once
+you have quotes of your own.
+
+## Command palette
+
+`Ctrl+K`, `Cmd+K` on a Mac, or **Search** at the top opens one field for quotes, clients, approved projects,
+catalog items, templates and commands such as "New quote" or "Read reply". Choose with the arrow keys and
+`Enter`. Turkish letters need not be typed exactly: `cinar` finds "Çınar". For an open quote it also offers
+the presentation, the PDF and the negotiation desk.
+
+While costs are hidden, the scorecard, the hourly rate, the negotiation desk and the profit report are not
+listed at all, and the internal cost of a catalog item never is. The palette does not open on top of another
+dialog or the presentation, or while printing.
+
 ## Hourly rate and quote coach
 
 **The calculator** in the library works out what an hour has to cost:
@@ -265,8 +323,9 @@ When Chrome or Edge saves the PDF with tags, it has a title, the language of the
 for the logo, and tables whose columns are named again on every page. A test reads this back from the
 finished file.
 
-Automated tests find only part of all problems. Not tested: screen readers, Safari itself, real phones,
-the PDFs that Firefox and Safari make, and conformance with PDF/UA.
+Automated tests find only part of all problems. Not tested: screen readers, Safari itself, real phones and
+pens, the PDFs that Firefox and Safari make, conformance with PDF/UA, and the _International_ report format
+in a real Excel. The Turkish one was opened in Excel 16.
 
 ## Clients and catalog
 
@@ -333,8 +392,10 @@ on a second import instead of adding them twice. The tests read the file back wi
 [ical.js](https://github.com/kewisch/ical.js); importing it into real calendar apps is not tested. Some calendars ignore the reminder in the file and use
 their own.
 
-Quotes live in the IndexedDB of one browser profile. Clearing site data deletes them, so keep
-backups.
+Quotes live in the IndexedDB of one browser profile. Clearing site data deletes them, so keep backups. **A
+reminder** appears after a week of work without a backup, and again 30 days after the last one. "Not now"
+puts it off for a week, and sample data alone never causes it. Kalem knows only that it handed a file to the
+browser, not whether you kept it.
 
 **Upgrading from 1.x:** quotes and backups of version 1 open without changes. There is no way back:
 version 1 cannot open data or backups of later versions, so take a backup before you upgrade.
@@ -345,6 +406,10 @@ version 1 cannot open data or backups of later versions, so take a backup before
 quotes without packages or bank details give the same PDF as before. There is no way back: version 3 cannot
 open data or backups of version 4, so take a backup before you upgrade.
 
+**Upgrading from 4.x:** quotes, clients, payments, backups and the reply codes of files you have already
+sent keep working, and quotes without a signature give the same PDF as before. **There is no way back:**
+version 4 cannot open data or backups of version 5, so take a backup before you upgrade.
+
 **Hosting your own copy:** serve it over HTTPS (or `localhost`). On plain HTTP, browsers withhold functions
 that Kalem needs to create quotes and HTML files.
 
@@ -353,13 +418,13 @@ that Kalem needs to create quotes and HTML files.
 ```
 src/
   domain/    Pure TypeScript: data model, pricing, margin, schedule, revisions, templates, backups,
-             packages, payments, scorecard, coach
+             packages, payments, scorecard, coach, client history, reports, CSV
   storage/   IndexedDB repository; every change is one transaction
   document/  The A4 document: content, page breaks, preview and print
   client-html/  The HTML file for clients and the script inside it
   features/  Workspace state and the screens: quotes, editor, library, profile, backup, settings,
              comparison, overview, follow-up, negotiation, presentation, payments, scorecard,
-             hourly rate, coach
+             hourly rate, coach, client pages, reports, command palette
   ui/        Shared components
   i18n/      Turkish and English messages; a missing key is a type error
   app/       Application shell
@@ -381,8 +446,10 @@ e2e/         Browser tests against the production build
 - [x] Version 3: reply codes, follow-ups with a calendar file, negotiation desk, presentation, project
       calendar
 - [x] Version 4: packages, payments and payment summary, project scorecard, hourly rate, quote coach
+- [x] Version 5 (final): client pages, reports as CSV files, signature or stamp, command palette, backup
+      reminder
 
-Ideas for later: electronic signatures.
+Version 5 completes the plan; no further versions are planned.
 
 ## License
 

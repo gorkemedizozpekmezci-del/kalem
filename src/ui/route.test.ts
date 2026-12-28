@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clientHref,
   compareHref,
   jobHref,
   LIST_HREF,
@@ -12,6 +13,7 @@ import {
 describe('parseRoute', () => {
   it('reads back quote links, whatever the id contains', () => {
     expect(parseRoute(quoteHref('a/b ş?'))).toEqual({ page: 'quote', id: 'a/b ş?' });
+    expect(parseRoute(clientHref('a/b ş?'))).toEqual({ page: 'client', id: 'a/b ş?' });
     expect(parseRoute(paymentsHref('A/1'))).toEqual({ page: 'payments', number: 'A/1' });
     expect(parseRoute(jobHref('A/1'))).toEqual({ page: 'job', number: 'A/1' });
   });
@@ -29,6 +31,8 @@ describe('parseRoute', () => {
     '',
     LIST_HREF,
     '#/quote/a/b',
+    '#/client/a/b',
+    '#/client/',
     '#/compare/a',
     '#/compare/a/',
     '#/compare/a/b/c',

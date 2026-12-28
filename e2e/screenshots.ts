@@ -3,6 +3,7 @@ import type { Language } from '../src/domain/quote';
 import { pathToFileURL } from 'node:url';
 import { chooseBackup, chooseOutput, download } from './actions';
 import {
+  CLIENT_ID,
   demoBackup,
   ENGLISH_ID,
   FINISHED_NUMBER,
@@ -15,7 +16,8 @@ import {
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 });
 
 async function openDemo(page: Page, language: Language, hash: string) {
-  await page.clock.setFixedTime(`${TODAY}T10:00:00`);
+  // After the backup was made, or the app would remind of the next one.
+  await page.clock.setFixedTime(`${TODAY}T10:00:00.000Z`);
   await page.goto('/');
   await chooseBackup(page, 'Import');
   await page.locator('input[type=file]').setInputFiles({
@@ -131,6 +133,64 @@ test('library', async ({ page }) => {
   await openDemo(page, 'en', '#/library/catalog');
   await expect(page.getByRole('row').nth(1)).toBeVisible();
   await save(page, 'library');
+});
+
+test('client page', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await openDemo(page, 'en', `#/client/${CLIENT_ID}`);
+  await expect(page.getByRole('heading', { name: 'Account (incl. VAT)' })).toBeVisible();
+  await save(page, 'client');
+});
+
+test('command palette', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 720 });
+  await openDemo(page, 'en', '#/overview');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.getByRole('dialog').getByRole('combobox').fill('app');
+  await expect(page.getByRole('dialog').getByRole('option').first()).toBeVisible();
+  await save(page, 'palette');
+});
+
+test('reports', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await openDemo(page, 'en', '#/overview');
+  await page.getByRole('button', { name: 'Download report' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Rows:');
+  await page.mouse.move(0, 0);
+  await save(page, 'reports');
+});
+
+test('signature', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 720 });
+  await openDemo(page, 'en', '#/');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Draw signature' }).click();
+  const area = page.getByRole('img', { name: 'Drawing area for the signature' });
+  const box = await area.boundingBox();
+  if (!box) throw new Error('There is no drawing area');
+  // An invented scribble: loops that get smaller, and a line below them.
+  const loops = Array.from({ length: 90 }, (_, index) => {
+    const part = index / 89;
+    const turn = part * Math.PI * 9;
+    const height = 0.26 * (1 - part * 0.75);
+    return [0.24 + part * 0.45 + 0.035 * Math.sin(turn), 0.45 - height * Math.cos(turn)] as const;
+  });
+  const lines = [
+    loops,
+    [
+      [0.22, 0.8],
+      [0.45, 0.74],
+      [0.78, 0.7],
+    ],
+  ] as const;
+  for (const points of lines) {
+    for (const [index, [x, y]] of points.entries()) {
+      await page.mouse.move(box.x + x * box.width, box.y + y * box.height);
+      if (index === 0) await page.mouse.down();
+    }
+    await page.mouse.up();
+  }
+  await save(page, 'signature');
 });
 
 test('file for the client, on a phone', async ({ page }) => {

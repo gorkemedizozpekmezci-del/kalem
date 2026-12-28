@@ -118,6 +118,8 @@ function redraft(source: Quote, stamp: Stamp): Quote {
     status: 'draft',
     issueDate: stamp.today,
     validUntil: addCalendarDays(stamp.today, validityDays),
+    // It was given for the other document.
+    signatureDataUrl: null,
     sentAt: null,
     decidedAt: null,
     acceptedPackageId: null,
@@ -171,6 +173,7 @@ export function createQuote(
     terms: profile.terms,
     showSignatureBlock: true,
     bank: null,
+    signatureDataUrl: null,
     sentAt: null,
     decidedAt: null,
     acceptedPackageId: null,

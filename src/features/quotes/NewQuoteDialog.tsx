@@ -1,41 +1,62 @@
 import { useState } from 'react';
-import { languageSchema, type Language } from '../../domain/quote';
+import { clientName, type SavedClient } from '../../domain/library';
+import { languageSchema } from '../../domain/quote';
 import { templateAmount } from '../../domain/saved-template';
-import { TEMPLATE_IDS, type TemplateId } from '../../domain/templates';
+import { TEMPLATE_IDS } from '../../domain/templates';
 import { LANGUAGE_NAMES } from '../../i18n';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { SelectField } from '../../ui/fields';
+import { runAction, showNotice } from '../../ui/notice';
 import { RadioCard } from '../../ui/RadioCard';
+import { navigate, quoteHref } from '../../ui/route';
 import { sortTemplates } from '../library/sort';
-import { useWorkspace } from '../workspace';
+import { useWorkspace, workspace } from '../workspace';
+import { showInList } from './list-view';
 
 const FORM_ID = 'new-quote';
 const CHOICES = ['blank', ...TEMPLATE_IDS] as const;
 
-export type QuoteStart =
-  | { language: Language; template: TemplateId | null }
-  /** One of the author's own templates, which brings its language along. */
-  | { savedTemplateId: string };
-
 interface NewQuoteDialogProps {
+  /** The saved client that the quote is for. */
+  client?: SavedClient | undefined;
+  /** The template of the author that is chosen at first. */
+  templateId?: string | undefined;
   onClose: () => void;
-  onCreate: (start: QuoteStart) => void;
 }
 
-export function NewQuoteDialog({ onClose, onCreate }: NewQuoteDialogProps) {
+/** Creates a quote and opens it. */
+export function NewQuoteDialog({ client, templateId, onClose }: NewQuoteDialogProps) {
   const i18n = useI18n();
   const { t, formatMoney } = i18n;
   const templates = useWorkspace((state) => state.templates);
-  const [savedId, setSavedId] = useState<string | null>(null);
+  const [savedId, setSavedId] = useState<string | null>(templateId ?? null);
   const saved = templates.find(({ id }) => id === savedId);
   const [choice, setChoice] = useState<(typeof CHOICES)[number]>('blank');
   const [language, setLanguage] = useState(i18n.language);
 
+  const create = () => {
+    const template = choice === 'blank' ? null : choice;
+    runAction(
+      t,
+      () =>
+        saved
+          ? workspace.createFromSaved(saved.id, client?.id)
+          : workspace.create(language, template, client?.id),
+      (quote) => {
+        showNotice('success', t('notice.created', { number: quote.number }));
+        showInList(quote.number);
+        navigate(quoteHref(quote.id));
+      },
+    );
+  };
+
   return (
     <Dialog
-      title={t('quotes.new')}
+      title={
+        client ? t('client.newQuote.title', { name: clientName(client.party) }) : t('quotes.new')
+      }
       onClose={onClose}
       actions={
         <>
@@ -51,11 +72,7 @@ export function NewQuoteDialog({ onClose, onCreate }: NewQuoteDialogProps) {
         onSubmit={(event) => {
           event.preventDefault();
           onClose();
-          onCreate(
-            saved
-              ? { savedTemplateId: saved.id }
-              : { language, template: choice === 'blank' ? null : choice },
-          );
+          create();
         }}
       >
         <fieldset>

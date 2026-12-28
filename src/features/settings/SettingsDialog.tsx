@@ -13,27 +13,32 @@ import { CoachFields } from '../coach/CoachFields';
 import { BankFields } from '../profile/BankFields';
 import { BrandFields } from '../profile/BrandFields';
 import { PartyFields } from '../profile/PartyFields';
+import { SignatureField } from '../profile/SignatureField';
 import { useWorkspace, workspace } from '../workspace';
 
 interface SettingsDialogProps {
   /** Goes straight to the bank account for this currency. */
   initialCurrency?: Currency;
+  /** Goes straight to the signature. */
+  startAt?: 'signature';
   onClose: () => void;
 }
 
-export function SettingsDialog({ initialCurrency, onClose }: SettingsDialogProps) {
+export function SettingsDialog({ initialCurrency, startAt, onClose }: SettingsDialogProps) {
   const bankRef = useRef<HTMLElement>(null);
+  const signatureRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (initialCurrency === undefined) return;
+    if (initialCurrency === undefined && startAt === undefined) return;
     // The dialog moves the focus to its first field when it opens.
     const frame = requestAnimationFrame(() => {
-      bankRef.current?.scrollIntoView();
-      bankRef.current?.querySelector('input')?.focus({ preventScroll: true });
+      const part = startAt === 'signature' ? signatureRef.current : bankRef.current;
+      part?.scrollIntoView();
+      part?.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
     });
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [initialCurrency]);
+  }, [initialCurrency, startAt]);
   const { t } = useI18n();
   const settings = useWorkspace((state) => state.settings);
   const [uiLanguage, setUiLanguage] = useState(settings.uiLanguage);
@@ -142,6 +147,14 @@ export function SettingsDialog({ initialCurrency, onClose }: SettingsDialogProps
               value={profile.brand}
               onChange={(patch) => {
                 setProfile((current) => ({ ...current, brand: { ...current.brand, ...patch } }));
+              }}
+            />
+          </div>
+          <div ref={signatureRef} className="mt-4">
+            <SignatureField
+              value={profile.signatureDataUrl}
+              onChange={(signatureDataUrl) => {
+                patchProfile({ signatureDataUrl });
               }}
             />
           </div>

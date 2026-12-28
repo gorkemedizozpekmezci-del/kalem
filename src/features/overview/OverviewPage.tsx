@@ -7,44 +7,26 @@ import {
   computeApprovedProfit,
   computeOverview,
   periodsOf,
-  type Outcome,
-  type Overview,
   type Period,
 } from '../../domain/statistics';
 import type { Quote } from '../../domain/quote';
-import type { MessageKey } from '../../i18n';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { SelectField } from '../../ui/fields';
 import { Icon } from '../../ui/Icon';
 import { jobHref, LIST_HREF, quoteHref } from '../../ui/route';
-import { ShareBar, Swatch } from '../../ui/ShareBar';
 import { usePageTitle } from '../../ui/usePageTitle';
 import { CostBar, CostLabel, ProfitLabel } from '../CostBar';
 import { FollowUpDialog } from '../follow-up/FollowUpDialog';
 import { useFollowUpText } from '../follow-up/useFollowUpText';
-import { BalanceList } from '../payments/BalanceList';
 import { calibrationText, useCalibration } from '../job/CalibrationNote';
 import { usePrivacy } from '../privacy';
+import { ReportDialog } from '../reports/ReportDialog';
 import { useWorkspace } from '../workspace';
 import { Card } from './Card';
+import { Amounts, Counts, Receivables } from './figures';
 import { ProjectCalendar } from './ProjectCalendar';
 
-const OUTCOMES: Record<Outcome, MessageKey> = {
-  draft: 'status.draft',
-  pending: 'overview.pending',
-  expired: 'status.expired',
-  approved: 'status.approved',
-  rejected: 'status.rejected',
-};
-const COLORS: Record<Outcome, string> = {
-  draft: 'bg-stone-400',
-  pending: 'bg-sky-700',
-  expired: 'bg-amber-600',
-  approved: 'bg-emerald-600',
-  rejected: 'bg-red-700',
-};
-const OUTCOME_ORDER = Object.keys(OUTCOMES) as Outcome[];
 const ALL = '';
 
 export function OverviewPage() {
@@ -52,6 +34,7 @@ export function OverviewPage() {
   const quotes = useWorkspace((state) => state.quotes);
   const isMarginHidden = usePrivacy((state) => state.isMarginHidden);
   const [chosen, setChosen] = useState<Period>(null);
+  const [isReporting, setIsReporting] = useState(false);
   const today = toLocalIsoDate(new Date());
   const years = useMemo(() => periodsOf(quotes), [quotes]);
   // The quotes of a chosen year may have been deleted in the meantime.
@@ -83,7 +66,25 @@ export function OverviewPage() {
   }
   return (
     <>
-      {heading}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {heading}
+        <Button
+          icon="backup"
+          onClick={() => {
+            setIsReporting(true);
+          }}
+        >
+          {t('report.open')}
+        </Button>
+      </div>
+      {isReporting && (
+        <ReportDialog
+          initialPeriod={period}
+          onClose={() => {
+            setIsReporting(false);
+          }}
+        />
+      )}
       <div className="mt-4 space-y-4">
         <FollowUps quotes={quotes} today={today} />
         <ProjectCalendar quotes={quotes} today={today} />
@@ -97,7 +98,11 @@ export function OverviewPage() {
           }}
         />
         <Counts overview={overview} />
-        <Amounts overview={overview} />
+        <Amounts
+          overview={overview}
+          title={t('overview.amounts')}
+          empty={t('overview.amounts.empty')}
+        />
         <Payments quotes={quotes} period={period} />
         {!isMarginHidden && <ApprovedProfit quotes={quotes} period={period} />}
         {!isMarginHidden && <EstimateQuality />}
@@ -106,120 +111,17 @@ export function OverviewPage() {
   );
 }
 
-function Counts({ overview }: { overview: Overview }) {
-  const { t, formatRate } = useI18n();
-  const { approved, decided, ratio } = overview.acceptance;
-  return (
-    <Card title={t('overview.counts', { count: overview.total })} note={t('overview.counts.note')}>
-      <ShareBar
-        className="mb-5"
-        shares={OUTCOME_ORDER.map((outcome) => ({
-          key: outcome,
-          amount: overview.counts[outcome],
-          color: COLORS[outcome],
-        }))}
-      />
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
-        {OUTCOME_ORDER.map((outcome) => (
-          <div key={outcome} className="flex flex-col-reverse justify-end">
-            <dt className="text-sm text-stone-600">
-              <Swatch color={COLORS[outcome]} />
-              {t(OUTCOMES[outcome])}
-            </dt>
-            <dd className="text-2xl font-semibold tabular-nums">{overview.counts[outcome]}</dd>
-          </div>
-        ))}
-        <div className="flex flex-col-reverse justify-end">
-          <dt className="text-sm text-stone-600">
-            {t('overview.acceptance')}
-            {ratio !== null && (
-              <span className="tabular-nums"> ({t('overview.ratio', { approved, decided })})</span>
-            )}
-          </dt>
-          <dd className="text-2xl font-semibold tabular-nums">
-            {/* In whole percent: more would suggest a precision that few quotes do not have. */}
-            {ratio === null ? '–' : formatRate(Math.round(ratio * 100) * 100)}
-          </dd>
-        </div>
-      </dl>
-      {overview.withDraftRevision > 0 && (
-        <p className="mt-4 text-sm text-stone-700">
-          {t(overview.withDraftRevision === 1 ? 'overview.revising.one' : 'overview.revising', {
-            count: overview.withDraftRevision,
-          })}
-        </p>
-      )}
-    </Card>
-  );
-}
-
-const HEAD = 'py-2 pl-2 text-right font-medium sm:pl-4 first:pl-0 first:text-left';
-const CELL = 'py-2 pl-2 text-right wrap-anywhere tabular-nums sm:pl-4';
-const ROW_HEAD = 'py-2 text-left font-medium';
-
-function Amounts({ overview }: { overview: Overview }) {
-  const { t, formatMoney } = useI18n();
-  return (
-    <Card title={t('overview.amounts')} note={t('overview.amounts.note')}>
-      {overview.currencies.length === 0 ? (
-        <p className="text-sm text-stone-700">{t('overview.amounts.empty')}</p>
-      ) : (
-        <table className="w-full max-w-2xl text-sm">
-          <thead>
-            <tr className="border-b border-stone-200 text-xs text-stone-600">
-              <th scope="col" className={HEAD}>
-                {t('editor.currency')}
-              </th>
-              <th scope="col" className={HEAD}>
-                {t('overview.pending')}
-              </th>
-              <th scope="col" className={HEAD}>
-                {t('status.approved')}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-100">
-            {overview.currencies.map(({ currency, pending, approved }) => (
-              <tr key={currency}>
-                <th scope="row" className={ROW_HEAD}>
-                  {currency}
-                </th>
-                <td className={CELL}>{formatMoney(pending.net, currency)}</td>
-                <td className={CELL}>{formatMoney(approved.net, currency)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </Card>
-  );
-}
-
 /** Shared knowledge with the client, so it stays when costs are hidden. */
 function Payments({ quotes, period }: { quotes: Quote[]; period: Period }) {
   const { t } = useI18n();
   const jobs = useWorkspace((state) => state.jobs);
-  const { currencies, foreignCount } = useMemo(
+  const receivables = useMemo(
     () => computeReceivables(quotes, jobs, period),
     [quotes, jobs, period],
   );
   return (
     <Card title={t('overview.payments')} note={t('overview.payments.note')}>
-      {currencies.length === 0 ? (
-        <p className="text-sm text-stone-700">{t('overview.payments.empty')}</p>
-      ) : (
-        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-          {currencies.map((entry) => (
-            <div key={entry.currency}>
-              <h3 className="mb-1 text-sm font-semibold">{entry.currency}</h3>
-              <BalanceList balance={entry} />
-            </div>
-          ))}
-        </div>
-      )}
-      {foreignCount > 0 && (
-        <p className="mt-3 text-sm text-stone-700">{t('doc.summary.foreign')}</p>
-      )}
+      <Receivables receivables={receivables} empty={t('overview.payments.empty')} />
     </Card>
   );
 }

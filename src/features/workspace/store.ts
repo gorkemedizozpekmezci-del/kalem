@@ -5,6 +5,13 @@ import {
   type ConflictDecision,
   type ImportSummary,
 } from '../../domain/backup';
+import {
+  excludeNumber,
+  linkNumber,
+  linksOfNumber,
+  withLinksOfNumber,
+  type NumberLinks,
+} from '../../domain/client-links';
 import { toLocalIsoDate } from '../../domain/dates';
 import {
   changeStatus,
@@ -124,6 +131,52 @@ export function createWorkspace({ repository, now, newId }: WorkspaceDependencie
       numbersInUse: state.quotes.map((quote) => quote.number),
     });
 
+  const requireClient = (state: Workspace, id: string): SavedClient => {
+    const client = state.clients.find((known) => known.id === id);
+    if (!client) throw new Error('This client does not exist any more');
+    return client;
+  };
+
+  /** Only the clients that are different in `clients`. */
+  const putClients = (state: Workspace, clients: readonly SavedClient[]): WorkspaceChanges => {
+    const updatedAt = now().toISOString();
+    const put = clients
+      .filter((client, index) => client !== state.clients[index])
+      .map((client) => ({ ...client, updatedAt }));
+    return { clients: { put } };
+  };
+
+  /**
+   * A new draft. One for a saved client gets a copy of its details, and its number is linked to the
+   * client in the same step: the quote stays in its history whatever is typed over them later.
+   */
+  const startQuote = (
+    state: Workspace,
+    language: Language,
+    clientId: string | null,
+    fill: (blank: Quote) => Quote,
+  ) => {
+    const client = clientId === null ? null : requireClient(state, clientId);
+    const { number, counters } = allocateNumber(state);
+    const blank = createQuote(number, language, state.settings.profile, createStamp());
+    const quote = fill(client ? { ...blank, client: client.party } : blank);
+    const links = client && putClients(state, linkNumber(state.clients, client.id, number));
+    return { changes: { put: [quote], counters, ...links }, result: quote };
+  };
+
+  /** Changes what is decided about a quote, and returns what was decided before. */
+  const decideLinks = (
+    number: string,
+    decide: (state: Workspace) => SavedClient[],
+  ): Promise<NumberLinks> =>
+    mutate((state) => {
+      requireFamily(state, number);
+      return {
+        changes: putClients(state, decide(state)),
+        result: linksOfNumber(state.clients, number),
+      };
+    });
+
   const load = () =>
     enqueue(async () => {
       try {
@@ -156,24 +209,25 @@ export function createWorkspace({ repository, now, newId }: WorkspaceDependencie
       };
     },
 
-    create: (language: Language, template: TemplateId | null = null): Promise<Quote> =>
-      mutate((state) => {
-        const { number, counters } = allocateNumber(state);
-        const { profile } = state.settings;
-        const blank = createQuote(number, language, profile, createStamp());
-        const quote = template ? applyTemplate(blank, template, profile.taxRateBps) : blank;
-        return { changes: { put: [quote], counters }, result: quote };
-      }),
+    create: (
+      language: Language,
+      template: TemplateId | null = null,
+      clientId: string | null = null,
+    ): Promise<Quote> =>
+      mutate((state) =>
+        startQuote(state, language, clientId, (blank) =>
+          template ? applyTemplate(blank, template, state.settings.profile.taxRateBps) : blank,
+        ),
+      ),
 
     /** Starts from one of the author's own templates, which also decides the language. */
-    createFromSaved: (templateId: string): Promise<Quote> =>
+    createFromSaved: (templateId: string, clientId: string | null = null): Promise<Quote> =>
       mutate((state) => {
         const template = state.templates.find(({ id }) => id === templateId);
         if (!template) throw new Error('This template does not exist any more');
-        const { number, counters } = allocateNumber(state);
-        const blank = createQuote(number, template.language, state.settings.profile, createStamp());
-        const quote = applySavedTemplate(blank, template);
-        return { changes: { put: [quote], counters }, result: quote };
+        return startQuote(state, template.language, clientId, (blank) =>
+          applySavedTemplate(blank, template),
+        );
       }),
 
     duplicate: (id: string): Promise<Quote> =>
@@ -309,6 +363,19 @@ export function createWorkspace({ repository, now, newId }: WorkspaceDependencie
         return { changes: putJob(job), result: undefined };
       }),
 
+    /** Notes that a file with the whole workspace was made. */
+    noteBackup: (exportedAt: string): Promise<void> =>
+      mutate(() => ({
+        changes: { backupReminder: { lastBackupAt: exportedAt, dismissedAt: null } },
+        result: undefined,
+      })),
+
+    dismissBackupReminder: (): Promise<void> =>
+      mutate(({ backupReminder }) => ({
+        changes: { backupReminder: { ...backupReminder, dismissedAt: now().toISOString() } },
+        result: undefined,
+      })),
+
     updateSettings: (patch: Partial<Settings>): Promise<void> =>
       mutate((state) => ({
         changes: { settings: { ...state.settings, ...patch } },
@@ -317,10 +384,43 @@ export function createWorkspace({ repository, now, newId }: WorkspaceDependencie
 
     /** Adds a client, or replaces the one with this id. */
     saveClient: (party: Party, id: string = newId()): Promise<SavedClient> =>
-      mutate(() => {
-        const client = librarySchemas.clients.parse({ id, party, updatedAt: now().toISOString() });
+      mutate((state) => {
+        const client = librarySchemas.clients.parse({
+          // Keeps which quotes are linked to the client.
+          ...state.clients.find((known) => known.id === id),
+          id,
+          party,
+          updatedAt: now().toISOString(),
+        });
         return { changes: { clients: { put: [client] } }, result: client };
       }),
+
+    /** Takes back that a client was removed. Links to quotes that others have by now stay there. */
+    restoreClient: (client: SavedClient): Promise<void> =>
+      mutate((state) => {
+        const linked = new Set(state.clients.flatMap(({ linkedNumbers }) => linkedNumbers));
+        const restored = {
+          ...client,
+          linkedNumbers: client.linkedNumbers.filter((number) => !linked.has(number)),
+        };
+        return { changes: { clients: { put: [restored] } }, result: undefined };
+      }),
+
+    /** Counts a quote for this client, and for no other. */
+    linkQuote: (clientId: string, number: string): Promise<NumberLinks> =>
+      decideLinks(number, (state) =>
+        linkNumber(state.clients, requireClient(state, clientId).id, number),
+      ),
+
+    /** Notes that a quote is not for this client. */
+    excludeQuote: (clientId: string, number: string): Promise<NumberLinks> =>
+      decideLinks(number, (state) =>
+        excludeNumber(state.clients, requireClient(state, clientId).id, number),
+      ),
+
+    /** Replaces what was decided about a quote, such as to take a decision back. */
+    setLinks: (number: string, links: NumberLinks): Promise<NumberLinks> =>
+      decideLinks(number, ({ clients }) => withLinksOfNumber(clients, number, links)),
 
     removeClient: (id: string): Promise<void> =>
       mutate(() => ({ changes: { clients: { deleteIds: [id] } }, result: undefined })),

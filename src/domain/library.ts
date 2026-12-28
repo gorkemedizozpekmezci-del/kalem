@@ -1,7 +1,8 @@
 /**
  * The author's own directory: clients, catalog items and templates to start quotes from.
  *
- * Quotes get a copy and keep no link, so changing or deleting an entry never touches a quote.
+ * Quotes get a copy and keep no link, so changing or deleting an entry never touches a quote. A
+ * client knows which quotes the author has assigned to it, see `client-links.ts`.
  * Catalog items and templates contain INTERNAL costs.
  */
 import { z } from 'zod';
@@ -20,6 +21,7 @@ import {
   partySchema,
   paymentStageSchema,
   quantityMilliSchema,
+  quoteNumberSchema,
   quoteSchema,
   rateBpsSchema,
   scheduleSchema,
@@ -34,6 +36,9 @@ import { foldForSearch } from './search';
 export const clientSchema = z.object({
   id: idSchema,
   party: partySchema,
+  // Added in v5: clients saved by earlier versions have none.
+  linkedNumbers: z.array(quoteNumberSchema).default([]),
+  excludedNumbers: z.array(quoteNumberSchema).default([]),
   updatedAt: z.iso.datetime(),
 });
 
@@ -183,7 +188,20 @@ export interface LibraryImportPlan {
   unchangedCount: number;
 }
 
-const contentOf = (entry: LibraryEntry) => JSON.stringify({ ...entry, id: '', updatedAt: '' });
+/** Without the links of a client, which are merged instead of compared, see `mergeLinks`. */
+const contentOf = (entry: LibraryEntry) =>
+  JSON.stringify('party' in entry ? { party: entry.party } : { ...entry, id: '', updatedAt: '' });
+
+/** The entry here that a client of a file is about: the same content, or else the same id. */
+export function findCounterpart(
+  clients: readonly SavedClient[],
+  incoming: SavedClient,
+): SavedClient | undefined {
+  const content = contentOf(incoming);
+  const same = clients.filter((client) => contentOf(client) === content);
+  const hasSameId = ({ id }: SavedClient) => id === incoming.id;
+  return same.find(hasSameId) ?? same[0] ?? clients.find(hasSameId);
+}
 
 function planKind<T extends LibraryEntry>(local: readonly T[], incoming: readonly T[]) {
   const localById = new Map(local.map((entry) => [entry.id, entry]));

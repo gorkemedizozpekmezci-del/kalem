@@ -12,7 +12,8 @@ import {
 } from '../domain/testing/builders';
 import v1 from '../domain/testing/v1/indexeddb.json';
 import v3 from '../domain/testing/v3/indexeddb.json';
-import { DEFAULT_SETTINGS, EMPTY_WORKSPACE } from '../domain/workspace';
+import v4 from '../domain/testing/v4/indexeddb.json';
+import { DEFAULT_SETTINGS, EMPTY_WORKSPACE, type Settings } from '../domain/workspace';
 import {
   createIndexedDbRepository,
   RELEASE_DELAY_MS,
@@ -48,11 +49,13 @@ describe('IndexedDB repository', () => {
       templates: [buildTemplate()],
     };
     const jobs = [buildJob({ completedOn: '2026-05-04' })];
+    const backupReminder = { lastBackupAt: '2026-05-04T10:00:00.000Z', dismissedAt: null };
     await connect(name).commit({
       put: [quote],
       jobs: { put: jobs },
       settings,
       counters: { 'ABC-2026': 2 },
+      backupReminder,
       clients: { put: library.clients },
       catalog: { put: [...library.catalog, buildCatalogItem({ id: 'gone' })] },
       templates: { put: library.templates },
@@ -65,6 +68,7 @@ describe('IndexedDB repository', () => {
       jobs,
       settings,
       counters: { 'ABC-2026': 2 },
+      backupReminder,
       unreadableCount: 0,
     });
   });
@@ -142,7 +146,7 @@ describe('IndexedDB repository', () => {
 });
 
 /** Rebuilds the database exactly as an earlier version had stored it. */
-async function restoreDump(name: string, dump: typeof v1 | typeof v3) {
+async function restoreDump(name: string, dump: typeof v1 | typeof v3 | typeof v4) {
   const db = await openDB(name, dump.version, {
     upgrade(database) {
       for (const store of Object.keys(dump.stores)) database.createObjectStore(store);
@@ -154,10 +158,11 @@ async function restoreDump(name: string, dump: typeof v1 | typeof v3) {
   return db;
 }
 
-/** What v4 adds to every quote of earlier versions. */
+/** What was added since to every quote of v3.0.1 and before. */
 const withoutPackages = (quote: Record<string, unknown>) => ({
   ...quote,
-  ...{ schemaVersion: 3, packages: null, bank: null, acceptedPackageId: null },
+  ...{ schemaVersion: 4, packages: null, bank: null, acceptedPackageId: null },
+  signatureDataUrl: null,
   sections: (quote.sections as { items: object[] }[]).map((section) => ({
     ...section,
     items: section.items.map((item) => ({ ...item, packageIds: null })),
@@ -190,6 +195,68 @@ it('opens a database of v3.0.1 without loss, and does not rewrite it', async () 
   }
   expect(await db.getAll('jobs')).toEqual([job]);
   db.close();
+});
+
+it('opens a database of v4.0.1 without loss, and does not rewrite it', async () => {
+  const name = freshName();
+  (await restoreDump(name, v4)).close();
+  const repository = connect(name);
+  const loaded = await repository.load();
+  const stored = (store: keyof typeof v4.stores) =>
+    v4.stores[store].map(([, value]) => value as Record<string, unknown>);
+  const [, settings] = v4.stores.meta.find(([key]) => key === 'settings') as [string, Settings];
+
+  expect(loaded).toEqual({
+    quotes: stored('quotes').map((quote) => ({
+      ...quote,
+      schemaVersion: 4,
+      signatureDataUrl: null,
+    })),
+    jobs: stored('jobs'),
+    clients: stored('clients').map((client) => ({
+      ...client,
+      linkedNumbers: [],
+      excludedNumbers: [],
+    })),
+    catalog: stored('catalog'),
+    templates: stored('templates'),
+    settings: {
+      ...settings,
+      profile: { ...settings.profile, signatureDataUrl: null },
+    },
+    counters: { 'TKL-2026': 7 },
+    backupReminder: { lastBackupAt: null, dismissedAt: null },
+    unreadableCount: 0,
+  });
+
+  const backupReminder = { lastBackupAt: null, dismissedAt: '2026-12-28T10:00:00.000Z' };
+  await repository.commit({ backupReminder });
+  const db = await openDB(name);
+  for (const [store, records] of Object.entries(v4.stores)) {
+    for (const [key, value] of records) expect(await db.get(store, key as string)).toEqual(value);
+  }
+  expect(await db.get('meta', 'backupReminder')).toEqual(backupReminder);
+  db.close();
+});
+
+it('stops a tab that still runs v4.0.1, which would drop what it does not know', async () => {
+  const name = freshName();
+  const oldTab = await restoreDump(name, v4);
+  const outdated = vi.fn(() => {
+    oldTab.close();
+  });
+  oldTab.addEventListener('versionchange', outdated);
+  expect((await connect(name).load()).quotes).toHaveLength(v4.stores.quotes.length);
+  expect(outdated).toHaveBeenCalledTimes(1);
+});
+
+it('starts over with the reminder when its record cannot be read', async () => {
+  const name = freshName();
+  await connect(name).load();
+  const db = await openDB(name);
+  await db.put('meta', { lastBackupAt: 'yesterday' }, 'backupReminder');
+  db.close();
+  expect((await connect(name).load()).backupReminder).toEqual(EMPTY_WORKSPACE.backupReminder);
 });
 
 describe('a database of v1.0.0', () => {

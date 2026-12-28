@@ -8,7 +8,7 @@ import { test } from './test';
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const show = (page: Page) => page.getByRole('dialog', { name: 'Portal' });
 const total = (page: Page) => show(page).getByRole('status');
-const summary = (page: Page) => page.locator('aside').first();
+const summary = (page: Page) => page.locator('main aside').first();
 
 const item = { taxRateBps: 2_000 };
 /** £1,200.00 with tax; the options add £240.00 and £120.00. */

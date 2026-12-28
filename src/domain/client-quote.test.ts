@@ -2,6 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { toClientQuote } from './client-quote';
 import { computePricing } from './pricing';
+import { fingerprintOf } from './reply-code';
 import { quoteArbitrary } from './testing/arbitraries';
 import {
   buildAccount,
@@ -179,4 +180,21 @@ it('shows a bank account only if the author wants it there', () => {
   expect(
     toClientQuote(buildQuote({ sections, bank: buildAccount({ iban: ' ' }) })).bank,
   ).toBeNull();
+});
+
+describe('the signature of the sender', () => {
+  const signatureDataUrl = 'data:image/png;base64,AAAA';
+  const signed = buildQuote({ status: 'sent', signatureDataUrl });
+
+  it('is there only together with the block it belongs to', () => {
+    expect(toClientQuote(signed).signatureDataUrl).toBe(signatureDataUrl);
+    expect(toClientQuote({ ...signed, showSignatureBlock: false }).signatureDataUrl).toBeNull();
+  });
+
+  it('does not change what a reply is about', async () => {
+    const unsigned = { ...signed, signatureDataUrl: null };
+    expect(await fingerprintOf(toClientQuote(signed))).toBe(
+      await fingerprintOf(toClientQuote(unsigned)),
+    );
+  });
 });

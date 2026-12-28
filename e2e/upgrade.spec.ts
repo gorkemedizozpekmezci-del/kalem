@@ -3,10 +3,13 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import v1 from '../src/domain/testing/v1/indexeddb.json' with { type: 'json' };
 import v3 from '../src/domain/testing/v3/indexeddb.json' with { type: 'json' };
+import v4 from '../src/domain/testing/v4/indexeddb.json' with { type: 'json' };
+import printed from '../src/domain/testing/v4/pdf.json' with { type: 'json' };
+import { readPdf } from './pdf';
 import { test } from './test';
 
 /** Fills the database like an earlier version did, from a page that does not run the app. */
-async function install(page: Page, dump: typeof v1 | typeof v3, keepOpen = false) {
+async function install(page: Page, dump: typeof v1 | typeof v3 | typeof v4, keepOpen = false) {
   await page.goto('/favicon.svg');
   await page.evaluate(
     async ({ dump, stay }) => {
@@ -81,6 +84,52 @@ test('data and a client file of v3.0.1 keep working', async ({ page }) => {
   await expect(dialog).toBeHidden();
   await page.reload();
   await expect(page.getByRole('row', { name: /TKL-2026-003/ })).toContainText('Approved');
+});
+
+test('data and a client file of v4.0.1 keep working', async ({ page }) => {
+  await install(page, v4);
+  const file = await page.context().newPage();
+  await file.goto(pathToFileURL(resolve('src/domain/testing/v4/client.html')).href);
+  await file.getByRole('radio', { name: /^Temel/ }).check();
+  await file.getByRole('radio', { name: 'Bu hâliyle kabul ediyorum' }).check();
+  const message = await file.locator('[data-summary]').inputValue();
+  await file.close();
+
+  await page.goto('/');
+  await expect(page.getByRole('row')).toHaveCount(7);
+  await expect(page.getByText(/could not be read/)).toHaveCount(0);
+  // Payments and the time that was noted.
+  await page.goto('/#/payments/TKL-2026-004');
+  await expect(page.getByLabel(/^Paid on: /)).toHaveValue('2026-02-03');
+  await page.goto('/#/job/TKL-2026-004');
+  await expect(page.getByLabel(/^Time spent/).first()).toHaveValue('3');
+  await expect(page.getByLabel('Job completed')).toBeChecked();
+
+  await page.goto('/#/');
+  await page.getByRole('button', { name: 'Read reply' }).click();
+  await page.getByLabel('The client’s message').fill(message);
+  await page.getByRole('button', { name: 'Read it' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('The client accepts the Temel package.');
+  await dialog.getByRole('button', { name: 'Mark as approved' }).click();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('row', { name: /TKL-2026-005/ })).toContainText('Approved');
+});
+
+test('documents print as they did in v4.0.1 @pdf', async ({ page }) => {
+  await install(page, v4);
+  for (const [id, pages] of Object.entries(printed)) {
+    await page.goto(`/#/quote/${id}`);
+    await page.reload();
+    await expect(page.locator('section .doc-page')).toHaveCount(pages.length);
+    await page.evaluate(() => document.fonts.ready);
+    const pdf = await readPdf(await page.pdf({ preferCSSPageSize: true, printBackground: true }));
+    expect(
+      pdf.pages.map(({ text }) => text),
+      id,
+    ).toEqual(pages);
+  }
 });
 
 test('waits for a tab that still runs v1.0.0, then opens by itself', async ({ page, context }) => {

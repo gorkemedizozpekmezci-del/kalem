@@ -270,3 +270,16 @@ it('says that the bank account is another one, but not that it is written differ
   const compact = { ...account, iban: account.iban.replaceAll(' ', '') };
   expect(details({ ...base, bank: compact })).toEqual([]);
 });
+
+it('says that a signature was added or removed, but not that it is another one', () => {
+  const signed = (data: string | null) =>
+    toClientQuote(buildQuote({ signatureDataUrl: data && `data:image/png;base64,${data}` }));
+  expect(compareQuotes(signed(null), signed('AAAA')).details).toEqual([
+    {
+      field: 'senderSignature',
+      before: { kind: 'switch', isOn: false },
+      after: { kind: 'switch', isOn: true },
+    },
+  ]);
+  expect(compareQuotes(signed('AAAA'), signed('BBBB')).hasChanges).toBe(false);
+});

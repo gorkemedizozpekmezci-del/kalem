@@ -99,12 +99,13 @@ test('edits of a long quote survive a reload right after typing, every time', as
 test('a backup brings back a deleted quote with its costs', async ({ page }) => {
   await importQuote(page, longQuote);
   const row = page.getByRole('row', { name: new RegExp(longQuote.title) });
+  const backUp = page.getByRole('contentinfo').getByRole('button', { name: 'Back up' });
 
-  await button(page, 'Back up').click();
+  await backUp.click();
   await expect(page.getByRole('dialog')).toContainText('do not send');
   await page.keyboard.press('Escape');
   const file = await download(page, async () => {
-    await button(page, 'Back up').click();
+    await backUp.click();
     await button(page, 'Download file').click();
   });
   const backup = await readFile(await file.path());

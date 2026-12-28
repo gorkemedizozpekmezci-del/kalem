@@ -1,29 +1,17 @@
 import { useMemo, useState } from 'react';
-import { create } from 'zustand';
 import { toLocalIsoDate } from '../../domain/dates';
 import { groupFamilies, isExpired, type QuoteFamily } from '../../domain/lifecycle';
 import { formatQuoteNumber } from '../../domain/numbering';
-import { statusSchema, type Quote, type QuoteStatus } from '../../domain/quote';
+import type { Quote } from '../../domain/quote';
 import { foldForSearch } from '../../domain/search';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
-import { runAction, showNotice } from '../../ui/notice';
-import { navigate, quoteHref } from '../../ui/route';
 import { FollowUpDialog } from '../follow-up/FollowUpDialog';
-import { useWorkspace, workspace } from '../workspace';
-import { NewQuoteDialog, type QuoteStart } from './NewQuoteDialog';
+import { useWorkspace } from '../workspace';
+import { FILTERS, useListView, type Filter } from './list-view';
 import { QuoteDetail } from './QuoteDetail';
 import { QuoteList } from './QuoteList';
-import { ReplyDialog } from './ReplyDialog';
 import { Welcome } from './Welcome';
-
-type Filter = 'all' | QuoteStatus | 'expired';
-const FILTERS: Filter[] = ['all', ...statusSchema.options, 'expired'];
-
-/** Outlives the page, so that the list looks the same after a visit to the editor. */
-const useListView = create<{ filter: Filter; search: string; selectedNumber: string | null }>(
-  () => ({ filter: 'all', search: '', selectedNumber: null }),
-);
 
 const select = (selectedNumber: string | null) => {
   useListView.setState({ selectedNumber });
@@ -34,10 +22,14 @@ function matchesFilter({ current }: QuoteFamily, filter: Filter, today: string):
   return filter === 'expired' ? isExpired(current, today) : current.status === filter;
 }
 
-export function QuotesPage({ onImport }: { onImport: () => void }) {
+interface QuotesPageProps {
+  onCreate: () => void;
+  onReadReply: () => void;
+  onImport: () => void;
+}
+
+export function QuotesPage({ onCreate, onReadReply, onImport }: QuotesPageProps) {
   const { t } = useI18n();
-  const [isCreating, setIsCreating] = useState(false);
-  const [isReading, setIsReading] = useState(false);
   const [asking, setAsking] = useState<Quote | null>(null);
   const quotes = useWorkspace((state) => state.quotes);
   const families = useMemo(() => groupFamilies(quotes), [quotes]);
@@ -57,41 +49,7 @@ export function QuotesPage({ onImport }: { onImport: () => void }) {
   );
   const selected = families.find((family) => family.number === selectedNumber);
 
-  const createQuote = (start: QuoteStart) => {
-    runAction(
-      t,
-      () =>
-        'savedTemplateId' in start
-          ? workspace.createFromSaved(start.savedTemplateId)
-          : workspace.create(start.language, start.template),
-      (quote) => {
-        showNotice('success', t('notice.created', { number: quote.number }));
-        useListView.setState({ filter: 'all', search: '', selectedNumber: quote.number });
-        navigate(quoteHref(quote.id));
-      },
-    );
-  };
-
-  const openNewQuote = () => {
-    setIsCreating(true);
-  };
-  const newQuoteDialog = isCreating && (
-    <NewQuoteDialog
-      onClose={() => {
-        setIsCreating(false);
-      }}
-      onCreate={createQuote}
-    />
-  );
-
-  if (families.length === 0) {
-    return (
-      <>
-        <Welcome onCreate={openNewQuote} onImport={onImport} />
-        {newQuoteDialog}
-      </>
-    );
-  }
+  if (families.length === 0) return <Welcome onCreate={onCreate} onImport={onImport} />;
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
@@ -102,17 +60,11 @@ export function QuotesPage({ onImport }: { onImport: () => void }) {
           </h1>
           <div className="flex flex-wrap gap-2">
             {quotes.some(({ status }) => status !== 'draft') && (
-              <Button
-                icon="reply"
-                title={t('reply.open.hint')}
-                onClick={() => {
-                  setIsReading(true);
-                }}
-              >
+              <Button icon="reply" title={t('reply.open.hint')} onClick={onReadReply}>
                 {t('reply.open')}
               </Button>
             )}
-            <Button icon="plus" variant="main" onClick={openNewQuote}>
+            <Button icon="plus" variant="main" onClick={onCreate}>
               {t('quotes.new')}
             </Button>
           </div>
@@ -166,23 +118,11 @@ export function QuotesPage({ onImport }: { onImport: () => void }) {
           {t('detail.select')}
         </p>
       )}
-      {newQuoteDialog}
       {asking && (
         <FollowUpDialog
           quote={asking}
           onClose={() => {
             setAsking(null);
-          }}
-        />
-      )}
-      {isReading && (
-        <ReplyDialog
-          onClose={() => {
-            setIsReading(false);
-          }}
-          onApplied={(quote) => {
-            useListView.setState({ filter: 'all', search: '', selectedNumber: quote.number });
-            if (quote.status === 'draft') navigate(quoteHref(quote.id));
           }}
         />
       )}

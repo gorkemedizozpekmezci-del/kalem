@@ -3,24 +3,33 @@
  * is a single import path. Backups include INTERNAL costs: they are for the author only.
  */
 import { z } from 'zod';
+import { hasLinks, mergeLinks, NO_LINKS, withoutNumbers } from './client-links';
 import { jobSchema, type Job } from './job';
 import {
   countEntries,
+  findCounterpart,
   LIBRARY_KINDS,
   librarySchemas,
   planLibraryImport,
   type LibraryEntry,
+  type SavedClient,
 } from './library';
 import { groupFamilies, type QuoteFamily } from './lifecycle';
 import { migrateBackup, storedQuoteSchema } from './migrate';
 import { countersSchema, formatQuoteNumber, mergeCounters, nextQuoteNumber } from './numbering';
 import type { Quote } from './quote';
 import { hasNoOwnData } from './samples';
-import { settingsSchema, withoutOrphans, type Workspace, type WorkspaceChanges } from './workspace';
+import {
+  applyChanges,
+  settingsSchema,
+  withoutOrphans,
+  type Workspace,
+  type WorkspaceChanges,
+} from './workspace';
 
 export const BACKUP_FORMAT = 'kalem-backup';
 /** Bump together with the quote `SCHEMA_VERSION`, so older apps can name the real problem. */
-export const BACKUP_VERSION = 3;
+export const BACKUP_VERSION = 4;
 
 const envelopeSchema = z.object({ format: z.literal(BACKUP_FORMAT), version: z.int().min(1) });
 
@@ -231,6 +240,8 @@ export interface ImportSummary {
   unchanged: number;
   /** Clients, catalog items and templates together. */
   library: { added: number; replaced: number; kept: number };
+  /** Clients that were here and only got links to quotes from the file. */
+  linked: number;
 }
 
 /**
@@ -263,6 +274,12 @@ export function resolveImport(
   const jobs = plan.added.flatMap(({ number }) => takeJob(number));
   const deleteJobIds: string[] = [];
   const deleteIds = new Set<string>();
+  /** What the quotes of the file are called here. Those that were not taken have no entry. */
+  const numberHere = new Map(
+    [...plan.added, ...plan.unchanged].map(({ number }) => [number, number]),
+  );
+  /** The number now belongs to another quote than before. */
+  const reassigned = new Set<string>();
   const summary: ImportSummary = {
     added: plan.added.length,
     copied: 0,
@@ -270,12 +287,15 @@ export function resolveImport(
     skipped: 0,
     unchanged: plan.unchanged.length,
     library: { added: 0, replaced: 0, kept: 0 },
+    linked: 0,
   };
 
   for (const { incoming, local } of plan.conflicts) {
     const revisions = [incoming.current, ...incoming.previous];
     switch (decisions.get(incoming.number) ?? 'skip') {
       case 'skip':
+        // Links in the file may be about another quote that only has the same number.
+        if (isSameQuote(local, revisions)) numberHere.set(incoming.number, incoming.number);
         summary.skipped += 1;
         break;
       case 'replace':
@@ -285,7 +305,11 @@ export function resolveImport(
         put.push(...revisions);
         // Without a job in the file, payments that were noted here stay, unless they were for
         // another quote that only had the same number.
-        if (!isSameQuote(local, revisions)) deleteJobIds.push(incoming.number);
+        if (!isSameQuote(local, revisions)) {
+          deleteJobIds.push(incoming.number);
+          reassigned.add(incoming.number);
+        }
+        numberHere.set(incoming.number, incoming.number);
         jobs.push(...takeJob(incoming.number));
         summary.replaced += 1;
         break;
@@ -302,6 +326,7 @@ export function resolveImport(
           ...revisions.map((quote) => ({ ...quote, id: context.newId(), number: next.number })),
         );
         jobs.push(...takeJob(incoming.number, next.number));
+        numberHere.set(incoming.number, next.number);
         summary.copied += 1;
         break;
       }
@@ -315,17 +340,55 @@ export function resolveImport(
     settings,
     counters,
   };
+  // Everything that will be here is in this file, so it is as good as a backup made here.
+  if (restoresSettings) {
+    changes.backupReminder = { lastBackupAt: backup.exportedAt, dismissedAt: null };
+  }
+
+  const replaces = context.replaceLibrary ?? false;
   if (backup.kind === 'workspace') {
     const { added, different } = planLibraryImport(workspace, backup);
-    const replaces = context.replaceLibrary ?? false;
     summary.library = {
       added: countEntries(added),
       replaced: replaces ? countEntries(different) : 0,
       kept: replaces ? 0 : countEntries(different),
     };
-    changes.clients = { put: [...added.clients, ...(replaces ? different.clients : [])] };
+    // Links are merged below; those of the file have to be translated first.
+    const localLinks = new Map(workspace.clients.map((client) => [client.id, client]));
+    const withLocalLinks = (client: SavedClient) => {
+      const { linkedNumbers, excludedNumbers } = localLinks.get(client.id) ?? NO_LINKS;
+      return { ...client, linkedNumbers, excludedNumbers };
+    };
+    changes.clients = {
+      put: [...added.clients, ...(replaces ? different.clients : [])].map(withLocalLinks),
+    };
     changes.catalog = { put: [...added.catalog, ...(replaces ? different.catalog : [])] };
     changes.templates = { put: [...added.templates, ...(replaces ? different.templates : [])] };
+  }
+
+  const before = applyChanges(workspace, changes).clients;
+  const translate = (numbers: readonly string[]) =>
+    numbers.flatMap((number) => numberHere.get(number) ?? []);
+  const incomingLinks = (backup.kind === 'workspace' ? backup.clients : [])
+    .filter(hasLinks)
+    .flatMap((client) => {
+      const counterpart = findCounterpart(before, client);
+      if (!counterpart) return [];
+      const linkedNumbers = translate(client.linkedNumbers);
+      const excludedNumbers = translate(client.excludedNumbers);
+      return [{ clientId: counterpart.id, links: { linkedNumbers, excludedNumbers } }];
+    });
+  const cleaned = withoutNumbers(before, reassigned);
+  const merged = mergeLinks(cleaned, incomingLinks, replaces);
+  const changed = merged.filter((client, index) => client !== before[index]);
+  if (changed.length > 0) {
+    const put = changes.clients?.put ?? [];
+    const putIds = new Set(put.map(({ id }) => id));
+    const changedIds = new Set(changed.map(({ id }) => id));
+    summary.linked = merged.filter(
+      (client, index) => client !== cleaned[index] && !putIds.has(client.id),
+    ).length;
+    changes.clients = { put: [...put.filter(({ id }) => !changedIds.has(id)), ...changed] };
   }
   return { changes: withoutOrphans(workspace, changes), summary };
 }

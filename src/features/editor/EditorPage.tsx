@@ -17,7 +17,8 @@ import { Icon, type IconName } from '../../ui/Icon';
 import { clearNotice, runAction, showNotice, useNotice } from '../../ui/notice';
 import { LIST_HREF, navigate, quoteHref } from '../../ui/route';
 import { usePageTitle } from '../../ui/usePageTitle';
-import { NegotiationDesk } from '../negotiation/NegotiationDesk';
+import { useNegotiation } from '../negotiation/NegotiationDesk';
+import { useOfferedCommands } from '../palette/page-commands';
 import { usePresentation } from '../present/usePresentation';
 import { ReplyDialog } from '../quotes/ReplyDialog';
 import { SendDialog } from '../quotes/SendDialog';
@@ -64,6 +65,23 @@ export function EditorPage({ id }: { id: string }) {
   ) : (
     <LockedQuote quote={quote} family={family} />
   );
+}
+
+/** The palette knows them by the same names as the buttons on the page. */
+function useQuoteCommands(present: () => void, negotiate: (() => void) | null) {
+  const { t } = useI18n();
+  useOfferedCommands([
+    ...(negotiate
+      ? [{ id: 'desk', icon: 'negotiate' as const, label: t('desk.open'), run: negotiate }]
+      : []),
+    { id: 'present', icon: 'present', label: t('present.open'), run: present },
+    {
+      ...{ id: 'print', icon: 'print', label: t('editor.print') },
+      run: () => {
+        window.print();
+      },
+    },
+  ]);
 }
 
 interface TopBarProps {
@@ -194,6 +212,11 @@ function DraftEditor({ family }: { family: QuoteFamily }) {
       applyAgreed((q) => applyChoice(q, choice), t('present.applied'));
     },
   });
+  const desk = useNegotiation(quote, (concession, close) => {
+    close();
+    applyAgreed((q) => applyConcession(q, concession), t('desk.applied'));
+  });
+  useQuoteCommands(present, desk.open);
 
   const topBar = (
     <>
@@ -249,20 +272,13 @@ function DraftEditor({ family }: { family: QuoteFamily }) {
         quote={quote}
         edit={edit}
         topBar={topBar}
-        desk={
-          <NegotiationDesk
-            quote={quote}
-            onApply={(concession, close) => {
-              close();
-              applyAgreed((q) => applyConcession(q, concession), t('desk.applied'));
-            }}
-          />
-        }
+        desk={desk.button}
         initialView="edit"
       >
         <EditorForm quote={quote} edit={edit} undo={undo} />
       </EditorWorkspace>
       {presentation}
+      {desk.view}
       {isSending && (
         <SendDialog
           family={family}
@@ -334,18 +350,16 @@ function LockedQuote({ quote, family }: { quote: Quote; family: QuoteFamily }) {
     </TopBar>
   );
   // Once it is approved, there is nothing left to negotiate.
-  const desk = isCurrent && quote.status !== 'approved' && (
-    <NegotiationDesk
-      quote={quote}
-      onApply={(concession: Concession) => {
-        runAction(
-          t,
-          () => workspace.reviseWith(quote.id, (draft) => applyConcession(draft, concession)),
-          openRevision,
-        );
-      }}
-    />
-  );
+  const canNegotiate = isCurrent && quote.status !== 'approved';
+  const applyConceded = (concession: Concession) => {
+    runAction(
+      t,
+      () => workspace.reviseWith(quote.id, (draft) => applyConcession(draft, concession)),
+      openRevision,
+    );
+  };
+  const desk = useNegotiation(quote, canNegotiate ? applyConceded : null);
+  useQuoteCommands(present, desk.open);
   const banner = (
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-brand-tint px-4 py-3 text-sm text-brand">
       <p className="font-medium">{t(isCurrent ? 'editor.locked' : 'editor.superseded')}</p>
@@ -362,7 +376,7 @@ function LockedQuote({ quote, family }: { quote: Quote; family: QuoteFamily }) {
               {t('reply.open')}
             </Button>
           )}
-          {desk}
+          {desk.button}
           <Button
             icon="revision"
             variant="primary"
@@ -397,6 +411,7 @@ function LockedQuote({ quote, family }: { quote: Quote; family: QuoteFamily }) {
         <EditorForm quote={quote} edit={null} />
       </EditorWorkspace>
       {presentation}
+      {desk.view}
       {approval}
       {isReading && (
         <ReplyDialog

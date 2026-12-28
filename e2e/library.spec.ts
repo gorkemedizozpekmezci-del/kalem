@@ -50,7 +50,8 @@ test('a client goes from a quote to the library and into the next quote', async 
   // Deleting an entry can be undone and does not touch the quote it came from.
   await page.getByRole('link', { name: 'Library' }).click();
   await expect(page.getByRole('row')).toHaveCount(2);
-  await page.getByRole('row', { name: /Mavi/ }).getByRole('button').click();
+  await page.getByRole('row', { name: /Mavi/ }).getByRole('link').click();
+  await button(page, 'Edit client').click();
   await dialog(page).getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByText('No saved clients yet')).toBeVisible();
   await page.goto(`/#/quote/${compactQuote.id}`);

@@ -1,0 +1,2305 @@
+{
+  "format": "kalem-backup",
+  "version": 3,
+  "kind": "workspace",
+  "exportedAt": "2026-12-28T12:42:43.222Z",
+  "containsInternalCosts": true,
+  "settings": {
+    "uiLanguage": null,
+    "numberPrefix": "TKL",
+    "profile": {
+      "sender": {
+        "name": "",
+        "company": "Atölye Kuzey",
+        "email": "merhaba@atolyekuzey.example",
+        "phone": "",
+        "website": "",
+        "address": "",
+        "taxOffice": "",
+        "taxNumber": ""
+      },
+      "brand": {
+        "accentColor": "#1f3a5f",
+        "logoDataUrl": null,
+        "design": "classic"
+      },
+      "currency": "TRY",
+      "taxRateBps": 2000,
+      "terms": "Net 14\nİki revizyon turu dahildir.",
+      "bankAccounts": {
+        "TRY": {
+          "holder": "Stüdyo Kalem",
+          "bankName": "Örnek Bank",
+          "iban": "TR33 0006 1005 1978 6457 8413 26",
+          "swift": "ORNKTRIS"
+        },
+        "EUR": {
+          "holder": "Atölye Kuzey",
+          "bankName": "Örnek Bank",
+          "iban": "",
+          "swift": "ORNKTRIS"
+        }
+      }
+    },
+    "coach": {
+      "isEnabled": true,
+      "mutedRules": [
+        "no-schedule"
+      ]
+    },
+    "workdayMilli": 7500,
+    "hourlyRate": {
+      "currency": "TRY",
+      "monthlyNet": 6000000,
+      "monthlyCosts": 1200000,
+      "taxRateBps": 2000,
+      "workdaysPerWeek": 5,
+      "daysOffPerYear": 30,
+      "billableRateBps": 6000,
+      "marginBps": 2000
+    }
+  },
+  "counters": {
+    "TKL-2026": 7
+  },
+  "quotes": [
+    {
+      "schemaVersion": 3,
+      "id": "packaged",
+      "number": "TKL-2026-005",
+      "revision": 1,
+      "status": "sent",
+      "title": "Kurumsal web sitesi ve müşteri portalı",
+      "language": "tr",
+      "currency": "TRY",
+      "issueDate": "2026-01-05",
+      "validUntil": "2099-01-01",
+      "sender": {
+        "name": "Ayşe Işık",
+        "company": "Stüdyo Kalem",
+        "email": "merhaba@studyokalem.example",
+        "phone": "+90 212 000 00 00",
+        "website": "studyokalem.example",
+        "address": "Çınar Sokak No: 12/4\nKadıköy, İstanbul",
+        "taxOffice": "Kadıköy",
+        "taxNumber": "1234567890"
+      },
+      "client": {
+        "name": "Deniz Yılmaz",
+        "company": "Mavi Liman Lojistik A.Ş.",
+        "email": "deniz@maviliman.example",
+        "phone": "+90 212 000 00 00",
+        "website": "",
+        "address": "Çınar Sokak No: 12/4\nKadıköy, İstanbul",
+        "taxOffice": "",
+        "taxNumber": ""
+      },
+      "brand": {
+        "accentColor": "#1f3a5f",
+        "logoDataUrl": null,
+        "design": "classic"
+      },
+      "sections": [
+        {
+          "id": "section-10",
+          "title": "Keşif ve tasarım",
+          "items": [
+            {
+              "id": "item-1",
+              "title": "Keşif ve tasarım, iş paketi 1",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 1000,
+              "unitPrice": 125075,
+              "taxRateBps": 1000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-3",
+              "title": "Keşif ve tasarım, iş paketi 3",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 4000,
+              "unitPrice": 145075,
+              "taxRateBps": 2000,
+              "discount": {
+                "kind": "percent",
+                "rateBps": 1000
+              },
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": [
+                "standart",
+                "kapsamlı"
+              ]
+            },
+            {
+              "id": "item-9",
+              "title": "Keşif ve tasarım, iş paketi 9",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 13000,
+              "unitPrice": 205075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": [
+                "kapsamlı"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "section-20",
+          "title": "Geliştirme",
+          "items": [
+            {
+              "id": "item-11",
+              "title": "Geliştirme, iş paketi 1",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 1000,
+              "unitPrice": 125075,
+              "taxRateBps": 1000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-13",
+              "title": "Geliştirme, iş paketi 3",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 4000,
+              "unitPrice": 145075,
+              "taxRateBps": 2000,
+              "discount": {
+                "kind": "percent",
+                "rateBps": 1000
+              },
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": [
+                "standart",
+                "kapsamlı"
+              ]
+            },
+            {
+              "id": "item-19",
+              "title": "Geliştirme, iş paketi 9",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 13000,
+              "unitPrice": 205075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "optional",
+              "unitCost": 77731,
+              "packageIds": [
+                "kapsamlı"
+              ]
+            }
+          ]
+        }
+      ],
+      "packages": {
+        "tiers": [
+          {
+            "id": "temel",
+            "name": "Temel",
+            "description": "Yayına çıkmak için gereken en küçük kapsam."
+          },
+          {
+            "id": "standart",
+            "name": "Standart",
+            "description": ""
+          },
+          {
+            "id": "kapsamlı",
+            "name": "Kapsamlı",
+            "description": ""
+          }
+        ],
+        "recommendedId": "standart",
+        "defaultId": "standart"
+      },
+      "discount": {
+        "kind": "percent",
+        "rateBps": 500
+      },
+      "withholding": {
+        "enabled": true,
+        "rateBps": 2000
+      },
+      "paymentStages": [
+        {
+          "id": "p1",
+          "label": "Peşinat",
+          "shareBps": 4000,
+          "due": {
+            "kind": "acceptance"
+          }
+        },
+        {
+          "id": "p2",
+          "label": "",
+          "shareBps": 3000,
+          "due": {
+            "kind": "milestone",
+            "milestoneId": "m2"
+          }
+        },
+        {
+          "id": "p3",
+          "label": "Kapanış",
+          "shareBps": 3000,
+          "due": {
+            "kind": "date",
+            "date": "2026-04-30"
+          }
+        }
+      ],
+      "schedule": {
+        "startDate": "2026-02-02",
+        "skipWeekends": true,
+        "milestones": [
+          {
+            "id": "m0",
+            "title": "Aşama 1: teslim",
+            "description": "",
+            "startOffsetDays": 0,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m1",
+            "title": "Aşama 2: teslim",
+            "description": "",
+            "startOffsetDays": 7,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m2",
+            "title": "Aşama 3: teslim",
+            "description": "",
+            "startOffsetDays": 14,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m3",
+            "title": "Aşama 4: teslim",
+            "description": "",
+            "startOffsetDays": 21,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m4",
+            "title": "Aşama 5: teslim",
+            "description": "",
+            "startOffsetDays": 28,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m5",
+            "title": "Aşama 6: teslim",
+            "description": "",
+            "startOffsetDays": 35,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          }
+        ]
+      },
+      "notes": "Bu teklif iki revizyon turu içerir.\n\nSorularınız için bize yazabilirsiniz.",
+      "terms": "Net 30",
+      "showSignatureBlock": true,
+      "bank": {
+        "holder": "Stüdyo Kalem",
+        "bankName": "Örnek Bank",
+        "iban": "TR33 0006 1005 1978 6457 8413 26",
+        "swift": "ORNKTRIS"
+      },
+      "sentAt": "2026-01-05T09:00:00.000Z",
+      "decidedAt": null,
+      "acceptedPackageId": null,
+      "createdAt": "2026-01-05T09:00:00.000Z",
+      "updatedAt": "2026-01-05T09:00:00.000Z"
+    },
+    {
+      "schemaVersion": 3,
+      "id": "long",
+      "number": "TKL-2026-004",
+      "revision": 2,
+      "status": "approved",
+      "title": "Kurumsal web sitesi ve müşteri portalı",
+      "language": "tr",
+      "currency": "TRY",
+      "issueDate": "2026-01-05",
+      "validUntil": "2026-02-04",
+      "sender": {
+        "name": "Ayşe Işık",
+        "company": "Stüdyo Kalem",
+        "email": "merhaba@studyokalem.example",
+        "phone": "+90 212 000 00 00",
+        "website": "studyokalem.example",
+        "address": "Çınar Sokak No: 12/4\nKadıköy, İstanbul",
+        "taxOffice": "Kadıköy",
+        "taxNumber": "1234567890"
+      },
+      "client": {
+        "name": "Deniz Yılmaz",
+        "company": "Mavi Liman Lojistik A.Ş.",
+        "email": "deniz@maviliman.example",
+        "phone": "+90 212 000 00 00",
+        "website": "",
+        "address": "Çınar Sokak No: 12/4\nKadıköy, İstanbul",
+        "taxOffice": "",
+        "taxNumber": ""
+      },
+      "brand": {
+        "accentColor": "#1f3a5f",
+        "logoDataUrl": null,
+        "design": "classic"
+      },
+      "sections": [
+        {
+          "id": "section-10",
+          "title": "Keşif ve tasarım",
+          "items": [
+            {
+              "id": "item-1",
+              "title": "Keşif ve tasarım, iş paketi 1",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 1000,
+              "unitPrice": 125075,
+              "taxRateBps": 1000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-2",
+              "title": "Keşif ve tasarım, iş paketi 2 (tüm ekran boyutları, erişilebilirlik denetimi ve teslim sonrası düzeltmeler dahil)",
+              "description": "",
+              "unit": "day",
+              "quantityMilli": 2500,
+              "unitPrice": 135075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-3",
+              "title": "Keşif ve tasarım, iş paketi 3",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 4000,
+              "unitPrice": 145075,
+              "taxRateBps": 2000,
+              "discount": {
+                "kind": "percent",
+                "rateBps": 1000
+              },
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-4",
+              "title": "Keşif ve tasarım, iş paketi 4",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 5500,
+              "unitPrice": 155075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-5",
+              "title": "Keşif ve tasarım, iş paketi 5",
+              "description": "",
+              "unit": "day",
+              "quantityMilli": 7000,
+              "unitPrice": 165075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-6",
+              "title": "Keşif ve tasarım, iş paketi 6 (tüm ekran boyutları, erişilebilirlik denetimi ve teslim sonrası düzeltmeler dahil)",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 8500,
+              "unitPrice": 175075,
+              "taxRateBps": 1000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-7",
+              "title": "Keşif ve tasarım, iş paketi 7",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 10000,
+              "unitPrice": 185075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-8",
+              "title": "Keşif ve tasarım, iş paketi 8",
+              "description": "",
+              "unit": "day",
+              "quantityMilli": 11500,
+              "unitPrice": 195075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-9",
+              "title": "Keşif ve tasarım, iş paketi 9",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 13000,
+              "unitPrice": 205075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "optional",
+              "unitCost": 77731,
+              "packageIds": null
+            }
+          ]
+        },
+        {
+          "id": "section-20",
+          "title": "Geliştirme",
+          "items": [
+            {
+              "id": "item-11",
+              "title": "Geliştirme, iş paketi 1",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 1000,
+              "unitPrice": 125075,
+              "taxRateBps": 1000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-12",
+              "title": "Geliştirme, iş paketi 2 (tüm ekran boyutları, erişilebilirlik denetimi ve teslim sonrası düzeltmeler dahil)",
+              "description": "",
+              "unit": "day",
+              "quantityMilli": 2500,
+              "unitPrice": 135075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-13",
+              "title": "Geliştirme, iş paketi 3",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 4000,
+              "unitPrice": 145075,
+              "taxRateBps": 2000,
+              "discount": {
+                "kind": "percent",
+                "rateBps": 1000
+              },
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-14",
+              "title": "Geliştirme, iş paketi 4",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 5500,
+              "unitPrice": 155075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-15",
+              "title": "Geliştirme, iş paketi 5",
+              "description": "",
+              "unit": "day",
+              "quantityMilli": 7000,
+              "unitPrice": 165075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-16",
+              "title": "Geliştirme, iş paketi 6 (tüm ekran boyutları, erişilebilirlik denetimi ve teslim sonrası düzeltmeler dahil)",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 8500,
+              "unitPrice": 175075,
+              "taxRateBps": 1000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-17",
+              "title": "Geliştirme, iş paketi 7",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 10000,
+              "unitPrice": 185075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-18",
+              "title": "Geliştirme, iş paketi 8",
+              "description": "",
+              "unit": "day",
+              "quantityMilli": 11500,
+              "unitPrice": 195075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-19",
+              "title": "Geliştirme, iş paketi 9",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 13000,
+              "unitPrice": 205075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "optional",
+              "unitCost": 77731,
+              "packageIds": null
+            }
+          ]
+        },
+        {
+          "id": "section-30",
+          "title": "Yayın",
+          "items": [
+            {
+              "id": "item-21",
+              "title": "Yayın, iş paketi 1",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 1000,
+              "unitPrice": 125075,
+              "taxRateBps": 1000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-22",
+              "title": "Yayın, iş paketi 2 (tüm ekran boyutları, erişilebilirlik denetimi ve teslim sonrası düzeltmeler dahil)",
+              "description": "",
+              "unit": "day",
+              "quantityMilli": 2500,
+              "unitPrice": 135075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-23",
+              "title": "Yayın, iş paketi 3",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 4000,
+              "unitPrice": 145075,
+              "taxRateBps": 2000,
+              "discount": {
+                "kind": "percent",
+                "rateBps": 1000
+              },
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-24",
+              "title": "Yayın, iş paketi 4",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 5500,
+              "unitPrice": 155075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-25",
+              "title": "Yayın, iş paketi 5",
+              "description": "",
+              "unit": "day",
+              "quantityMilli": 7000,
+              "unitPrice": 165075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-26",
+              "title": "Yayın, iş paketi 6 (tüm ekran boyutları, erişilebilirlik denetimi ve teslim sonrası düzeltmeler dahil)",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 8500,
+              "unitPrice": 175075,
+              "taxRateBps": 1000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-27",
+              "title": "Yayın, iş paketi 7",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 10000,
+              "unitPrice": 185075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-28",
+              "title": "Yayın, iş paketi 8",
+              "description": "",
+              "unit": "day",
+              "quantityMilli": 11500,
+              "unitPrice": 195075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-29",
+              "title": "Yayın, iş paketi 9",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 13000,
+              "unitPrice": 205075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "optional",
+              "unitCost": 77731,
+              "packageIds": null
+            }
+          ]
+        }
+      ],
+      "packages": null,
+      "discount": {
+        "kind": "percent",
+        "rateBps": 500
+      },
+      "withholding": {
+        "enabled": true,
+        "rateBps": 2000
+      },
+      "paymentStages": [
+        {
+          "id": "p1",
+          "label": "Peşinat",
+          "shareBps": 4000,
+          "due": {
+            "kind": "acceptance"
+          }
+        },
+        {
+          "id": "p2",
+          "label": "",
+          "shareBps": 3000,
+          "due": {
+            "kind": "milestone",
+            "milestoneId": "m2"
+          }
+        },
+        {
+          "id": "p3",
+          "label": "Kapanış",
+          "shareBps": 3000,
+          "due": {
+            "kind": "date",
+            "date": "2026-04-30"
+          }
+        }
+      ],
+      "schedule": {
+        "startDate": "2026-02-02",
+        "skipWeekends": true,
+        "milestones": [
+          {
+            "id": "m0",
+            "title": "Aşama 1: teslim",
+            "description": "",
+            "startOffsetDays": 0,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m1",
+            "title": "Aşama 2: teslim",
+            "description": "",
+            "startOffsetDays": 7,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m2",
+            "title": "Aşama 3: teslim",
+            "description": "",
+            "startOffsetDays": 14,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m3",
+            "title": "Aşama 4: teslim",
+            "description": "",
+            "startOffsetDays": 21,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m4",
+            "title": "Aşama 5: teslim",
+            "description": "",
+            "startOffsetDays": 28,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m5",
+            "title": "Aşama 6: teslim",
+            "description": "",
+            "startOffsetDays": 35,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          }
+        ]
+      },
+      "notes": "Bu teklif iki revizyon turu içerir.\n\nSorularınız için bize yazabilirsiniz.",
+      "terms": "1. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. \n2. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. \n3. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. \n4. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. \n5. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. \n6. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. \n7. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. \n8. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. \n9. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. \n10. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. \n11. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. \n12. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. \n13. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. \n14. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+      "showSignatureBlock": true,
+      "bank": null,
+      "sentAt": "2026-01-05T09:00:00.000Z",
+      "decidedAt": "2026-01-05T09:00:00.000Z",
+      "acceptedPackageId": null,
+      "createdAt": "2026-01-05T09:00:00.000Z",
+      "updatedAt": "2026-01-05T09:00:00.000Z"
+    },
+    {
+      "schemaVersion": 3,
+      "id": "compact",
+      "number": "TKL-2026-003",
+      "revision": 1,
+      "status": "sent",
+      "title": "Kurumsal web sitesi ve müşteri portalı",
+      "language": "tr",
+      "currency": "TRY",
+      "issueDate": "2026-01-05",
+      "validUntil": "2099-01-01",
+      "sender": {
+        "name": "Ayşe Işık",
+        "company": "Stüdyo Kalem",
+        "email": "merhaba@studyokalem.example",
+        "phone": "+90 212 000 00 00",
+        "website": "studyokalem.example",
+        "address": "Çınar Sokak No: 12/4\nKadıköy, İstanbul",
+        "taxOffice": "Kadıköy",
+        "taxNumber": "1234567890"
+      },
+      "client": {
+        "name": "Deniz Yılmaz",
+        "company": "Mavi Liman Lojistik A.Ş.",
+        "email": "deniz@maviliman.example",
+        "phone": "+90 212 000 00 00",
+        "website": "",
+        "address": "Çınar Sokak No: 12/4\nKadıköy, İstanbul",
+        "taxOffice": "",
+        "taxNumber": ""
+      },
+      "brand": {
+        "accentColor": "#1f3a5f",
+        "logoDataUrl": null,
+        "design": "classic"
+      },
+      "sections": [
+        {
+          "id": "section-10",
+          "title": "Keşif ve tasarım",
+          "items": [
+            {
+              "id": "item-1",
+              "title": "Keşif ve tasarım, iş paketi 1",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 1000,
+              "unitPrice": 125075,
+              "taxRateBps": 1000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "seo",
+              "title": "SEO",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 1000,
+              "unitPrice": 77777,
+              "taxRateBps": 1000,
+              "discount": null,
+              "inclusion": "optional",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "care",
+              "title": "Bakım",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 1000,
+              "unitPrice": 125075,
+              "taxRateBps": 1000,
+              "discount": null,
+              "inclusion": "optional-selected",
+              "unitCost": 77731,
+              "packageIds": null
+            }
+          ]
+        },
+        {
+          "id": "section-20",
+          "title": "Geliştirme",
+          "items": [
+            {
+              "id": "item-11",
+              "title": "Geliştirme, iş paketi 1",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 1000,
+              "unitPrice": 125075,
+              "taxRateBps": 1000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-13",
+              "title": "Geliştirme, iş paketi 3",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 4000,
+              "unitPrice": 145075,
+              "taxRateBps": 2000,
+              "discount": {
+                "kind": "percent",
+                "rateBps": 1000
+              },
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-19",
+              "title": "Geliştirme, iş paketi 9",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 13000,
+              "unitPrice": 205075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "optional",
+              "unitCost": 77731,
+              "packageIds": null
+            }
+          ]
+        }
+      ],
+      "packages": null,
+      "discount": {
+        "kind": "percent",
+        "rateBps": 500
+      },
+      "withholding": {
+        "enabled": true,
+        "rateBps": 2000
+      },
+      "paymentStages": [
+        {
+          "id": "p1",
+          "label": "Peşinat",
+          "shareBps": 4000,
+          "due": {
+            "kind": "acceptance"
+          }
+        },
+        {
+          "id": "p2",
+          "label": "",
+          "shareBps": 3000,
+          "due": {
+            "kind": "milestone",
+            "milestoneId": "m2"
+          }
+        },
+        {
+          "id": "p3",
+          "label": "Kapanış",
+          "shareBps": 3000,
+          "due": {
+            "kind": "date",
+            "date": "2026-04-30"
+          }
+        }
+      ],
+      "schedule": {
+        "startDate": "2026-02-02",
+        "skipWeekends": true,
+        "milestones": [
+          {
+            "id": "m0",
+            "title": "Aşama 1: teslim",
+            "description": "",
+            "startOffsetDays": 0,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m1",
+            "title": "Aşama 2: teslim",
+            "description": "",
+            "startOffsetDays": 7,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m2",
+            "title": "Aşama 3: teslim",
+            "description": "",
+            "startOffsetDays": 14,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m3",
+            "title": "Aşama 4: teslim",
+            "description": "",
+            "startOffsetDays": 21,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m4",
+            "title": "Aşama 5: teslim",
+            "description": "",
+            "startOffsetDays": 28,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m5",
+            "title": "Aşama 6: teslim",
+            "description": "",
+            "startOffsetDays": 35,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          }
+        ]
+      },
+      "notes": "Bu teklif iki revizyon turu içerir.\n\nSorularınız için bize yazabilirsiniz.",
+      "terms": "Net 30",
+      "showSignatureBlock": true,
+      "bank": null,
+      "sentAt": "2026-01-05T09:00:00.000Z",
+      "decidedAt": null,
+      "acceptedPackageId": null,
+      "createdAt": "2026-01-05T09:00:00.000Z",
+      "updatedAt": "2026-01-05T09:00:00.000Z"
+    },
+    {
+      "schemaVersion": 3,
+      "id": "short",
+      "number": "TKL-2026-002",
+      "revision": 1,
+      "status": "sent",
+      "title": "Consulting",
+      "language": "en",
+      "currency": "EUR",
+      "issueDate": "2026-01-05",
+      "validUntil": "2026-02-04",
+      "sender": {
+        "name": "",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "website": "",
+        "address": "",
+        "taxOffice": "",
+        "taxNumber": ""
+      },
+      "client": {
+        "name": "",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "website": "",
+        "address": "",
+        "taxOffice": "",
+        "taxNumber": ""
+      },
+      "brand": {
+        "accentColor": "#ffee58",
+        "logoDataUrl": null,
+        "design": "classic"
+      },
+      "sections": [
+        {
+          "id": "section-39",
+          "title": "",
+          "items": [
+            {
+              "id": "item-38",
+              "title": "Workshop",
+              "description": "",
+              "unit": "day",
+              "quantityMilli": 1500,
+              "unitPrice": 10000,
+              "taxRateBps": 0,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            }
+          ]
+        }
+      ],
+      "packages": null,
+      "discount": null,
+      "withholding": {
+        "enabled": false,
+        "rateBps": 2000
+      },
+      "paymentStages": [],
+      "schedule": {
+        "startDate": null,
+        "skipWeekends": false,
+        "milestones": []
+      },
+      "notes": "",
+      "terms": "",
+      "showSignatureBlock": false,
+      "bank": null,
+      "sentAt": null,
+      "decidedAt": null,
+      "acceptedPackageId": null,
+      "createdAt": "2026-01-05T09:00:00.000Z",
+      "updatedAt": "2026-01-05T09:00:00.000Z"
+    },
+    {
+      "schemaVersion": 3,
+      "id": "3229cc1e-4a37-4fa5-bf3e-d6bb45b54aa0",
+      "number": "TKL-2026-007",
+      "revision": 1,
+      "status": "approved",
+      "title": "Handmade İğüşöç",
+      "language": "en",
+      "currency": "TRY",
+      "issueDate": "2026-12-28",
+      "validUntil": "2027-01-27",
+      "sender": {
+        "name": "",
+        "company": "Atölye Kuzey",
+        "email": "merhaba@atolyekuzey.example",
+        "phone": "",
+        "website": "",
+        "address": "",
+        "taxOffice": "",
+        "taxNumber": ""
+      },
+      "client": {
+        "name": "",
+        "company": "Ülkü Müşteri",
+        "email": "",
+        "phone": "",
+        "website": "",
+        "address": "",
+        "taxOffice": "",
+        "taxNumber": ""
+      },
+      "brand": {
+        "accentColor": "#1f3a5f",
+        "logoDataUrl": null,
+        "design": "classic"
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "title": "Discovery and design",
+          "items": [
+            {
+              "id": "item-1-1",
+              "title": "Discovery workshop",
+              "description": "We agree on goals, audience, page list and technical requirements.",
+              "unit": "day",
+              "quantityMilli": 1000,
+              "unitPrice": 10035,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": null,
+              "packageIds": null
+            },
+            {
+              "id": "item-1-2",
+              "title": "Interface design",
+              "description": "",
+              "unit": "hour",
+              "quantityMilli": 40000,
+              "unitPrice": 13735,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": null,
+              "packageIds": null
+            }
+          ]
+        },
+        {
+          "id": "section-2",
+          "title": "Development",
+          "items": [
+            {
+              "id": "item-2-1",
+              "title": "Front-end development",
+              "description": "",
+              "unit": "hour",
+              "quantityMilli": 60000,
+              "unitPrice": 17435,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": null,
+              "packageIds": null
+            },
+            {
+              "id": "item-2-2",
+              "title": "Content management system",
+              "description": "An admin area where you can update text and images yourself.",
+              "unit": "hour",
+              "quantityMilli": 30000,
+              "unitPrice": 21135,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": null,
+              "packageIds": null
+            },
+            {
+              "id": "item-2-3",
+              "title": "Testing and fixes",
+              "description": "",
+              "unit": "hour",
+              "quantityMilli": 16000,
+              "unitPrice": 24835,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": null,
+              "packageIds": null
+            }
+          ]
+        },
+        {
+          "id": "section-3",
+          "title": "Launch",
+          "items": [
+            {
+              "id": "item-3-1",
+              "title": "Launch and user training",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 1000,
+              "unitPrice": 28535,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": null,
+              "packageIds": null
+            },
+            {
+              "id": "item-3-2",
+              "title": "Basic SEO setup",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 1000,
+              "unitPrice": 32235,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "optional",
+              "unitCost": null,
+              "packageIds": null
+            },
+            {
+              "id": "item-3-3",
+              "title": "Maintenance and support (monthly)",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 3000,
+              "unitPrice": 35935,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "optional",
+              "unitCost": null,
+              "packageIds": null
+            }
+          ]
+        }
+      ],
+      "packages": null,
+      "discount": null,
+      "withholding": {
+        "enabled": false,
+        "rateBps": 2000
+      },
+      "paymentStages": [
+        {
+          "id": "stage-1",
+          "label": "Deposit",
+          "shareBps": 4000,
+          "due": {
+            "kind": "acceptance"
+          }
+        },
+        {
+          "id": "stage-2",
+          "label": "Design approval",
+          "shareBps": 3000,
+          "due": {
+            "kind": "milestone",
+            "milestoneId": "milestone-1"
+          }
+        },
+        {
+          "id": "stage-3",
+          "label": "Launch",
+          "shareBps": 3000,
+          "due": {
+            "kind": "milestone",
+            "milestoneId": "milestone-3"
+          }
+        }
+      ],
+      "schedule": {
+        "startDate": null,
+        "skipWeekends": true,
+        "milestones": [
+          {
+            "id": "milestone-1",
+            "title": "Design approval",
+            "description": "",
+            "startOffsetDays": 0,
+            "durationDays": 10,
+            "deliverables": [
+              "Page list",
+              "Desktop and mobile designs"
+            ]
+          },
+          {
+            "id": "milestone-2",
+            "title": "Test version",
+            "description": "",
+            "startOffsetDays": 10,
+            "durationDays": 20,
+            "deliverables": [
+              "Working site, ready for review"
+            ]
+          },
+          {
+            "id": "milestone-3",
+            "title": "Launch",
+            "description": "",
+            "startOffsetDays": 30,
+            "durationDays": 5,
+            "deliverables": [
+              "Live site",
+              "User guide"
+            ]
+          }
+        ]
+      },
+      "notes": "",
+      "terms": "Net 14\nİki revizyon turu dahildir.",
+      "showSignatureBlock": true,
+      "bank": null,
+      "sentAt": "2026-12-28T12:42:30.505Z",
+      "decidedAt": "2026-12-28T12:42:30.734Z",
+      "acceptedPackageId": null,
+      "createdAt": "2026-12-28T12:42:28.636Z",
+      "updatedAt": "2026-12-28T12:42:30.734Z"
+    },
+    {
+      "schemaVersion": 3,
+      "id": "9341d92c-c398-40de-97ab-af47afde4254",
+      "number": "TKL-2026-007",
+      "revision": 2,
+      "status": "draft",
+      "title": "Handmade R2",
+      "language": "en",
+      "currency": "TRY",
+      "issueDate": "2026-12-28",
+      "validUntil": "2027-01-27",
+      "sender": {
+        "name": "",
+        "company": "Atölye Kuzey",
+        "email": "merhaba@atolyekuzey.example",
+        "phone": "",
+        "website": "",
+        "address": "",
+        "taxOffice": "",
+        "taxNumber": ""
+      },
+      "client": {
+        "name": "",
+        "company": "Ülkü Müşteri",
+        "email": "",
+        "phone": "",
+        "website": "",
+        "address": "",
+        "taxOffice": "",
+        "taxNumber": ""
+      },
+      "brand": {
+        "accentColor": "#1f3a5f",
+        "logoDataUrl": null,
+        "design": "classic"
+      },
+      "sections": [
+        {
+          "id": "section-1",
+          "title": "Discovery and design",
+          "items": [
+            {
+              "id": "item-1-1",
+              "title": "Discovery workshop",
+              "description": "We agree on goals, audience, page list and technical requirements.",
+              "unit": "day",
+              "quantityMilli": 1000,
+              "unitPrice": 10035,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": null,
+              "packageIds": null
+            },
+            {
+              "id": "item-1-2",
+              "title": "Interface design",
+              "description": "",
+              "unit": "hour",
+              "quantityMilli": 40000,
+              "unitPrice": 13735,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": null,
+              "packageIds": null
+            }
+          ]
+        },
+        {
+          "id": "section-2",
+          "title": "Development",
+          "items": [
+            {
+              "id": "item-2-1",
+              "title": "Front-end development",
+              "description": "",
+              "unit": "hour",
+              "quantityMilli": 60000,
+              "unitPrice": 17435,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": null,
+              "packageIds": null
+            },
+            {
+              "id": "item-2-2",
+              "title": "Content management system",
+              "description": "An admin area where you can update text and images yourself.",
+              "unit": "hour",
+              "quantityMilli": 30000,
+              "unitPrice": 21135,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": null,
+              "packageIds": null
+            },
+            {
+              "id": "item-2-3",
+              "title": "Testing and fixes",
+              "description": "",
+              "unit": "hour",
+              "quantityMilli": 16000,
+              "unitPrice": 24835,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": null,
+              "packageIds": null
+            }
+          ]
+        },
+        {
+          "id": "section-3",
+          "title": "Launch",
+          "items": [
+            {
+              "id": "item-3-1",
+              "title": "Launch and user training",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 1000,
+              "unitPrice": 28535,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": null,
+              "packageIds": null
+            },
+            {
+              "id": "item-3-2",
+              "title": "Basic SEO setup",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 1000,
+              "unitPrice": 32235,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "optional",
+              "unitCost": null,
+              "packageIds": null
+            },
+            {
+              "id": "item-3-3",
+              "title": "Maintenance and support (monthly)",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 3000,
+              "unitPrice": 35935,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "optional",
+              "unitCost": null,
+              "packageIds": null
+            }
+          ]
+        }
+      ],
+      "packages": null,
+      "discount": null,
+      "withholding": {
+        "enabled": false,
+        "rateBps": 2000
+      },
+      "paymentStages": [
+        {
+          "id": "stage-1",
+          "label": "Deposit",
+          "shareBps": 4000,
+          "due": {
+            "kind": "acceptance"
+          }
+        },
+        {
+          "id": "stage-2",
+          "label": "Design approval",
+          "shareBps": 3000,
+          "due": {
+            "kind": "milestone",
+            "milestoneId": "milestone-1"
+          }
+        },
+        {
+          "id": "stage-3",
+          "label": "Launch",
+          "shareBps": 3000,
+          "due": {
+            "kind": "milestone",
+            "milestoneId": "milestone-3"
+          }
+        }
+      ],
+      "schedule": {
+        "startDate": null,
+        "skipWeekends": true,
+        "milestones": [
+          {
+            "id": "milestone-1",
+            "title": "Design approval",
+            "description": "",
+            "startOffsetDays": 0,
+            "durationDays": 10,
+            "deliverables": [
+              "Page list",
+              "Desktop and mobile designs"
+            ]
+          },
+          {
+            "id": "milestone-2",
+            "title": "Test version",
+            "description": "",
+            "startOffsetDays": 10,
+            "durationDays": 20,
+            "deliverables": [
+              "Working site, ready for review"
+            ]
+          },
+          {
+            "id": "milestone-3",
+            "title": "Launch",
+            "description": "",
+            "startOffsetDays": 30,
+            "durationDays": 5,
+            "deliverables": [
+              "Live site",
+              "User guide"
+            ]
+          }
+        ]
+      },
+      "notes": "",
+      "terms": "Net 14\nİki revizyon turu dahildir.",
+      "showSignatureBlock": true,
+      "bank": null,
+      "sentAt": null,
+      "decidedAt": null,
+      "acceptedPackageId": null,
+      "createdAt": "2026-12-28T12:42:30.791Z",
+      "updatedAt": "2026-12-28T12:42:31.524Z"
+    },
+    {
+      "schemaVersion": 3,
+      "id": "chosen",
+      "number": "TKL-2026-006",
+      "revision": 1,
+      "status": "approved",
+      "title": "Seçilen paket",
+      "language": "tr",
+      "currency": "TRY",
+      "issueDate": "2026-01-05",
+      "validUntil": "2026-02-04",
+      "sender": {
+        "name": "Ayşe Işık",
+        "company": "Stüdyo Kalem",
+        "email": "merhaba@studyokalem.example",
+        "phone": "+90 212 000 00 00",
+        "website": "studyokalem.example",
+        "address": "Çınar Sokak No: 12/4\nKadıköy, İstanbul",
+        "taxOffice": "Kadıköy",
+        "taxNumber": "1234567890"
+      },
+      "client": {
+        "name": "Deniz Yılmaz",
+        "company": "Mavi Liman Lojistik A.Ş.",
+        "email": "deniz@maviliman.example",
+        "phone": "+90 212 000 00 00",
+        "website": "",
+        "address": "Çınar Sokak No: 12/4\nKadıköy, İstanbul",
+        "taxOffice": "",
+        "taxNumber": ""
+      },
+      "brand": {
+        "accentColor": "#1f3a5f",
+        "logoDataUrl": null,
+        "design": "classic"
+      },
+      "sections": [
+        {
+          "id": "section-10",
+          "title": "Keşif ve tasarım",
+          "items": [
+            {
+              "id": "item-1",
+              "title": "Keşif ve tasarım, iş paketi 1",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 1000,
+              "unitPrice": 125075,
+              "taxRateBps": 1000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-3",
+              "title": "Keşif ve tasarım, iş paketi 3",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 4000,
+              "unitPrice": 145075,
+              "taxRateBps": 2000,
+              "discount": {
+                "kind": "percent",
+                "rateBps": 1000
+              },
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": [
+                "standart",
+                "kapsamlı"
+              ]
+            },
+            {
+              "id": "item-9",
+              "title": "Keşif ve tasarım, iş paketi 9",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 13000,
+              "unitPrice": 205075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": [
+                "kapsamlı"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "section-20",
+          "title": "Geliştirme",
+          "items": [
+            {
+              "id": "item-11",
+              "title": "Geliştirme, iş paketi 1",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 1000,
+              "unitPrice": 125075,
+              "taxRateBps": 1000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-13",
+              "title": "Geliştirme, iş paketi 3",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 4000,
+              "unitPrice": 145075,
+              "taxRateBps": 2000,
+              "discount": {
+                "kind": "percent",
+                "rateBps": 1000
+              },
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": [
+                "standart",
+                "kapsamlı"
+              ]
+            },
+            {
+              "id": "item-19",
+              "title": "Geliştirme, iş paketi 9",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 13000,
+              "unitPrice": 205075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "optional",
+              "unitCost": 77731,
+              "packageIds": [
+                "kapsamlı"
+              ]
+            }
+          ]
+        }
+      ],
+      "packages": {
+        "tiers": [
+          {
+            "id": "temel",
+            "name": "Temel",
+            "description": "Yayına çıkmak için gereken en küçük kapsam."
+          },
+          {
+            "id": "standart",
+            "name": "Standart",
+            "description": ""
+          },
+          {
+            "id": "kapsamlı",
+            "name": "Kapsamlı",
+            "description": ""
+          }
+        ],
+        "recommendedId": "standart",
+        "defaultId": "standart"
+      },
+      "discount": {
+        "kind": "percent",
+        "rateBps": 500
+      },
+      "withholding": {
+        "enabled": true,
+        "rateBps": 2000
+      },
+      "paymentStages": [
+        {
+          "id": "p1",
+          "label": "Peşinat",
+          "shareBps": 4000,
+          "due": {
+            "kind": "acceptance"
+          }
+        },
+        {
+          "id": "p2",
+          "label": "",
+          "shareBps": 3000,
+          "due": {
+            "kind": "milestone",
+            "milestoneId": "m2"
+          }
+        },
+        {
+          "id": "p3",
+          "label": "Kapanış",
+          "shareBps": 3000,
+          "due": {
+            "kind": "date",
+            "date": "2026-04-30"
+          }
+        }
+      ],
+      "schedule": {
+        "startDate": "2026-02-02",
+        "skipWeekends": true,
+        "milestones": [
+          {
+            "id": "m0",
+            "title": "Aşama 1: teslim",
+            "description": "",
+            "startOffsetDays": 0,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m1",
+            "title": "Aşama 2: teslim",
+            "description": "",
+            "startOffsetDays": 7,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m2",
+            "title": "Aşama 3: teslim",
+            "description": "",
+            "startOffsetDays": 14,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m3",
+            "title": "Aşama 4: teslim",
+            "description": "",
+            "startOffsetDays": 21,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m4",
+            "title": "Aşama 5: teslim",
+            "description": "",
+            "startOffsetDays": 28,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m5",
+            "title": "Aşama 6: teslim",
+            "description": "",
+            "startOffsetDays": 35,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          }
+        ]
+      },
+      "notes": "Bu teklif iki revizyon turu içerir.\n\nSorularınız için bize yazabilirsiniz.",
+      "terms": "Net 30",
+      "showSignatureBlock": true,
+      "bank": null,
+      "sentAt": "2026-01-05T09:00:00.000Z",
+      "decidedAt": "2026-12-28T12:42:32.397Z",
+      "acceptedPackageId": "kapsamlı",
+      "createdAt": "2026-01-05T09:00:00.000Z",
+      "updatedAt": "2026-12-28T12:42:32.397Z"
+    }
+  ],
+  "jobs": [
+    {
+      "id": "TKL-2026-004",
+      "payments": [
+        {
+          "id": "6c745826-5a50-48b6-a8b1-f4d19ebcae5c",
+          "stageId": "p1",
+          "received": {
+            "amount": 9592417,
+            "currency": "TRY"
+          },
+          "paidOn": "2026-02-03"
+        }
+      ],
+      "actuals": [
+        {
+          "time": {
+            "quantityMilli": 3000,
+            "unit": "hour"
+          },
+          "extraCost": {
+            "amount": 25000,
+            "currency": "TRY"
+          },
+          "itemId": "item-1"
+        }
+      ],
+      "unplanned": [
+        {
+          "id": "ed059ec1-2e3c-4bfc-b6a0-4d7d8a153d74",
+          "label": "Ek toplantı",
+          "time": null,
+          "cost": null
+        }
+      ],
+      "completedOn": "2026-12-28",
+      "updatedAt": "2026-12-28T12:42:33.073Z"
+    }
+  ],
+  "clients": [
+    {
+      "id": "5cfbe9b4-f942-43b5-81b1-1c9b5e5e1bc9",
+      "party": {
+        "name": "",
+        "company": "Ülkü Müşteri",
+        "email": "",
+        "phone": "",
+        "website": "",
+        "address": "",
+        "taxOffice": "",
+        "taxNumber": ""
+      },
+      "updatedAt": "2026-12-28T12:42:30.310Z"
+    }
+  ],
+  "catalog": [
+    {
+      "id": "927284c8-cca4-4731-a4ae-c0b7c314ce84",
+      "title": "Denetim",
+      "description": "",
+      "unit": "hour",
+      "quantityMilli": 1000,
+      "currency": "TRY",
+      "unitPrice": 120000,
+      "taxRateBps": 2000,
+      "unitCost": 70000,
+      "updatedAt": "2026-12-28T12:42:28.373Z"
+    }
+  ],
+  "templates": [
+    {
+      "id": "12e8e802-bb31-4cb2-b3ab-d37eac38a3c7",
+      "name": "Paketli",
+      "title": "Seçilen paket",
+      "language": "tr",
+      "currency": "TRY",
+      "design": "classic",
+      "sections": [
+        {
+          "id": "section-10",
+          "title": "Keşif ve tasarım",
+          "items": [
+            {
+              "id": "item-1",
+              "title": "Keşif ve tasarım, iş paketi 1",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 1000,
+              "unitPrice": 125075,
+              "taxRateBps": 1000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-3",
+              "title": "Keşif ve tasarım, iş paketi 3",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 4000,
+              "unitPrice": 145075,
+              "taxRateBps": 2000,
+              "discount": {
+                "kind": "percent",
+                "rateBps": 1000
+              },
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": [
+                "standart",
+                "kapsamlı"
+              ]
+            },
+            {
+              "id": "item-9",
+              "title": "Keşif ve tasarım, iş paketi 9",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 13000,
+              "unitPrice": 205075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": [
+                "kapsamlı"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "section-20",
+          "title": "Geliştirme",
+          "items": [
+            {
+              "id": "item-11",
+              "title": "Geliştirme, iş paketi 1",
+              "description": "Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. Çalışma, üzerinde anlaşılan kapsamla sınırlıdır; ek istekler ayrıca fiyatlandırılır ve yazılı onayla başlar. ",
+              "unit": "hour",
+              "quantityMilli": 1000,
+              "unitPrice": 125075,
+              "taxRateBps": 1000,
+              "discount": null,
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": null
+            },
+            {
+              "id": "item-13",
+              "title": "Geliştirme, iş paketi 3",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 4000,
+              "unitPrice": 145075,
+              "taxRateBps": 2000,
+              "discount": {
+                "kind": "percent",
+                "rateBps": 1000
+              },
+              "inclusion": "included",
+              "unitCost": 77731,
+              "packageIds": [
+                "standart",
+                "kapsamlı"
+              ]
+            },
+            {
+              "id": "item-19",
+              "title": "Geliştirme, iş paketi 9",
+              "description": "",
+              "unit": "fixed",
+              "quantityMilli": 13000,
+              "unitPrice": 205075,
+              "taxRateBps": 2000,
+              "discount": null,
+              "inclusion": "optional",
+              "unitCost": 77731,
+              "packageIds": [
+                "kapsamlı"
+              ]
+            }
+          ]
+        }
+      ],
+      "packages": {
+        "tiers": [
+          {
+            "id": "temel",
+            "name": "Temel",
+            "description": "Yayına çıkmak için gereken en küçük kapsam."
+          },
+          {
+            "id": "standart",
+            "name": "Standart",
+            "description": ""
+          },
+          {
+            "id": "kapsamlı",
+            "name": "Kapsamlı",
+            "description": ""
+          }
+        ],
+        "recommendedId": "standart",
+        "defaultId": "standart"
+      },
+      "discount": {
+        "kind": "percent",
+        "rateBps": 500
+      },
+      "withholding": {
+        "enabled": true,
+        "rateBps": 2000
+      },
+      "paymentStages": [
+        {
+          "id": "p1",
+          "label": "Peşinat",
+          "shareBps": 4000,
+          "due": {
+            "kind": "acceptance"
+          }
+        },
+        {
+          "id": "p2",
+          "label": "",
+          "shareBps": 3000,
+          "due": {
+            "kind": "milestone",
+            "milestoneId": "m2"
+          }
+        },
+        {
+          "id": "p3",
+          "label": "Kapanış",
+          "shareBps": 3000,
+          "due": {
+            "kind": "after-issue",
+            "days": 115
+          }
+        }
+      ],
+      "schedule": {
+        "skipWeekends": true,
+        "milestones": [
+          {
+            "id": "m0",
+            "title": "Aşama 1: teslim",
+            "description": "",
+            "startOffsetDays": 0,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m1",
+            "title": "Aşama 2: teslim",
+            "description": "",
+            "startOffsetDays": 7,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m2",
+            "title": "Aşama 3: teslim",
+            "description": "",
+            "startOffsetDays": 14,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m3",
+            "title": "Aşama 4: teslim",
+            "description": "",
+            "startOffsetDays": 21,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m4",
+            "title": "Aşama 5: teslim",
+            "description": "",
+            "startOffsetDays": 28,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          },
+          {
+            "id": "m5",
+            "title": "Aşama 6: teslim",
+            "description": "",
+            "startOffsetDays": 35,
+            "durationDays": 8,
+            "deliverables": [
+              "Çalışan sürüm",
+              "Kısa kullanım notu"
+            ]
+          }
+        ]
+      },
+      "notes": "Bu teklif iki revizyon turu içerir.\n\nSorularınız için bize yazabilirsiniz.",
+      "terms": "Net 30",
+      "showSignatureBlock": true,
+      "updatedAt": "2026-12-28T12:42:32.682Z"
+    }
+  ]
+}

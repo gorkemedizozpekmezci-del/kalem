@@ -15,7 +15,8 @@ const open = (file: unknown) => {
 
 /** What v1.0.0 would show again: everything except the fields that later versions added. */
 function withoutLaterFields(quote: Quote) {
-  const { sentAt, decidedAt, packages, bank, acceptedPackageId, brand, ...rest } = quote;
+  const { sentAt, decidedAt, packages, bank, acceptedPackageId, signatureDataUrl, brand, ...rest } =
+    quote;
   const { design, ...v1Brand } = brand;
   const sections = quote.sections.map((section) => ({
     ...section,
@@ -25,7 +26,7 @@ function withoutLaterFields(quote: Quote) {
     }),
   }));
   return {
-    added: { sentAt, decidedAt, design, packages, bank, acceptedPackageId },
+    added: { sentAt, decidedAt, design, packages, bank, acceptedPackageId, signatureDataUrl },
     v1: { ...rest, schemaVersion: 1, brand: v1Brand, sections },
   };
 }
@@ -37,7 +38,7 @@ describe('files written by v1.0.0', () => {
   ])('import completely: %s', (_, file) => {
     const backup = open(file);
     expect(file.version).toBe(1);
-    expect(backup.version).toBe(3);
+    expect(backup.version).toBe(4);
     expect(backup.quotes).toHaveLength(file.quotes.length);
     backup.quotes.forEach((quote, index) => {
       const { added, v1 } = withoutLaterFields(quote);
@@ -45,7 +46,7 @@ describe('files written by v1.0.0', () => {
       // Unknown, so not guessed from `updatedAt`.
       expect(added).toEqual({
         ...{ sentAt: null, decidedAt: null, design: 'classic' },
-        ...{ packages: null, bank: null, acceptedPackageId: null },
+        ...{ packages: null, bank: null, acceptedPackageId: null, signatureDataUrl: null },
       });
     });
   });
