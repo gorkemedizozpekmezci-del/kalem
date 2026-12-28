@@ -11,6 +11,7 @@ export function filledOptionalParts(quote: Quote): Record<OptionalPart, boolean>
     schedule: quote.schedule.startDate !== null || quote.schedule.milestones.length > 0,
     payment: quote.paymentStages.length > 0 || quote.bank !== null,
     // The signature block is a setting, not content: new quotes have it switched on.
-    texts: quote.notes.trim() !== '' || quote.terms.trim() !== '',
+    texts:
+      quote.notes.trim() !== '' || quote.terms.trim() !== '' || quote.signatureDataUrl !== null,
   };
 }

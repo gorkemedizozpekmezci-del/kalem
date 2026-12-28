@@ -5,7 +5,7 @@ export type LibraryTab = (typeof LIBRARY_TABS)[number];
 
 export type Route =
   | { page: 'list' }
-  | { page: 'quote'; id: string }
+  | { page: 'quote' | 'client'; id: string }
   | { page: 'compare'; beforeId: string; afterId: string }
   | { page: 'payments' | 'job'; number: string }
   | { page: 'library'; tab: LibraryTab }
@@ -20,7 +20,7 @@ export function parseRoute(hash: string): Route {
   if (ids.length === 0 || ids.includes('')) return { page: 'list' };
   try {
     const [id = '', afterId, ...rest] = ids.map(decodeURIComponent);
-    if (page === 'quote' && afterId === undefined) return { page, id };
+    if ((page === 'quote' || page === 'client') && afterId === undefined) return { page, id };
     if ((page === 'payments' || page === 'job') && afterId === undefined) {
       return { page, number: id };
     }
@@ -40,6 +40,7 @@ export const compareHref = (beforeId: string, afterId: string) =>
   `#/compare/${encodeURIComponent(beforeId)}/${encodeURIComponent(afterId)}`;
 export const paymentsHref = (number: string) => `#/payments/${encodeURIComponent(number)}`;
 export const jobHref = (number: string) => `#/job/${encodeURIComponent(number)}`;
+export const clientHref = (id: string) => `#/client/${encodeURIComponent(id)}`;
 export const quoteHref = (id: string) => `#/quote/${encodeURIComponent(id)}`;
 
 export function navigate(href: string) {

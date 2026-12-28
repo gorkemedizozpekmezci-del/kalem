@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { getDocument, OPS, Util } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { StructTreeContent, StructTreeNode } from 'pdfjs-dist/types/src/display/api';
 
 /** One visible character; `y` counts from the top of its page. All values are in CSS pixels. */
@@ -49,6 +49,39 @@ export async function readPdf(data: Buffer) {
   const info = (await pdf.getMetadata()).info as { Title?: string };
   await task.destroy();
   return { title: info.Title, pages };
+}
+
+/** Where the images of every page are, in CSS pixels from its top left corner. */
+export async function readImages(data: Buffer) {
+  const task = getDocument({ data: new Uint8Array(data), verbosity: 0 });
+  const pdf = await task.promise;
+  const pages = [];
+  for (let number = 1; number <= pdf.numPages; number++) {
+    const page = await pdf.getPage(number);
+    const { height } = page.getViewport({ scale: 1 });
+    const { fnArray, argsArray } = await page.getOperatorList();
+    const images = [];
+    const saved: number[][] = [];
+    let matrix = [1, 0, 0, 1, 0, 0];
+    for (const [index, operation] of fnArray.entries()) {
+      if (operation === OPS.save) saved.push(matrix);
+      else if (operation === OPS.restore) matrix = saved.pop() ?? matrix;
+      else if (operation === OPS.transform) {
+        matrix = Util.transform(matrix, argsArray[index] as number[]) as number[];
+      } else if (operation === OPS.paintImageXObject || operation === OPS.paintInlineImageXObject) {
+        const [a = 0, , , d = 0, x = 0, y = 0] = matrix;
+        const [top, bottom] = [height - Math.max(y, y + d), height - Math.min(y, y + d)];
+        images.push({
+          left: Math.min(x, x + a) * PX_PER_POINT,
+          top: top * PX_PER_POINT,
+          bottom: bottom * PX_PER_POINT,
+        });
+      }
+    }
+    pages.push(images);
+  }
+  await task.destroy();
+  return pages;
 }
 
 /** The characters of every page in the on-screen preview, at the size they have on paper. */

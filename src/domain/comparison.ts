@@ -50,6 +50,7 @@ export type Field =
   | 'discount'
   | 'withholding'
   | 'signature'
+  | 'senderSignature'
   | 'bank'
   | 'package'
   | 'packages'
@@ -296,6 +297,8 @@ const detailFields = (quote: ClientQuote): Fields => ({
   },
   language: { kind: 'language', language: quote.language },
   signature: { kind: 'switch', isOn: quote.showSignatureBlock },
+  // Only whether there is one, not which.
+  senderSignature: { kind: 'switch', isOn: quote.signatureDataUrl !== null },
   bank: quote.bank && text(bankText(quote.bank)),
   package: quote.packages && { kind: 'package', ...nameOf(quote.packages.active) },
 });

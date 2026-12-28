@@ -76,13 +76,13 @@ test('a discount shows its effect at once and is applied as one step', async ({ 
 
   await desk(page).getByLabel('Discount (%)').fill('10');
   // Until then, the quote is as it was.
-  await expect(page.locator('aside').first()).toContainText('£1,200.00');
+  await expect(page.locator('main aside').first()).toContainText('£1,200.00');
   await apply.click();
   await expect(desk(page)).toBeHidden();
-  await expect(page.locator('aside').first()).toContainText('£1,080.00');
+  await expect(page.locator('main aside').first()).toContainText('£1,080.00');
   await expect(page.getByRole('status').filter({ hasText: 'now in the quote' })).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).first().click();
-  await expect(page.locator('aside').first()).toContainText('£1,200.00');
+  await expect(page.locator('main aside').first()).toContainText('£1,200.00');
   await expect(button(page, 'Undo').first()).toBeDisabled();
 });
 
@@ -103,7 +103,7 @@ test('a target amount is turned into a discount, with or without tax', async ({ 
   await target.fill('900');
   await expect(result(page)).toContainText('£100.00 (10%)');
   await button(page, 'Apply discount').click();
-  await expect(page.locator('aside').first()).toContainText('£1,080.00');
+  await expect(page.locator('main aside').first()).toContainText('£1,080.00');
 });
 
 test('lines become optional in a new revision of a sent quote', async ({ page }) => {
@@ -122,7 +122,7 @@ test('lines become optional in a new revision of a sent quote', async ({ page })
 
   await expect(page.getByRole('heading', { level: 1 }).first()).toHaveText('TKL-2026-202-R2');
   await button(page, 'Summary & Margin').click();
-  await expect(page.locator('aside').first()).toContainText('£960.00');
+  await expect(page.locator('main aside').first()).toContainText('£960.00');
   await page.goto('/#/quote/sent');
   await expect(page.getByText('£1.200,00').first()).toBeAttached();
   // An older revision is history, and not up for negotiation.
@@ -159,7 +159,7 @@ test('while costs are hidden there is no trace of the desk', async ({ page }) =>
     await page.goto(`/#/quote/${id}`);
     await page.reload();
     await button(page, 'Summary').click();
-    await expect(page.locator('aside').first()).toContainText('£1,200.00');
+    await expect(page.locator('main aside').first()).toContainText('£1,200.00');
     // Titles and other attributes count as well, but not the margins of the style sheets.
     const html = await page.evaluate(() => {
       const body = document.body.cloneNode(true) as HTMLElement;

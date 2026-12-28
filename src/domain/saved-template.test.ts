@@ -19,6 +19,7 @@ import {
 } from './testing/builders';
 
 const LOGO = 'data:image/png;base64,AAAA';
+const SIGNATURE = 'data:image/png;base64,SIGN';
 const source: Quote = buildQuote({
   number: 'TKL-2026-077',
   title: 'Shop',
@@ -51,6 +52,7 @@ const source: Quote = buildQuote({
   notes: 'Notes',
   terms: 'Terms',
   showSignatureBlock: false,
+  signatureDataUrl: SIGNATURE,
 });
 const save = (quote: Quote, keepPrices: boolean): SavedTemplate =>
   templateSchema.parse({
@@ -70,8 +72,9 @@ describe('own templates', () => {
     const template = save(source, true);
     expect(template.name).toBe('My shop');
     expect(JSON.stringify(template)).not.toMatch(
-      /Client Ltd|Sender Ltd|TKL-|base64|aa0000|20\d\d-(?!01-10T09)/,
+      /Client Ltd|Sender Ltd|TKL-|base64|aa0000|signatureDataUrl|20\d\d-(?!01-10T09)/,
     );
+    expect(applySavedTemplate(blank, template).signatureDataUrl).toBeNull();
   });
 
   it('bring back the same content and amounts in a new quote', () => {

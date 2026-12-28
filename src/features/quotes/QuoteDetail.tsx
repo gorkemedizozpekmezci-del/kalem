@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { createClientFinder } from '../../domain/client-history';
 import {
   agreedRevision,
   allowedStatuses,
@@ -14,7 +15,14 @@ import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { runAction, showNotice } from '../../ui/notice';
-import { compareHref, jobHref, navigate, paymentsHref, quoteHref } from '../../ui/route';
+import {
+  clientHref,
+  compareHref,
+  jobHref,
+  navigate,
+  paymentsHref,
+  quoteHref,
+} from '../../ui/route';
 import { ExportDialog } from '../backup/ExportDialog';
 import { FollowUpDialog } from '../follow-up/FollowUpDialog';
 import { SaveTemplateDialog } from '../library/TemplateDialogs';
@@ -41,6 +49,9 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
   const displayNumber = formatQuoteNumber(current);
   const packageName = useActivePackageName(current);
   const job = useWorkspace((state) => state.jobs.find(({ id }) => id === number));
+  const clients = useWorkspace((state) => state.clients);
+  const { client } = useMemo(() => createClientFinder(clients)(family), [clients, family]);
+  const name = current.client.company || current.client.name || t('quotes.noClient');
   const isMarginHidden = usePrivacy((state) => state.isMarginHidden);
   const agreed = agreedRevision(family);
   const isAnythingPaid = job !== undefined && job.payments.length > 0;
@@ -85,8 +96,18 @@ export function QuoteDetail({ family, today, onSelect }: QuoteDetailProps) {
       <h2 className="mt-1 text-xl font-semibold break-words">
         {current.title || t('quotes.untitled')}
       </h2>
-      <p className="text-sm text-stone-700">
-        {current.client.company || current.client.name || t('quotes.noClient')}
+      <p className="text-sm wrap-anywhere text-stone-700">
+        {client ? (
+          <a
+            href={clientHref(client.id)}
+            title={t('client.open')}
+            className="font-medium text-brand underline underline-offset-2"
+          >
+            {name}
+          </a>
+        ) : (
+          name
+        )}
       </p>
 
       <dl className="mt-4 grid grid-cols-[1fr_auto] gap-y-1.5 text-sm [&>dd]:text-right [&>dd]:tabular-nums [&>dt]:text-stone-600">

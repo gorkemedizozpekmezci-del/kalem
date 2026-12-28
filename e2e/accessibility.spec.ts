@@ -107,7 +107,11 @@ for (const [device, viewport] of [
         await page.goto(`/#/library/${tab}`);
         await expect(page.getByRole('row', { name })).toBeVisible();
         await expectAccessible(page, tab);
-        await page.getByRole('row', { name }).getByRole('button').click();
+        // A client has a page of its own, with the dialog on it.
+        if (tab === 'clients') {
+          await page.getByRole('row', { name }).getByRole('link').click();
+          await button(page, 'Edit client').click();
+        } else await page.getByRole('row', { name }).getByRole('button').click();
         await expectAccessible(page, `dialog: ${tab}`);
         await page.keyboard.press('Escape');
       }

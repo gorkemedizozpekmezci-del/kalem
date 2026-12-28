@@ -69,7 +69,7 @@ describe('parseBackup', () => {
     ['not-json', '{"format":'],
     ['not-kalem', '[]'],
     ['not-kalem', '{"name":"package.json"}'],
-    ['newer-version', '{"format":"kalem-backup","version":4,"quotes":"unknown shape"}'],
+    ['newer-version', '{"format":"kalem-backup","version":5,"quotes":"unknown shape"}'],
   ])('reports %s for %s', (code, text) => {
     expect(parseBackup(text)).toEqual({ ok: false, error: { code } });
   });
@@ -190,6 +190,7 @@ describe('resolveImport', () => {
       skipped: 0,
       unchanged: 0,
       library: { added: 0, replaced: 0, kept: 0 },
+      linked: 0,
     });
     expect(result.counters).toEqual({ 'TKL-2026': 3 });
   });

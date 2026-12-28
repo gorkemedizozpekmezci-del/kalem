@@ -7,6 +7,7 @@ import {
   longTextSchema,
   partySchema,
   rateBpsSchema,
+  signatureDataUrlSchema,
 } from './quote';
 import type { Party } from './quote';
 
@@ -21,7 +22,10 @@ export const EMPTY_PARTY: Party = {
   taxNumber: '',
 };
 
-/** What new quotes start with. It is copied into them, so later changes never reach old quotes. */
+/**
+ * What new quotes start with, except for the bank accounts and the signature, which the author adds
+ * to a quote. It is copied into them, so later changes never reach old quotes.
+ */
 export const profileSchema = z.object({
   sender: partySchema,
   // Added in v2: profiles stored by v1 have no design.
@@ -31,6 +35,8 @@ export const profileSchema = z.object({
   terms: longTextSchema,
   /** One per currency. Added in v4. */
   bankAccounts: z.partialRecord(currencySchema, bankAccountSchema).default({}).catch({}),
+  /** Added in v5. */
+  signatureDataUrl: signatureDataUrlSchema.default(null).catch(null),
 });
 export type SenderProfile = z.infer<typeof profileSchema>;
 
@@ -56,4 +62,5 @@ export const DEFAULT_PROFILE: SenderProfile = {
   taxRateBps: 2_000,
   terms: '',
   bankAccounts: {},
+  signatureDataUrl: null,
 };

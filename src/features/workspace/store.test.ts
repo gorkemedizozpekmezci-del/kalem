@@ -289,6 +289,39 @@ describe('workspace store', () => {
     expect(repository.saved()).toEqual(EMPTY_WORKSPACE);
   });
 
+  it('keeps the links of a client that is edited, removed and brought back', async () => {
+    const { id, party } = await workspace.saveClient({ ...EMPTY_PARTY, company: 'Acme' });
+    const linked = { linkedNumbers: ['A', 'B'], excludedNumbers: ['C'] };
+    const [saved] = repository.saved().clients;
+    if (!saved) throw new Error('No client');
+    repository.changeFromOtherTab({ ...repository.saved(), clients: [{ ...saved, ...linked }] });
+    await workspace.load();
+
+    const edited = await workspace.saveClient({ ...party, phone: '1' }, id);
+    expect(edited).toMatchObject({ party: { phone: '1' }, ...linked });
+
+    await workspace.removeClient(id);
+    const other = { ...saved, id: 'other', linkedNumbers: ['B'] };
+    repository.changeFromOtherTab({ ...repository.saved(), clients: [other] });
+    await workspace.load();
+    await workspace.restoreClient(edited);
+    // One quote never belongs to two clients.
+    expect(repository.saved().clients).toEqual([other, { ...edited, linkedNumbers: ['A'] }]);
+  });
+
+  it('notes backups, and that the reminder was dismissed', async () => {
+    const at = new Date(2026, 5, 1, 12).toISOString();
+    await workspace.dismissBackupReminder();
+    expect(repository.saved().backupReminder).toEqual({ lastBackupAt: null, dismissedAt: at });
+    await workspace.noteBackup('2026-05-01T10:00:00.000Z');
+    await workspace.dismissBackupReminder();
+    expect(workspace.store.getState().backupReminder).toEqual({
+      lastBackupAt: '2026-05-01T10:00:00.000Z',
+      dismissedAt: at,
+    });
+    expect(repository.saved().settings).toEqual(DEFAULT_SETTINGS);
+  });
+
   it('saves templates and starts quotes from them with the current profile', async () => {
     const source = await workspace.create('en');
     const values = toTemplate(
@@ -357,5 +390,70 @@ describe('workspace store', () => {
     expect(workspace.store.getState().quotes.length).toBeGreaterThan(4);
     await workspace.removeSamples(new Set());
     expect(workspace.store.getState()).toMatchObject({ quotes: [own], clients: [], catalog: [] });
+  });
+
+  it('starts a quote for a saved client and links its number in the same step', async () => {
+    const party = { ...EMPTY_PARTY, company: 'Mavi', taxNumber: '1234567890' };
+    const { id } = await workspace.saveClient(party);
+    repository.commit.mockClear();
+
+    const quote = await workspace.create('en', 'web', id);
+    expect(quote).toMatchObject({ client: party, language: 'en', status: 'draft' });
+    expect(quote.sections.length).toBeGreaterThan(0);
+    expect(repository.commit).toHaveBeenCalledTimes(1);
+    expect(repository.commit.mock.calls[0]?.[0]).toMatchObject({
+      put: [{ number: quote.number }],
+      clients: { put: [{ id, linkedNumbers: [quote.number] }] },
+    });
+
+    const values = toTemplate(quote, { name: 'Shop', keepPrices: true });
+    const template = await workspace.saveTemplate(values);
+    const second = await workspace.createFromSaved(template.id, id);
+    expect(second.client).toEqual(party);
+    expect(repository.saved().clients).toMatchObject([
+      { linkedNumbers: [quote.number, second.number] },
+    ]);
+  });
+
+  it('starts no quote for a client that is gone, and none half when saving fails', async () => {
+    const before = repository.saved();
+    await expect(workspace.create('en', null, 'gone')).rejects.toThrow('does not exist');
+    expect(repository.saved()).toBe(before);
+
+    const { id } = await workspace.saveClient({ ...EMPTY_PARTY, company: 'Mavi' });
+    repository.commit.mockRejectedValueOnce(new Error('Storage is full'));
+    await expect(workspace.create('en', null, id)).rejects.toThrow('full');
+    expect(workspace.store.getState()).toMatchObject({
+      quotes: [],
+      counters: {},
+      clients: [{ id, linkedNumbers: [] }],
+    });
+  });
+
+  it('moves a quote between clients, and back again', async () => {
+    const { number } = await workspace.create('tr');
+    const a = await workspace.saveClient({ ...EMPTY_PARTY, company: 'A' });
+    const b = await workspace.saveClient({ ...EMPTY_PARTY, company: 'B' });
+    const links = () =>
+      Object.fromEntries(
+        repository
+          .saved()
+          .clients.map(({ party, linkedNumbers, excludedNumbers }) => [
+            party.company,
+            [linkedNumbers, excludedNumbers],
+          ]),
+      );
+    await workspace.linkQuote(a.id, number);
+    const before = await workspace.linkQuote(b.id, number);
+    expect(links()).toEqual({ A: [[], []], B: [[number], []] });
+    await workspace.setLinks(number, before);
+    expect(links()).toEqual({ A: [[number], []], B: [[], []] });
+    await workspace.excludeQuote(a.id, number);
+    expect(links()).toEqual({ A: [[], [number]], B: [[], []] });
+
+    await workspace.linkQuote(a.id, number);
+    await expect(workspace.linkQuote('gone', number)).rejects.toThrow('does not exist');
+    await expect(workspace.excludeQuote(a.id, 'TKL-1999-001')).rejects.toThrow('does not exist');
+    expect(links()).toEqual({ A: [[number], []], B: [[], []] });
   });
 });

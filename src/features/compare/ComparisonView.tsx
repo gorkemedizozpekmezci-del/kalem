@@ -20,6 +20,7 @@ const LABELS: Record<Field, MessageKey> = {
   discount: 'editor.discount',
   withholding: 'detail.withholding',
   signature: 'doc.signature',
+  senderSignature: 'doc.signature.image',
   bank: 'doc.bank',
   package: 'packages.default',
   packages: 'packages.title',

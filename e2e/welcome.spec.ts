@@ -49,6 +49,8 @@ test('clearing samples keeps own quotes, and edited samples unless they are tick
   await button(page, 'Back to quotes').click();
   await expect(row(page, 'My own work')).toBeVisible();
 
+  // The own quote is old and in no backup, and that comes first.
+  await button(page, 'Not now').click();
   await button(page, 'Clear sample data').click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('4 quotes');

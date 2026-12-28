@@ -10,7 +10,7 @@ import { mulDivRound } from './money';
 import { FULL_RATE_BPS, QUANTITY_SCALE } from './units';
 
 /** Raise this together with a new step in `migrate.ts`. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export { FULL_RATE_BPS, QUANTITY_SCALE };
 
@@ -36,6 +36,8 @@ export const LIMITS = {
 
 /** Uploaded logos are downscaled before saving; this is the hard limit on the stored result. */
 export const MAX_LOGO_DATA_URL_LENGTH = 400_000;
+/** A signature is copied into every quote that shows it. */
+export const MAX_SIGNATURE_DATA_URL_LENGTH = 150_000;
 
 export const idSchema = z.string().min(1).max(64);
 export const shortTextSchema = z.string().max(LIMITS.shortText);
@@ -76,13 +78,17 @@ export const bankAccountSchema = z.object({
   swift: shortText,
 });
 
+/** Never SVG, which can contain scripts and load from other places. */
+const imageDataUrl = (maxLength: number) =>
+  z
+    .string()
+    .max(maxLength)
+    .regex(/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]+=*$/i);
+export const signatureDataUrlSchema = imageDataUrl(MAX_SIGNATURE_DATA_URL_LENGTH).nullable();
+
 export const brandSchema = z.object({
   accentColor: z.string().regex(/^#[0-9a-f]{6}$/i),
-  logoDataUrl: z
-    .string()
-    .max(MAX_LOGO_DATA_URL_LENGTH)
-    .regex(/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]+=*$/i)
-    .nullable(),
+  logoDataUrl: imageDataUrl(MAX_LOGO_DATA_URL_LENGTH).nullable(),
   design: designSchema,
 });
 
@@ -281,6 +287,8 @@ export const quoteSchema = z
     showSignatureBlock: z.boolean(),
     /** Shown to the client. `null` unless the author wants the account in the quote itself. */
     bank: bankAccountSchema.nullable(),
+    /** Signature or stamp of the sender. `null` unless the author added it to this quote. */
+    signatureDataUrl: signatureDataUrlSchema,
     /** When the quote left the draft state. `null` for drafts and where v1 did not record it. */
     sentAt: z.iso.datetime().nullable(),
     /** When it was approved or rejected. `null` while open, and where v1 did not record it. */

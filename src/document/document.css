@@ -317,6 +317,23 @@
 .doc-signature-space {
   padding-top: 16mm;
 }
+/* Room for a stamp, for both parties, so that their lines stay level. */
+.doc-signed .doc-signature-space {
+  padding-top: 24mm;
+}
+.doc-signature-signed {
+  position: relative;
+}
+/* Next to the word below it, and on the line. */
+.doc-signature-image {
+  position: absolute;
+  bottom: 0.5mm;
+  left: 16mm;
+  width: calc(100% - 16mm);
+  height: 26mm;
+  object-fit: contain;
+  object-position: left bottom;
+}
 
 /*
  * The rules above are the "classic" design. The others only change what is listed here. They share

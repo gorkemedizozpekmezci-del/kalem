@@ -5,6 +5,7 @@
  *
  * A sample that the author has changed counts as the author's work: it is only removed on request.
  */
+import { hasLinks, NO_LINKS } from './client-links';
 import { addCalendarDays, toLocalIsoDate } from './dates';
 import { emptyJob, type Job } from './job';
 import {
@@ -14,7 +15,7 @@ import {
   type CatalogItem,
   type SavedClient,
 } from './library';
-import { createQuote, groupFamilies } from './lifecycle';
+import { createQuote, groupFamilies, type QuoteFamily } from './lifecycle';
 import { formatQuoteNumber } from './numbering';
 import { computePaymentPlan } from './payment-plan';
 import { computePricing } from './pricing';
@@ -27,6 +28,12 @@ const ID_PREFIX = 'sample-';
 const NUMBER_PREFIX: Record<Language, string> = { tr: 'ORNEK', en: 'SAMPLE' };
 
 export const isSample = ({ id }: { id: string }) => id.startsWith(ID_PREFIX);
+
+/** Samples only show what something looks like. They never count among the work of the author. */
+export function ownFamilies(families: QuoteFamily[]): QuoteFamily[] {
+  const own = families.filter(({ current }) => !isSample(current));
+  return own.length > 0 ? own : families;
+}
 
 export interface Samples {
   quotes: Quote[];
@@ -316,6 +323,7 @@ export function createSamples(language: Language, now: Date): Samples {
     clients: QUOTES[language].map(({ sequence, client }) => ({
       id: `${ID_PREFIX}client-${sequence}`,
       party: { ...EMPTY_PARTY, ...client },
+      ...NO_LINKS,
       updatedAt,
     })),
     catalog: (quotes[0]?.sections ?? []).flatMap(({ items }) =>
@@ -340,7 +348,9 @@ function isUntouchedEntry(entry: SavedClient | CatalogItem): boolean {
   return ORIGINALS.some(({ clients, catalog }) => {
     if ('party' in entry) {
       const original = clients.find(({ id }) => id === entry.id);
-      return original !== undefined && isSameContent(original.party, entry.party);
+      return (
+        original !== undefined && !hasLinks(entry) && isSameContent(original.party, entry.party)
+      );
     }
     const original = catalog.find(({ id }) => id === entry.id);
     return (

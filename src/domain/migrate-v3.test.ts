@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseBackup, planImport, resolveImport } from './backup';
+import { NO_LINKS } from './client-links';
 import { toClientQuote } from './client-quote';
 import { librarySchemas } from './library';
 import { storedQuoteSchema } from './migrate';
@@ -25,20 +26,20 @@ const restore = () => {
   return applyChanges(EMPTY_WORKSPACE, changes);
 };
 
-/** Every field v4 has added, as it has to be in what was written before. */
-const ADDED = { packages: null, bank: null, acceptedPackageId: null };
+/** Every field that was added later, as it has to be in what was written before. */
+const ADDED = { packages: null, bank: null, acceptedPackageId: null, signatureDataUrl: null };
 
 describe('a backup of v3.0.1', () => {
   it('imports completely', () => {
     expect(workspaceFile.version).toBe(2);
     const backup = open();
-    expect(backup).toMatchObject({ version: 3, jobs: [] });
+    expect(backup).toMatchObject({ version: 4, jobs: [] });
     backup.quotes.forEach((quote, index) => {
       const before = workspaceFile.quotes[index];
       expect(quote).toEqual({
         ...before,
         ...ADDED,
-        schemaVersion: 3,
+        schemaVersion: 4,
         sections: before?.sections.map((section) => ({
           ...section,
           items: section.items.map((item) => ({ ...item, packageIds: null })),
@@ -53,9 +54,9 @@ describe('a backup of v3.0.1', () => {
     expect(restored.settings).toEqual({
       ...DEFAULT_SETTINGS,
       ...settings,
-      profile: { ...settings.profile, bankAccounts: {} },
+      profile: { ...settings.profile, bankAccounts: {}, signatureDataUrl: null },
     });
-    expect(restored.clients).toEqual(clients);
+    expect(restored.clients).toEqual(clients.map((client) => ({ ...client, ...NO_LINKS })));
     expect(restored.catalog).toEqual(catalog);
     expect(restored.templates).toMatchObject([
       { id: templates[0]?.id, name: 'Site', packages: null },
@@ -69,7 +70,12 @@ describe('a backup of v3.0.1', () => {
     for (const quote of quotes) {
       const before = expected[quote.id as keyof typeof expected];
       expect(computePricing(quote).payable).toBe(before.payable);
-      expect(toClientQuote(quote)).toEqual({ ...before.client, bank: null, packages: null });
+      expect(toClientQuote(quote)).toEqual({
+        ...before.client,
+        signatureDataUrl: null,
+        bank: null,
+        packages: null,
+      });
     }
   });
 });
@@ -101,7 +107,7 @@ it('samples added by v3.0.1 can still be cleared', () => {
   const report = reportSamples({
     ...EMPTY_WORKSPACE,
     quotes: samples.quotes.map((quote) => storedQuoteSchema.parse(quote)),
-    clients: samples.clients,
+    clients: samples.clients.map((client) => librarySchemas.clients.parse(client)),
     catalog: samples.catalog.map((item) => librarySchemas.catalog.parse(item)),
   });
   expect(report.changed).toEqual([]);

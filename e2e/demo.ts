@@ -1,5 +1,6 @@
 /** An invented studio with invented clients, for the screenshots in the README. */
 import { createWorkspaceBackup } from '../src/domain/backup';
+import { NO_LINKS } from '../src/domain/client-links';
 import { defaultRateInputs } from '../src/domain/hourly-rate';
 import { emptyJob, type Job } from '../src/domain/job';
 import { toCatalogValues } from '../src/domain/library';
@@ -83,6 +84,8 @@ export const TURKISH_ID = 'cinar';
 /** Two revisions of one quote. */
 export const PACKAGED_ID = 'aster';
 export const FINISHED_NUMBER = 'TKL-2026-009';
+/** With two approved quotes and some payments. */
+export const CLIENT_ID = 'client-linden';
 export const REVISED_IDS = ['bluefern-1', 'bluefern'] as const;
 
 const quotes = [
@@ -197,8 +200,9 @@ quotes.push(
     language: 'en',
     currency: 'GBP',
     rate: [95, 50],
-    client: { company: 'Linden Museum' },
-    title: 'Visitor app concept',
+    // The same client as before, to have a history.
+    client: { company: 'Bluefern Clinics' },
+    title: 'Appointment app concept',
     start: '2026-01-19',
     overrides: { status: 'approved', issueDate: '2026-01-12', validUntil: '2026-02-11' },
   }),
@@ -259,11 +263,14 @@ function firstRevision(quote: Quote): Quote {
   };
 }
 
-const clients = quotes.map((quote) => ({
-  id: `client-${quote.id}`,
-  party: quote.client,
-  updatedAt: quote.updatedAt,
-}));
+const clients = [...new Map(quotes.map((quote) => [quote.client.company, quote])).values()].map(
+  (quote) => ({
+    id: `client-${quote.id}`,
+    party: quote.client,
+    ...NO_LINKS,
+    updatedAt: quote.updatedAt,
+  }),
+);
 
 const catalog = quotes
   .filter(({ id }) => id === ENGLISH_ID)

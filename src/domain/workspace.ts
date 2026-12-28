@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { DEFAULT_BACKUP_REMINDER, type BackupReminder } from './backup-reminder';
+import { withoutNumbers } from './client-links';
 import { rateInputsSchema } from './hourly-rate';
 import type { Job } from './job';
 import { EMPTY_LIBRARY, isLibraryEmpty, type Library } from './library';
@@ -54,6 +56,8 @@ export interface Workspace extends Library {
   jobs: Job[];
   settings: Settings;
   counters: Counters;
+  /** About this browser, so backups leave it out. */
+  backupReminder: BackupReminder;
 }
 
 export const EMPTY_WORKSPACE: Workspace = {
@@ -61,6 +65,7 @@ export const EMPTY_WORKSPACE: Workspace = {
   jobs: [],
   settings: DEFAULT_SETTINGS,
   counters: {},
+  backupReminder: DEFAULT_BACKUP_REMINDER,
   ...EMPTY_LIBRARY,
 };
 
@@ -83,6 +88,7 @@ export interface WorkspaceChanges extends RecordChanges<Quote> {
   templates?: RecordChanges<Library['templates'][number]>;
   settings?: Settings;
   counters?: Counters;
+  backupReminder?: BackupReminder;
 }
 
 function applyTo<T extends { id: string }>(
@@ -103,25 +109,34 @@ export function applyChanges(workspace: Workspace, changes: WorkspaceChanges): W
     templates: applyTo(workspace.templates, changes.templates),
     settings: changes.settings ?? workspace.settings,
     counters: changes.counters ?? workspace.counters,
+    backupReminder: changes.backupReminder ?? workspace.backupReminder,
   };
 }
 
 /**
- * Takes the job along when a quote is deleted, whichever way that happens, and adds none without a
- * quote. A job that had no quote before stays: its quote may be stored, but not readable.
+ * Takes the job and the links of clients along when a quote is deleted, whichever way that happens,
+ * and adds no job without a quote. What had no quote before stays: it may be stored, but not
+ * readable.
  */
 export function withoutOrphans(workspace: Workspace, changes: WorkspaceChanges): WorkspaceChanges {
   const numbersOf = ({ quotes }: Workspace) => new Set(quotes.map(({ number }) => number));
-  const before = numbersOf(workspace);
-  const after = numbersOf(applyChanges(workspace, changes));
+  const next = applyChanges(workspace, changes);
+  const after = numbersOf(next);
+  const gone = new Set([...numbersOf(workspace)].filter((number) => !after.has(number)));
   const { deleteIds = [], put = [] } = changes.jobs ?? {};
-  const orphans = workspace.jobs
-    .map(({ id }) => id)
-    .filter((id) => before.has(id) && !after.has(id));
+  const orphans = workspace.jobs.map(({ id }) => id).filter((id) => gone.has(id));
   const kept = put.filter(({ id }) => after.has(id));
-  if (orphans.length === 0 && kept.length === put.length) return changes;
+  const unlinked = withoutNumbers(next.clients, gone).filter(
+    (client, index) => client !== next.clients[index],
+  );
+  if (orphans.length === 0 && kept.length === put.length && unlinked.length === 0) return changes;
+  const unlinkedIds = new Set(unlinked.map(({ id }) => id));
+  const others = (changes.clients?.put ?? []).filter(({ id }) => !unlinkedIds.has(id));
   return {
     ...changes,
     jobs: { deleteIds: [...new Set([...deleteIds, ...orphans])], put: kept },
+    ...(unlinked.length > 0 && {
+      clients: { ...changes.clients, put: [...others, ...unlinked] },
+    }),
   };
 }

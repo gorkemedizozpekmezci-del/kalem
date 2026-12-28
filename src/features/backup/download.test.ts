@@ -10,7 +10,7 @@ const workspaceBackup = createWorkspaceBackup(
 );
 const quoteBackup = (number: string): Backup => ({
   format: 'kalem-backup',
-  version: 3,
+  version: 4,
   kind: 'quote',
   exportedAt: workspaceBackup.exportedAt,
   containsInternalCosts: true,

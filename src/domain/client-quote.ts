@@ -148,6 +148,11 @@ export interface ClientQuote {
   notes: string;
   terms: string;
   showSignatureBlock: boolean;
+  /**
+   * Of the sender, for the A4 document and nothing else: not the HTML file, the presentation or the
+   * fingerprint. `null` without a signature block.
+   */
+  signatureDataUrl: string | null;
   /** `null` unless the author wants it in the quote. */
   bank: ClientBankAccount | null;
 }
@@ -237,6 +242,10 @@ function toClientPackages(quote: Quote): ClientPackages | null {
   };
 }
 
+/** Whether the document has the signature of the sender in it. */
+export const hasSignature = (quote: Pick<Quote, 'showSignatureBlock' | 'signatureDataUrl'>) =>
+  quote.showSignatureBlock && quote.signatureDataUrl !== null;
+
 export function toClientQuote(quote: Quote): ClientQuote {
   const pricing = computePricing(quote);
   const offered = activeSections(quote);
@@ -320,6 +329,7 @@ export function toClientQuote(quote: Quote): ClientQuote {
     notes: quote.notes,
     terms: quote.terms,
     showSignatureBlock: quote.showSignatureBlock,
+    signatureDataUrl: hasSignature(quote) ? quote.signatureDataUrl : null,
     bank: toClientBank(quote.bank),
   };
 }

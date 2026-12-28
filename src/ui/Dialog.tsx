@@ -69,7 +69,7 @@ export function Dialog({ title, size = 'normal', onClose, children, actions }: D
       className={`m-auto ${size === 'wide' ? 'w-[min(48rem,calc(100vw-2rem))]' : 'w-[min(36rem,calc(100vw-2rem))]'} rounded-lg bg-white p-0 text-left text-stone-900 shadow-xl backdrop:bg-stone-900/40`}
     >
       <div className="flex max-h-[calc(100dvh-4rem)] flex-col">
-        <h2 id={titleId} className="px-6 pt-5 text-lg font-semibold">
+        <h2 id={titleId} className="mx-6 mt-5 line-clamp-3 text-lg font-semibold wrap-anywhere">
           {title}
         </h2>
         <div className="min-h-0 overflow-y-auto overscroll-contain px-6 py-4 text-sm leading-relaxed text-stone-700">

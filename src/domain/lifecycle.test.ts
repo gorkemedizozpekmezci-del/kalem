@@ -163,6 +163,17 @@ describe('duplicateQuote', () => {
   });
 });
 
+it('a signature stays with the document it was added to', () => {
+  const signatureDataUrl = 'data:image/png;base64,AAAA';
+  const signed = buildQuote({ status: 'sent', signatureDataUrl });
+  expect(createRevision(familyOf(signed), stamp).signatureDataUrl).toBeNull();
+  expect(duplicateQuote(signed, 'TKL-2026-009', stamp).signatureDataUrl).toBeNull();
+  expect(changeStatus(familyOf(signed), 'approved', stamp).signatureDataUrl).toBe(signatureDataUrl);
+  // The one of the profile waits until the author adds it.
+  const profile = { ...DEFAULT_PROFILE, signatureDataUrl };
+  expect(createQuote('TKL-2026-001', 'tr', profile, stamp).signatureDataUrl).toBeNull();
+});
+
 describe('createQuote', () => {
   it('creates a valid draft from the profile', () => {
     const profile = { ...DEFAULT_PROFILE, currency: 'EUR', terms: 'Net 30' } as const;

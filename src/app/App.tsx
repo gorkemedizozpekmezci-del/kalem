@@ -1,17 +1,29 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BackupReminder } from '../features/backup/BackupReminder';
 import { ExportDialog } from '../features/backup/ExportDialog';
 import { ImportDialog } from '../features/backup/ImportDialog';
+import { ClientPage } from '../features/client/ClientPage';
 import { ComparePage } from '../features/compare/ComparePage';
 import { EditorPage } from '../features/editor/EditorPage';
 import { JobPage } from '../features/job/JobPage';
+import { CatalogDialog } from '../features/library/EntryDialogs';
 import { LibraryPage } from '../features/library/LibraryPage';
 import { OverviewPage } from '../features/overview/OverviewPage';
+import { CommandPalette } from '../features/palette/CommandPalette';
+import { isApple, usePaletteShortcut } from '../features/palette/shortcut';
+import type { PaletteTargets } from '../features/palette/usePaletteEntries';
 import { PaymentsPage } from '../features/payments/PaymentsPage';
 import { MarginToggle } from '../features/privacy';
+import { showInList } from '../features/quotes/list-view';
+import { NewQuoteDialog } from '../features/quotes/NewQuoteDialog';
 import { QuotesPage } from '../features/quotes/QuotesPage';
+import { ReplyDialog } from '../features/quotes/ReplyDialog';
+import { ReportDialog } from '../features/reports/ReportDialog';
 import { SampleBar } from '../features/samples/SampleBar';
 import { SettingsDialog } from '../features/settings/SettingsDialog';
 import { useWorkspace, workspace } from '../features/workspace';
+import { isBackupDue } from '../domain/backup-reminder';
+import type { CatalogItem } from '../domain/library';
 import { isWorkspaceEmpty } from '../domain/workspace';
 import { createI18n, detectLanguage } from '../i18n';
 import { I18nContext, useI18n } from '../i18n/useI18n';
@@ -21,7 +33,7 @@ import { LanguageToggle } from '../ui/LanguageToggle';
 import { clearNotice, runAction, useNotice } from '../ui/notice';
 import { NavLink } from '../ui/NavLink';
 import { Popover, PopoverChoice } from '../ui/Popover';
-import { libraryHref, LIST_HREF, OVERVIEW_HREF, useRoute } from '../ui/route';
+import { libraryHref, LIST_HREF, navigate, OVERVIEW_HREF, quoteHref, useRoute } from '../ui/route';
 
 function loadWorkspace() {
   workspace.load().catch(() => undefined); // The failure is shown through `phase`.
@@ -50,6 +62,19 @@ export function App() {
   );
 }
 
+/** One at a time, whatever page is behind it. */
+type ShellDialog =
+  | 'palette'
+  | 'new'
+  | 'reply'
+  | 'report'
+  | 'profit'
+  | 'import'
+  | 'export'
+  | 'settings'
+  | { templateId: string }
+  | { item: CatalogItem };
+
 interface HeaderActionProps {
   icon: IconName;
   label: string;
@@ -71,16 +96,37 @@ function Shell() {
   const unreadableCount = useWorkspace((state) => state.unreadableCount);
   const isOutdated = useWorkspace((state) => state.isOutdated);
   const isEmpty = useWorkspace(isWorkspaceEmpty);
+  const remindsOfBackup = useWorkspace((state) => isBackupDue(state, new Date()));
   const route = useRoute();
   const mainRef = useRef<HTMLElement>(null);
   const shownRoute = useRef(window.location.hash);
   // Choosing other revisions stays on the page, so the focus stays on the choice.
   const routeKey = route.page === 'compare' ? route.page : Object.values(route).join('/');
-  const [dialog, setDialog] = useState<'import' | 'export' | 'settings' | null>(null);
-  const openDialog = (next: typeof dialog) => () => {
+  const [dialog, setDialog] = useState<ShellDialog | null>(null);
+  const openDialog = (next: ShellDialog | null) => () => {
     setDialog(next);
   };
+  const [targets] = useState((): PaletteTargets => ({
+    createQuote: (template) => {
+      setDialog(template ? { templateId: template.id } : 'new');
+    },
+    readReply: openDialog('reply'),
+    report: (report) => {
+      setDialog(report ?? 'report');
+    },
+    exportBackup: openDialog('export'),
+    importBackup: openDialog('import'),
+    settings: openDialog('settings'),
+    catalogItem: (item) => {
+      setDialog({ item });
+    },
+  }));
+  const openPalette = useCallback(() => {
+    if (workspace.store.getState().phase === 'ready') setDialog('palette');
+  }, []);
+  usePaletteShortcut(openPalette);
   const closeDialog = openDialog(null);
+  const shortcut = isApple() ? '⌘K' : 'Ctrl K';
 
   // A new page starts at its heading, for keyboards and screen readers as well. Not on first load.
   useEffect(() => {
@@ -97,7 +143,8 @@ function Shell() {
         >
           <p className="flex items-center gap-2 text-lg font-bold text-brand">
             <Logo />
-            {t('app.name')}
+            {/* On the narrowest screens the logo is enough, so that the buttons fit next to it. */}
+            <span className="max-[22rem]:sr-only">{t('app.name')}</span>
           </p>
           {phase === 'ready' && (
             <>
@@ -112,7 +159,7 @@ function Shell() {
                 <NavLink
                   icon="library"
                   href={libraryHref('clients')}
-                  isCurrent={route.page === 'library'}
+                  isCurrent={route.page === 'library' || route.page === 'client'}
                 >
                   {t('library.title')}
                 </NavLink>
@@ -121,6 +168,22 @@ function Shell() {
                 </NavLink>
               </nav>
               <div className="flex items-center">
+                <Button
+                  variant="quiet"
+                  icon="search"
+                  className="max-lg:px-2!"
+                  title={`${t('palette.title')} (${shortcut})`}
+                  aria-keyshortcuts={isApple() ? 'Meta+K' : 'Control+K'}
+                  onClick={openPalette}
+                >
+                  <span className="max-lg:sr-only">{t('palette.open')}</span>
+                  <kbd
+                    aria-hidden="true"
+                    className="rounded border border-stone-300 px-1 font-sans text-xs text-stone-600 max-xl:hidden pointer-coarse:hidden"
+                  >
+                    {shortcut}
+                  </kbd>
+                </Button>
                 {/* The editor has its own, in the bar that stays in view. */}
                 {route.page !== 'quote' && <MarginToggle isCompact />}
                 <Popover
@@ -166,7 +229,9 @@ function Shell() {
           )}
         </div>
       </header>
-      {phase === 'ready' && <SampleBar />}
+      {/* One at a time: the samples can wait until the reminder was answered. */}
+      {phase === 'ready' &&
+        (remindsOfBackup ? <BackupReminder onExport={openDialog('export')} /> : <SampleBar />)}
 
       <main
         ref={mainRef}
@@ -214,11 +279,18 @@ function Shell() {
             {route.page === 'payments' && <PaymentsPage number={route.number} />}
             {route.page === 'job' && <JobPage number={route.number} />}
             {route.page === 'library' && <LibraryPage key={route.tab} tab={route.tab} />}
+            {route.page === 'client' && <ClientPage key={route.id} id={route.id} />}
             {route.page === 'compare' && (
               <ComparePage beforeId={route.beforeId} afterId={route.afterId} />
             )}
             {route.page === 'overview' && <OverviewPage />}
-            {route.page === 'list' && <QuotesPage onImport={openDialog('import')} />}
+            {route.page === 'list' && (
+              <QuotesPage
+                onCreate={openDialog('new')}
+                onReadReply={openDialog('reply')}
+                onImport={openDialog('import')}
+              />
+            )}
           </>
         )}
       </main>
@@ -238,6 +310,31 @@ function Shell() {
       )}
 
       <NoticeBar />
+      {dialog === 'palette' && <CommandPalette targets={targets} onClose={closeDialog} />}
+      {(dialog === 'new' || (typeof dialog === 'object' && dialog && 'templateId' in dialog)) && (
+        <NewQuoteDialog
+          templateId={typeof dialog === 'object' ? dialog.templateId : undefined}
+          onClose={closeDialog}
+        />
+      )}
+      {typeof dialog === 'object' && dialog && 'item' in dialog && (
+        <CatalogDialog item={dialog.item} onClose={closeDialog} />
+      )}
+      {dialog === 'reply' && (
+        <ReplyDialog
+          onClose={closeDialog}
+          onApplied={(quote) => {
+            showInList(quote.number);
+            navigate(quote.status === 'draft' ? quoteHref(quote.id) : LIST_HREF);
+          }}
+        />
+      )}
+      {(dialog === 'report' || dialog === 'profit') && (
+        <ReportDialog
+          initialReport={dialog === 'profit' ? 'profit' : 'quotes'}
+          onClose={closeDialog}
+        />
+      )}
       {dialog === 'import' && <ImportDialog onClose={closeDialog} />}
       {dialog === 'export' && <ExportDialog onClose={closeDialog} />}
       {dialog === 'settings' && <SettingsDialog onClose={closeDialog} />}

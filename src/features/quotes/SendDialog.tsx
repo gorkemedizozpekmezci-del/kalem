@@ -1,3 +1,4 @@
+import { hasSignature } from '../../domain/client-quote';
 import { toLocalIsoDate } from '../../domain/dates';
 import type { QuoteFamily } from '../../domain/lifecycle';
 import { formatQuoteNumber } from '../../domain/numbering';
@@ -88,6 +89,7 @@ export function SendDialog({ family, isQuoteOpen = false, onClose }: SendDialogP
     >
       <p className="font-semibold text-stone-900">{t('send.noEmail')}</p>
       <p className="mt-2">{t('send.body')}</p>
+      <p className="mt-2">{t(hasSignature(family.current) ? 'send.signed' : 'send.unsigned')}</p>
       {warnings.length > 0 && (
         <div className="mt-4 rounded-md bg-amber-100 px-3 py-2.5 text-amber-950">
           <p className="font-medium">{t('send.warnings')}</p>

@@ -25,46 +25,49 @@ import { CostBar } from '../CostBar';
 import { usePrivacy } from '../privacy';
 import { useRedLine } from './red-line';
 
-interface NegotiationDeskProps {
-  quote: Quote;
-  /** Calls `close` once the change is in place. */
-  onApply: (concession: Concession, close: () => void) => void;
-}
+/** Calls `close` once the change is in place. */
+type Apply = (concession: Concession, close: () => void) => void;
 
-/** INTERNAL. While costs are hidden there is neither a button nor anything calculated. */
-export function NegotiationDesk(props: NegotiationDeskProps) {
+/**
+ * INTERNAL. While costs are hidden there is neither a way in nor anything calculated. The same goes
+ * without `onApply`, for quotes that cannot be negotiated.
+ */
+export function useNegotiation(
+  quote: Quote,
+  onApply: Apply | null,
+): { open: (() => void) | null; button: ReactNode; view: ReactNode } {
   const { t } = useI18n();
   const isMarginHidden = usePrivacy((state) => state.isMarginHidden);
   const [isOpen, setIsOpen] = useState(false);
-  if (isMarginHidden) return null;
+  if (isMarginHidden || !onApply) return { open: null, button: null, view: null };
+  const open = () => {
+    setIsOpen(true);
+  };
   const close = () => {
     setIsOpen(false);
   };
-  return (
-    <>
-      <Button
-        icon="negotiate"
-        title={t('desk.open.hint')}
-        onClick={() => {
-          setIsOpen(true);
-        }}
-      >
+  return {
+    open,
+    button: (
+      <Button icon="negotiate" title={t('desk.open.hint')} onClick={open}>
         {t('desk.open')}
       </Button>
-      {isOpen && <Desk {...props} onClose={close} />}
-    </>
-  );
+    ),
+    view: isOpen && <Desk quote={quote} onApply={onApply} onClose={close} />,
+  };
 }
 
 type Mode = 'discount' | 'target';
 const MODES = ['discount', 'target'] as const;
 const HALF_BPS = FULL_RATE_BPS / 2;
 
-function Desk({
-  quote: offered,
-  onApply,
-  onClose,
-}: NegotiationDeskProps & { onClose: () => void }) {
+interface DeskProps {
+  quote: Quote;
+  onApply: Apply;
+  onClose: () => void;
+}
+
+function Desk({ quote: offered, onApply, onClose }: DeskProps) {
   const i18n = useI18n();
   const { t, formatMoney } = i18n;
   const money = (amount: number) => formatMoney(amount, offered.currency);

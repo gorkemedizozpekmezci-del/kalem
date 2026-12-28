@@ -77,6 +77,7 @@ export function buildQuote(overrides: Partial<Quote> = {}): Quote {
     terms: '',
     showSignatureBlock: true,
     bank: null,
+    signatureDataUrl: null,
     sentAt: null,
     decidedAt: null,
     acceptedPackageId: null,
@@ -93,6 +94,8 @@ export function buildClient(
   return {
     id: uniqueId('client'),
     party: { ...emptyParty, company: 'Client', ...party },
+    linkedNumbers: [],
+    excludedNumbers: [],
     updatedAt: '2026-01-05T09:00:00.000Z',
     ...overrides,
   };

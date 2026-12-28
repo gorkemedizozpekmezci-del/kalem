@@ -69,28 +69,29 @@ export function EntryDialog({
   );
 }
 
-export function ClientDialog({
-  client,
-  onClose,
-}: {
+interface ClientDialogProps {
   client: SavedClient | null;
   onClose: () => void;
-}) {
+  onRemoved?: () => void;
+}
+
+export function ClientDialog({ client, onClose, onRemoved }: ClientDialogProps) {
   const { t } = useI18n();
   const [party, setParty] = useState(client?.party ?? EMPTY_PARTY);
   // Chosen once: saving again after a failure or a double click must not add a second entry.
   const [entryId] = useState(() => client?.id ?? crypto.randomUUID());
 
-  const remove = ({ id, party: removed }: SavedClient) => {
+  const remove = (removed: SavedClient) => {
     runAction(
       t,
-      () => workspace.removeClient(id),
+      () => workspace.removeClient(removed.id),
       () => {
         onClose();
-        showNotice('success', t('library.removed', { name: clientName(removed) }), {
+        onRemoved?.();
+        showNotice('success', t('library.removed', { name: clientName(removed.party) }), {
           label: t('common.undo'),
           run: () => {
-            runAction(t, () => workspace.saveClient(removed, id));
+            runAction(t, () => workspace.restoreClient(removed));
           },
         });
       },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitWithin, shrink } from './logo';
+import { fitWithin, shrink } from './image';
 
 describe('fitWithin', () => {
   it.each([

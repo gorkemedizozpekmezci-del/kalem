@@ -6,6 +6,7 @@ import { LIMITS, maxQuantityMilli, maxUnitAmount, quoteSchema, type Quote } from
 import { quoteArbitrary } from './testing/arbitraries';
 import { buildItem, buildMilestone, buildQuote, buildSection } from './testing/builders';
 
+const signatureOf = (length: number) => 'data:image/png;base64,'.padEnd(length, 'A');
 const isValid = (quote: unknown) => quoteSchema.safeParse(quote).success;
 const withItem = (overrides: Parameters<typeof buildItem>[0]) =>
   buildQuote({ sections: [buildSection([buildItem(overrides)])] });
@@ -17,6 +18,14 @@ describe('quoteSchema', () => {
         expect(quoteSchema.parse(JSON.parse(JSON.stringify(quote)))).toEqual(quote);
       }),
     );
+  });
+
+  it('accepts a signature up to its limit, in the formats of a logo', () => {
+    for (const type of ['png', 'jpeg', 'webp']) {
+      const signatureDataUrl = `data:image/${type};base64,AAAA`;
+      expect(isValid(buildQuote({ signatureDataUrl }))).toBe(true);
+    }
+    expect(isValid(buildQuote({ signatureDataUrl: signatureOf(150_000) }))).toBe(true);
   });
 
   it.each([
@@ -47,6 +56,9 @@ describe('quoteSchema', () => {
         },
       },
     ],
+    ['an SVG signature', { signatureDataUrl: 'data:image/svg+xml;base64,PHN2Zz4=' }],
+    ['a signature from the web', { signatureDataUrl: 'https://example.com/signature.png' }],
+    ['a signature that is too large', { signatureDataUrl: signatureOf(150_001) }],
     [
       'a payment stage tied to an unknown milestone',
       {

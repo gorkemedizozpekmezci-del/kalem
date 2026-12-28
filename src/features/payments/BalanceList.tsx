@@ -7,16 +7,18 @@ const REMAINING = 'bg-stone-400';
 
 type BalanceListProps = {
   balance: Pick<Balance, 'currency' | 'payable' | 'received' | 'remaining' | 'overpaid'>;
+  /** What the total is called, if not "Total payable". */
+  totalLabel?: string;
 };
 
 /** Agreed, received and left, in numbers and as a bar. */
-export function BalanceList({ balance }: BalanceListProps) {
+export function BalanceList({ balance, totalLabel }: BalanceListProps) {
   const { t, formatMoney } = useI18n();
   const money = (amount: number) => formatMoney(amount, balance.currency);
   return (
     <>
       <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm [&>dd]:text-right [&>dd]:tabular-nums">
-        <dt>{t('detail.payable')}</dt>
+        <dt>{totalLabel ?? t('detail.payable')}</dt>
         <dd>{money(balance.payable)}</dd>
         <dt>
           <Swatch color={RECEIVED} />

@@ -23,6 +23,8 @@ export function ExportDialog({ family, onClose }: ExportDialogProps) {
         ? createQuoteBackup(family, workspace.store.getState().jobs, exportedAt)
         : createWorkspaceBackup(workspace.store.getState(), exportedAt),
     );
+    // The file is there already, so a failure here is no reason to alarm anybody.
+    if (!family) workspace.noteBackup(exportedAt).catch(() => undefined);
     showNotice('success', t('notice.exported', { file }));
     onClose();
   };

@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { ZodType } from 'zod';
+import { backupReminderSchema, DEFAULT_BACKUP_REMINDER } from '../domain/backup-reminder';
 import { jobSchema } from '../domain/job';
 import { LIBRARY_KINDS, librarySchemas } from '../domain/library';
 import { storedQuoteSchema } from '../domain/migrate';
@@ -15,7 +16,7 @@ import {
 interface KalemDb extends DBSchema {
   // Stored records are untrusted until they pass the schema: an older or newer app wrote them.
   quotes: { key: string; value: unknown };
-  meta: { key: 'settings' | 'counters'; value: unknown };
+  meta: { key: 'settings' | 'counters' | 'backupReminder'; value: unknown };
   clients: { key: string; value: unknown };
   catalog: { key: string; value: unknown };
   templates: { key: string; value: unknown };
@@ -45,8 +46,12 @@ export interface WorkspaceRepository {
   close(): Promise<void>;
 }
 
-/** v1: quotes and meta. v2: the library. v3: jobs. An upgrade never touches existing records. */
-const DB_VERSION = 3;
+/**
+ * v1: quotes and meta. v2: the library. v3: jobs. v4: only fields, which an older app that is still
+ * open in another tab would drop when it saves; raising the version makes that tab stop. An upgrade
+ * never touches existing records.
+ */
+const DB_VERSION = 4;
 const RECORD_STORES = ['quotes', ...LIBRARY_KINDS, 'jobs'] as const;
 const ALL_STORES = [...RECORD_STORES, 'meta'] as const;
 
@@ -99,7 +104,7 @@ export function createIndexedDbRepository(name = 'kalem'): WorkspaceRepository {
     async load(onBlocked) {
       const db = await connect(onBlocked);
       const tx = db.transaction(ALL_STORES);
-      const [records, clients, catalog, templates, jobs, settings, counters] = await Promise.all([
+      const [records, clients, catalog, templates, jobs, ...meta] = await Promise.all([
         tx.objectStore('quotes').getAll(),
         tx.objectStore('clients').getAll(),
         tx.objectStore('catalog').getAll(),
@@ -107,7 +112,9 @@ export function createIndexedDbRepository(name = 'kalem'): WorkspaceRepository {
         tx.objectStore('jobs').getAll(),
         tx.objectStore('meta').get('settings'),
         tx.objectStore('meta').get('counters'),
+        tx.objectStore('meta').get('backupReminder'),
       ]);
+      const [settings, counters, backupReminder] = meta;
 
       const loaded = {
         quotes: readAll(records, storedQuoteSchema),
@@ -121,6 +128,8 @@ export function createIndexedDbRepository(name = 'kalem'): WorkspaceRepository {
         ...loaded,
         settings: settingsSchema.safeParse(settings).data ?? DEFAULT_SETTINGS,
         counters: countersSchema.safeParse(counters).data ?? {},
+        backupReminder:
+          backupReminderSchema.safeParse(backupReminder).data ?? DEFAULT_BACKUP_REMINDER,
         unreadableCount: RECORD_STORES.reduce(
           (total, store) => total + stored[store].length - loaded[store].length,
           0,
@@ -128,7 +137,7 @@ export function createIndexedDbRepository(name = 'kalem'): WorkspaceRepository {
       };
     },
 
-    async commit({ settings, counters, ...changes }) {
+    async commit({ settings, counters, backupReminder, ...changes }) {
       const db = await connect();
       const tx = db.transaction(ALL_STORES, 'readwrite');
       const meta = tx.objectStore('meta');
@@ -143,6 +152,7 @@ export function createIndexedDbRepository(name = 'kalem'): WorkspaceRepository {
         }
         if (settings) requests.push(meta.put(settings, 'settings'));
         if (counters) requests.push(meta.put(counters, 'counters'));
+        if (backupReminder) requests.push(meta.put(backupReminder, 'backupReminder'));
         // Without this the browser waits for the page to answer once more, and drops the changes if
         // the page is closed first. It mattered for long quotes.
         tx.commit();

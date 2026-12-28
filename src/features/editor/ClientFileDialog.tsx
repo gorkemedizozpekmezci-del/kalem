@@ -1,6 +1,6 @@
 import { createClientFile } from '../../client-html/file';
 import { pdfTitle } from '../../document/pdf-title';
-import { toClientQuote } from '../../domain/client-quote';
+import { hasSignature, toClientQuote } from '../../domain/client-quote';
 import type { Quote } from '../../domain/quote';
 import { useI18n } from '../../i18n/useI18n';
 import { Button } from '../../ui/Button';
@@ -53,6 +53,7 @@ export function ClientFileDialog({ quote, onClose }: { quote: Quote; onClose: ()
         <li>{t(quote.status === 'draft' ? 'clientFile.reply.draft' : 'clientFile.reply')}</li>
         <li>{t('clientFile.email')}</li>
         <li>{t('clientFile.binding')}</li>
+        {hasSignature(quote) && <li>{t('clientFile.signature')}</li>}
       </ul>
     </Dialog>
   );
